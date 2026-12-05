@@ -21,6 +21,7 @@ import {
 } from "../src/app/bundled-plugins.js";
 import {
   OFFICIAL_BROWSER_USE_REQUIRED_SEED_PATHS,
+  OFFICIAL_NODE_REPL_HOST_PLUGIN_NAME,
   OFFICIAL_PLUGIN_DEFINITIONS,
 } from "../src/app/official-plugin-definitions.js";
 import { createPluginFacadeForApp } from "../src/app/plugin-facade.js";
@@ -2682,7 +2683,12 @@ describe("ZCode plugins", () => {
       expect(
         overview.marketplaces.find((marketplace) => marketplace.id === "zcode-plugins-official"),
       ).toMatchObject({
-        pluginCount: 16,
+        // 修复原因：ZCODE_SITES_DISABLED 硬禁用从 OFFICIAL_PLUGIN_DEFINITIONS 剔除 zcode-site（17 → 16），
+        // countVisibleMarketplacePlugins 再排除隐藏运行时宿主 node-repl-host（16 → 15）；
+        // 按实际可见官方内置插件数断言，避免与禁用边界漂移。
+        pluginCount: OFFICIAL_PLUGIN_DEFINITIONS.filter(
+          (definition) => definition.name !== OFFICIAL_NODE_REPL_HOST_PLUGIN_NAME,
+        ).length,
         source: {
           source: "url",
           url: "https://cdn-zcode.z.ai/zcode/official-plugin/marketplace.json",
