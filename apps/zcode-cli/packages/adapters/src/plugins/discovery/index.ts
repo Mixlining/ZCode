@@ -41,7 +41,6 @@ export function parsePluginManifest(parsed: unknown): PluginManifest {
 /** 编译期硬禁用的官方插件（如 ZCode Sites），在启动发现与实时重读两端统一过滤。 */
 export function isDisabledPlugin(id: string, manifestName?: string): boolean {
   return (
-    ZCODE_SITES_DISABLED &&
-    (id === ZCODE_SITE_PLUGIN_ID || manifestName === ZCODE_SITE_PLUGIN_NAME)
+    ZCODE_SITES_DISABLED && (id === ZCODE_SITE_PLUGIN_ID || manifestName === ZCODE_SITE_PLUGIN_NAME)
   );
 }

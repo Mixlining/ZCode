@@ -61,7 +61,7 @@ sequenceDiagram
 
 ### 实测验证结果（2026-12-05，Node 24.22.3 / pnpm 11.27.1）
 
-- **代码格式化**：Commit 2 改动及新增文件（`oxfmt --check` 覆盖的 38 个源码/规格/workflow 文件）全部通过；仓库全量 `pnpm fmt:check` 另有 36 个继承自上游/合并基线的既有文件未作格式化以避免无关 diff 膨胀，`docs/testing/conversation-session-decision-*.md` 6 份自动生成文档保持 `audit-conversation-session-case-coverage.mjs` 原始无填充表格格式。
+- **代码格式化**：已补全全仓库根 `pnpm fmt` 格式化与 `pnpm fmt:check` 全绿通过（因 [`.oxfmtrc.json`](../.oxfmtrc.json) 已将 `audit-conversation-session-case-coverage.mjs` 自动生成的 6 份 `docs/testing/conversation-session-*` 决策文档加入 `ignorePatterns`，保证与覆盖率审计完全兼容）；CLI 侧我们改动过的源码文件（`plugins/discovery/index.ts`、`plugins/index.ts`）通过 `apps/zcode-cli` `oxfmt --check`（上游既有未格式化的 `bootstrap/tests/plugins.test.ts` 因整文件格式化会改动 122 行无关上游文本而回退保持原样）。
 - **类型检查**：`pnpm typecheck` 与 `pnpm exec tsc -p packages/desktop/tsconfig.main.json --noEmit` 均以退出码 0 通过（0 error）。
 - **静态 Lint 与 React Hooks**：
   - 根 `pnpm lint`（`oxlint` + `session-control-boundary` + `check-document-libreoffice` + `check-document-python`）以退出码 0 通过：扫描 5571 个文件，0 error，25 条存量 warning（`eslint(max-lines)` 与 `WorkspaceHookPendingBanner.tsx`），其中 `react/exhaustive-deps` 与 `react/rules-of-hooks` 均为 0 诊断。

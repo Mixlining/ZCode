@@ -29,13 +29,13 @@ ownership 和生命周期语义不同而保持 `type: "iab"`。
 
 ## 2. 澄清记录与固定边界
 
-| 问题 | 用户确认 | 固定边界 |
-| --- | --- | --- |
-| CLI 自启动还是连接外部 CDP | 采用建议方案 | P0 由 CLI managed launch；attach-cdp 留后续 |
-| 是否默认启动 | 采用建议方案 | 必须显式 `--browser-use=headless` |
-| 浏览器 profile | 采用建议方案 | 每个 CLI 进程使用临时 profile，不跨进程恢复登录态；登录态可以通过只读快照注入，见 `2026-11-17-cli-browser-state-spec.md` |
-| 生效入口 | 采用建议方案 | `--prompt`、`--target` 和 TUI；ZCode app-server 排除 |
-| 浏览器分发 | 采用建议方案 | P0 不下载/捆绑浏览器；显式路径优先，再查已安装 Chromium |
+| 问题                       | 用户确认     | 固定边界                                                                                                                 |
+| -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| CLI 自启动还是连接外部 CDP | 采用建议方案 | P0 由 CLI managed launch；attach-cdp 留后续                                                                              |
+| 是否默认启动               | 采用建议方案 | 必须显式 `--browser-use=headless`                                                                                        |
+| 浏览器 profile             | 采用建议方案 | 每个 CLI 进程使用临时 profile，不跨进程恢复登录态；登录态可以通过只读快照注入，见 `2026-11-17-cli-browser-state-spec.md` |
+| 生效入口                   | 采用建议方案 | `--prompt`、`--target` 和 TUI；ZCode app-server 排除                                                                     |
+| 浏览器分发                 | 采用建议方案 | P0 不下载/捆绑浏览器；显式路径优先，再查已安装 Chromium                                                                  |
 
 ## 3. CLI 合同
 
@@ -167,18 +167,18 @@ Desktop/Web Remote 的 workspace identity、clientMode 或 deliveryKind 路由�
 
 主域：permission/tool/MCP、architecture/process boundary、desktop lifecycle、CLI packaging。
 
-| Candidate | 组合 | 分类 | 理由 |
-| --- | --- | --- | --- |
-| HCDP-001 | prompt + explicit headless + real Chromium | accepted | Linux 自动化主路径 |
-| HCDP-002 | TUI 多 session + headless | accepted | context/tab 隔离高风险 |
-| HCDP-003 | app-server + headless | pruned/rejected | 违反 shared-host ownership |
-| HCDP-004 | plugin disabled + headless | accepted | 必须 fail closed 且不启动进程 |
-| HCDP-005 | missing executable | accepted | 不得留进程或 fake descriptor |
-| HCDP-006 | external attach CDP | pruned | P0 不拥有外部 browser 生命周期 |
-| HCDP-007 | persistent profile | pruned | P0 以 CI 可重复性优先；登录态复用改为只读快照注入，见 `2026-11-17-cli-browser-state-spec.md` |
-| HCDP-008 | Linux × real CDP × no DISPLAY | accepted | 用户目标环境 |
-| HCDP-009 | macOS/Windows path resolution | accepted pairwise | 跨平台解析，实机风险单列 |
-| HCDP-010 | mobile/web remote 自建 headless | pruned | 继续依赖 existing shared host |
+| Candidate | 组合                                       | 分类              | 理由                                                                                         |
+| --------- | ------------------------------------------ | ----------------- | -------------------------------------------------------------------------------------------- |
+| HCDP-001  | prompt + explicit headless + real Chromium | accepted          | Linux 自动化主路径                                                                           |
+| HCDP-002  | TUI 多 session + headless                  | accepted          | context/tab 隔离高风险                                                                       |
+| HCDP-003  | app-server + headless                      | pruned/rejected   | 违反 shared-host ownership                                                                   |
+| HCDP-004  | plugin disabled + headless                 | accepted          | 必须 fail closed 且不启动进程                                                                |
+| HCDP-005  | missing executable                         | accepted          | 不得留进程或 fake descriptor                                                                 |
+| HCDP-006  | external attach CDP                        | pruned            | P0 不拥有外部 browser 生命周期                                                               |
+| HCDP-007  | persistent profile                         | pruned            | P0 以 CI 可重复性优先；登录态复用改为只读快照注入，见 `2026-11-17-cli-browser-state-spec.md` |
+| HCDP-008  | Linux × real CDP × no DISPLAY              | accepted          | 用户目标环境                                                                                 |
+| HCDP-009  | macOS/Windows path resolution              | accepted pairwise | 跨平台解析，实机风险单列                                                                     |
+| HCDP-010  | mobile/web remote 自建 headless            | pruned            | 继续依赖 existing shared host                                                                |
 
 ## 9. 验收用例
 

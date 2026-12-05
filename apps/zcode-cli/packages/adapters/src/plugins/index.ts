@@ -6,7 +6,6 @@ import type {
   HookEventName,
   HookMatcherConfig,
   HookPluginContext,
-  PluginConfig,
   PluginDiagnostic,
   PluginDiscoverRequest,
   PluginHookDetail,
@@ -107,7 +106,10 @@ export {
 
 export { getPluginSourceDiagnosticCode } from "./source-errors.js";
 
-export { inspectWorkspacePluginRoot, workspacePluginRootKey } from "./workspace-plugin-declaration/index.js";
+export {
+  inspectWorkspacePluginRoot,
+  workspacePluginRootKey,
+} from "./workspace-plugin-declaration/index.js";
 
 export {
   comparePluginUpdate,
@@ -237,7 +239,7 @@ export class NodePluginAdapter implements PluginPort {
         const workspaceTrust = await workspacePlugins.trustOf(request, candidate, loaded);
         const enabled =
           workspaceTrust?.state !== "pending" &&
-          resolveEnabled(request.config, loaded.id, candidateDefaultEnabled);
+          (request.config.enabledPlugins[loaded.id] ?? candidateDefaultEnabled);
         const dataPath = join(dataRoot, sanitizePluginId(loaded.id));
         // 只从启用后解析出的 component.mcpServers 生成 mcpServerNames，
         // 未启用插件的内置 MCP 就会在管理页完全不可见。这里先读取声明名给 UI 只读展示，
@@ -332,10 +334,10 @@ export class NodePluginAdapter implements PluginPort {
     candidates.push(
       ...(await scanOfficialCache(request.storageRoot, diagnostics, materials, options)).map(
         (rootPath) => ({
-        defaultEnabled: false,
-        marketplace: ZCODE_OFFICIAL_PLUGIN_MARKETPLACE,
-        rootPath,
-        source: "official" as const,
+          defaultEnabled: false,
+          marketplace: ZCODE_OFFICIAL_PLUGIN_MARKETPLACE,
+          rootPath,
+          source: "official" as const,
         }),
       ),
     );
@@ -738,7 +740,7 @@ async function scanOfficialCache(
     );
   } catch (error) {
     rethrowPluginMaterialInterrupt(error);
-    }
+  }
   const bundledRoots = await loadBundledOfficialPluginRoots(storageRoot);
   if (bundledRoots !== undefined) {
     throwIfAborted(options);
@@ -879,8 +881,4 @@ function emptyComponents(hookDetails: PluginHookDetail[] = []): PluginComponents
     skillCount: 0,
     skillRoots: [],
   };
-}
-
-function resolveEnabled(config: PluginConfig, id: string, defaultEnabled: boolean): boolean {
-  return config.enabledPlugins[id] ?? defaultEnabled;
 }

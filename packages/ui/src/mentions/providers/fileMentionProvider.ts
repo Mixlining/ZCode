@@ -95,7 +95,15 @@ export function useFileMentionProvider(
     void sessionId;
     void projectId;
     return { missRefreshUsed: false };
-  }, [fileService, projectService, workspacePath, workspaceIdentity, enabled, sessionId, projectId]);
+  }, [
+    fileService,
+    projectService,
+    workspacePath,
+    workspaceIdentity,
+    enabled,
+    sessionId,
+    projectId,
+  ]);
   // 项目变更只开启同一生命周期内的一次重新查询（revalidate），不切换作用域。
   const scope = useMemo(() => {
     void projectRevision;
