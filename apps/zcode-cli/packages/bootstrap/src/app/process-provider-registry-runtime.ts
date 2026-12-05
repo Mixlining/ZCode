@@ -6,7 +6,9 @@ import {
   type AccountProviderStates,
 } from "@zcode/provider";
 import {
+  CODING_PLAN_DISABLED,
   isBuiltinModelProviderId,
+  REMOTE_ROLLOUT_DISABLED,
   resolveRuntimeZCodeEndpointOrigin,
   ZCODE_VERSION,
 } from "@zcode/shared";
@@ -62,28 +64,35 @@ export async function startProcessProviderRegistryRuntime(
   const runtime = new NodeProviderRegistryRuntime({
     ...paths,
     ...(bundledFile
-      ? {
-          zcodeBuiltinFilePath: bundledFile,
-          zcodeBuiltinActiveFilePath: paths.zcodeBuiltinFilePath,
-          zcodeBuiltinRemote: {
-            controlFilePath: join(
-              dirname(paths.zcodeBuiltinFilePath),
-              "zcode-builtin-refresh.json",
-            ),
-            resolveEndpointKey: () => resolveRuntimeZCodeEndpointOrigin(env),
-            fetchRelease: (endpointOrigin, signal, { reuseUrl }) =>
-              downloadZCodeBuiltinRelease({
-                endpointOrigin,
-                signal,
-                appVersion: ZCODE_VERSION,
-                platform: resolveZCodeBuiltinClientPlatform(),
-                request: options.standalone?.request ?? globalThis.fetch,
-                resolveZcodeJwtToken: () => credentialStore?.load("zcodejwttoken"),
-                ...(reuseUrl ? { reuseUrl } : {}),
-              }),
-            onRefreshResult: options.standalone?.onBuiltinRefreshResult,
-          },
-        }
+      ? REMOTE_ROLLOUT_DISABLED
+        ? {
+            zcodeBuiltinFilePath: bundledFile,
+            watch: false,
+          }
+        : {
+            zcodeBuiltinFilePath: bundledFile,
+            zcodeBuiltinActiveFilePath: paths.zcodeBuiltinFilePath,
+            zcodeBuiltinRemote: {
+              controlFilePath: join(
+                dirname(paths.zcodeBuiltinFilePath),
+                "zcode-builtin-refresh.json",
+              ),
+              resolveEndpointKey: () => resolveRuntimeZCodeEndpointOrigin(env),
+              fetchRelease: (endpointOrigin, signal, { reuseUrl }) =>
+                downloadZCodeBuiltinRelease({
+                  endpointOrigin,
+                  signal,
+                  appVersion: ZCODE_VERSION,
+                  platform: resolveZCodeBuiltinClientPlatform(),
+                  request: options.standalone?.request ?? globalThis.fetch,
+                  resolveZcodeJwtToken: CODING_PLAN_DISABLED
+                    ? undefined
+                    : () => credentialStore?.load("zcodejwttoken"),
+                  ...(reuseUrl ? { reuseUrl } : {}),
+                }),
+              onRefreshResult: options.standalone?.onBuiltinRefreshResult,
+            },
+          }
       : {}),
     onZCodeBuiltinRefreshError: options.standalone?.onBuiltinRefreshError,
     accountSource,

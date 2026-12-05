@@ -26,6 +26,7 @@ async function fixture() {
     "packages/desktop/scripts/ensure-e2e-desktop-build.mjs",
     "packages/desktop/scripts/e2e-step-process.mjs",
     "scripts/spawn-command.mjs",
+    "scripts/windows-visual-studio.mjs",
   ]) {
     const target = join(root, path);
     await mkdir(resolve(target, ".."), { recursive: true });

@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { zcodePluginUserConfigOptionSchema } from "@zcode/shared";
+import {
+  ZCODE_SITES_DISABLED,
+  ZCODE_SITE_PLUGIN_ID,
+  ZCODE_SITE_PLUGIN_NAME,
+  zcodePluginUserConfigOptionSchema,
+} from "@zcode/shared";
 import type { PluginManifest } from "@zcode/contracts";
 import { isRecord } from "../helpers.js";
 
@@ -31,4 +36,12 @@ export function parsePluginManifest(parsed: unknown): PluginManifest {
       ? { userConfig: pluginUserConfigSchema.parse(parsed.userConfig) }
       : {}),
   } as PluginManifest;
+}
+
+/** 编译期硬禁用的官方插件（如 ZCode Sites），在启动发现与实时重读两端统一过滤。 */
+export function isDisabledPlugin(id: string, manifestName?: string): boolean {
+  return (
+    ZCODE_SITES_DISABLED &&
+    (id === ZCODE_SITE_PLUGIN_ID || manifestName === ZCODE_SITE_PLUGIN_NAME)
+  );
 }

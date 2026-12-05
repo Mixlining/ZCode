@@ -1275,9 +1275,10 @@ export function App({
         onSearchResultHighlightRequest={handleSearchResultHighlightRequest}
         onOpenCodeViewer={handleOpenCodeViewerIfWritable}
       />
-      {/* Bugfix: 反馈是应用级能力，必须固定走本机 base host；SSH session 连接中或断开时，
-          workspace-scoped services 会切成断连代理，不能让反馈提交跟随远程 session 失效。 */}
-      <FeedbackHost feedbackService={baseFeedbackService} platform={platform} />
+      {/* 厂商动作硬关闭时不再挂载反馈与需求弹窗，避免入口误触发或占用状态。 */}
+      {!ZCODE_VENDOR_ACTIONS_DISABLED ? (
+        <FeedbackHost feedbackService={baseFeedbackService} platform={platform} />
+      ) : null}
       <PluginUiWorkspaceProvider onOpenSidePane={handleOpenPluginUi}>
         {/* 扩展视图标签的打开入口：启动页条目与能力 views.open（docs/plugins/extension-host.md §8）。 */}
         <ExtensionViewsProvider

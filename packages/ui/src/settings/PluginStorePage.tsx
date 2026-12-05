@@ -50,7 +50,7 @@ import {
   type PluginLoginRegion,
   type StorePluginItem,
 } from "@/settings/pluginStoreListing.js";
-import { ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@zcode/shared";
+import { CODING_PLAN_DISABLED, ZCODE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@zcode/shared";
 import { useOAuth } from "@/hooks/useOAuth.js";
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import { PluginUninstallConfirmDialog } from "@/settings/PluginUninstallConfirmDialog.js";
@@ -914,7 +914,16 @@ export function PluginStorePage({
  * activeProvider；商店页常驻时用户可能退出、换号或换入口，所以订阅 store 里现成的登录信号
  * （用户身份与 OAuth 成功序号），变化时重新读取。不用超时或轮询。
  */
-function usePluginLoginRegion(): { region: PluginLoginRegion; pending: boolean } {
+const DISABLED_PLUGIN_LOGIN_REGION: { region: PluginLoginRegion; pending: boolean } = {
+  region: "none",
+  pending: false,
+};
+
+const usePluginLoginRegion: typeof useEnabledPluginLoginRegion = CODING_PLAN_DISABLED
+  ? () => DISABLED_PLUGIN_LOGIN_REGION
+  : useEnabledPluginLoginRegion;
+
+function useEnabledPluginLoginRegion(): { region: PluginLoginRegion; pending: boolean } {
   const { activeProvider, activeProviderReadFailed, loadingProviders, refreshProviders } =
     useOAuth();
   const userId = useZCodeStore((state) => state.user?.id ?? null);

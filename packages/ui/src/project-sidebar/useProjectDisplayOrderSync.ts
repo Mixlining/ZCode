@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { PHONE_REMOTE_DISABLED } from "@zcode/shared";
 import type { VirtualProject } from "@/project-sidebar/contract.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
@@ -11,7 +12,10 @@ import { logger } from "@/logger.js";
  * 桌面拖动后两端顺序对不上，刷新也不会变。这里只上报显示投影，由 Host 叠加到手机 readTree 并广播
  * state:projects；不改 position，也不改桌面自身的排序来源。手机 Web 不上报，避免覆盖桌面顺序。
  */
-export function useProjectDisplayOrderSync(
+export const useProjectDisplayOrderSync: typeof useEnabledProjectDisplayOrderSync =
+  PHONE_REMOTE_DISABLED ? () => {} : useEnabledProjectDisplayOrderSync;
+
+function useEnabledProjectDisplayOrderSync(
   projects: readonly Pick<VirtualProject, "hostId" | "id">[],
   enabled: boolean,
 ) {

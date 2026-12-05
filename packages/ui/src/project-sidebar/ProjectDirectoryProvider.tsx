@@ -1,3 +1,4 @@
+import { PHONE_REMOTE_DISABLED } from "@zcode/shared";
 import { useSourceServerDisplayNames } from "@/hooks/useSourceServerDisplayNames.js";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
@@ -40,7 +41,7 @@ function useDirectoryState(isDesktop: boolean) {
     return [...sorted.filter((p) => p.pinned), ...sorted.filter((p) => !p.pinned)];
   }, [sortedProjects, sortByProjectPreferences]);
   // 首次读取完成前 projects 只是空目录，上报会让手机短暂退回 position 顺序。
-  useProjectDisplayOrderSync(projects, isDesktop && !result.loading);
+  useProjectDisplayOrderSync(projects, !PHONE_REMOTE_DISABLED && isDesktop && !result.loading);
   // Context 不受消费方 memo 保护；父级更新 children 时，等价目录不能再次广播。
   return useMemo(
     () => ({ ...result, preferences, projects, groups, deviceNames }),

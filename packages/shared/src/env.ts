@@ -81,11 +81,15 @@ export const CODING_PLAN_DISABLED: boolean = true;
 // 日志）默认不启动。它们是排查内存增长的取证手段，需要在排查时把这里改成 true 再复现。
 export const MEMORY_DIAGNOSTICS_ENABLED: boolean = false;
 
-// 硬禁用：不再拉取远端灰度配置（/api/v1/client/configs 的灰度字段与套餐侧 dynamicWorkflow）。
-// 灰度控制的功能固定在各自本地档位值：desktop context prompt 关闭；动态工作流既不读远端也
-// 不读环境变量，缺省 onDemand（「通过命令启用」），用户可在设置里改档（见
-// spec/vendor-disable.md 的变动历史与 spec/upstream-3.16.2-merge.md）。
+// 硬禁用：不再拉取远端灰度配置及公共客户端配置（/api/v1/client/configs 全部请求与内置
+// 供应商 CDN 在线同步均停用）。动态工作流既不读远端也不读环境变量，缺省 onDemand（「通过命令启用」），
+// 用户可在设置里改档（见 spec/vendor-disable.md 的变动历史与 spec/upstream-3.16.2-merge.md）。
 export const REMOTE_ROLLOUT_DISABLED: boolean = true;
+
+// 硬禁用：添加模型供应商时隐藏全部内置模板（含官方与第三方 34 个模板），仅保留自定义 API 接入。
+// 底层仍只读随包本地静态 config/provider/zcode-builtin.json，确保自定义模型协议校验与已保存旧配置兼容；
+// 模板选择器源码保留以降低同步上游成本。详见 spec/vendor-disable.md。
+export const BUILTIN_PROVIDER_TEMPLATES_DISABLED: boolean = true;
 
 // 硬禁用：官方商店进入页面时的目录自动刷新（保留手动刷新入口）。它会在每次进入商店页发一次
 // 厂商目录请求。

@@ -10,6 +10,7 @@
  * - 每次按键只有一条 lifecycle 日志，不随消息流增长。
  */
 import { useEffect, useRef, type MutableRefObject } from "react";
+import { CODING_PLAN_DISABLED } from "@zcode/shared";
 import type { LexicalChatInputHandle } from "@/LexicalChatInput.js";
 import { logger } from "@/logger.js";
 import {
@@ -23,7 +24,12 @@ import { formatShortcutBindingLabel } from "@/shortcuts/label.js";
 import { useEffectiveShortcutBindings } from "@/shortcuts/useShortcutBindings.js";
 import type { VoiceInputState } from "@/voice-input/contract.js";
 
-export function useVoiceInputShortcut(options: {
+// 编译期选择：禁用态不订阅快捷键 store、不挂载全局监听。
+export const useVoiceInputShortcut: typeof useEnabledVoiceInputShortcut = CODING_PLAN_DISABLED
+  ? () => ""
+  : useEnabledVoiceInputShortcut;
+
+function useEnabledVoiceInputShortcut(options: {
   /** 麦克风按钮显示时才生效 */
   enabled: boolean;
   /** 这次按键是否归本 Composer 处理；缺省表示本 Composer 不接收快捷键 */

@@ -2192,6 +2192,7 @@ export function requestAutoUpdateCheckWithoutWindow(reason = "force-update") {
 }
 
 export function checkForUpdateMenuClick(originWindow?: BrowserWindow | null) {
+  if (AUTO_UPDATE_HARD_DISABLED) return;
   if (quitAndInstallState !== "idle") return;
   logger.info("[auto-update] user clicked Check for Updates");
 

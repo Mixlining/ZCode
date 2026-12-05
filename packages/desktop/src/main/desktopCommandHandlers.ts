@@ -702,6 +702,7 @@ export async function executeDesktopCommand(options: {
       await showAboutDialog(targetWindow ?? undefined, options.currentApplicationLocale);
       return;
     case DesktopCommandIds.OpenChangelog:
+      if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
       await openChangelog(
         options.currentApplicationLocale,
         await resolveCurrentZCodeEndpointOrigin({

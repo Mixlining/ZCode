@@ -9,6 +9,8 @@ import {
 import {
   BIGMODEL_PROVIDER_ID,
   BUILTIN_MODEL_PROVIDER_IDS,
+  BUILTIN_PROVIDER_TEMPLATES_DISABLED,
+  CODING_PLAN_DISABLED,
   DesktopCommandIds,
   isStartPlanModelProviderId,
   type BuiltinModelProviderId,
@@ -28,10 +30,10 @@ import {
 } from "@zcode/shared";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { Button } from "@/components/ui/button.js";
+import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useModelProviders } from "@/hooks/useModelProviders.js";
 import { resolveEntitledAccountProviderAccess } from "@/lib/accountProviderAccess.js";
-import { CODING_PLAN_DISABLED } from "@zcode/shared";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useServices } from "@/hooks/useServices.js";
 import { useZCodeStore } from "@/store/StoreProvider.js";
@@ -1060,6 +1062,22 @@ export function ModelProviderSection({
     [createPersonalProvider, locale],
   );
 
+  const handleAddProvider = useCallback(() => {
+    if (BUILTIN_PROVIDER_TEMPLATES_DISABLED) {
+      if (creatingProvider) return;
+      void handleCreateProvider({
+        providerName: intl.formatMessage({ id: "settings.modelProvider.newProviderName" }),
+      }).catch((error) => {
+        logger.error("[ModelProviderSection] 创建自定义供应商失败", error);
+        toast(intl.formatMessage({ id: "settings.modelProvider.templateCreateFailed" }), {
+          variant: "warning",
+        });
+      });
+      return;
+    }
+    setTemplatePickerOpen(true);
+  }, [creatingProvider, handleCreateProvider, intl]);
+
   const marketingRequest = useStore(marketingNavigation, (state) => state.request);
   useEffect(() => {
     if (marketingRequest?.target.page !== "settings" || !marketingRequest.target.provider_id)
@@ -1157,12 +1175,14 @@ export function ModelProviderSection({
       customLoading={customLoading}
       onRefresh={() => {
         void (async () => {
-          try {
-            await oauthService.refreshAccountProfile();
-          } catch (error) {
-            logger.warn("[ModelProviderSection] 补关联失败，继续刷新已有套餐", {
-              name: error instanceof Error ? error.name : "unknown",
-            });
+          if (!CODING_PLAN_DISABLED) {
+            try {
+              await oauthService.refreshAccountProfile();
+            } catch (error) {
+              logger.warn("[ModelProviderSection] 补关联失败，继续刷新已有套餐", {
+                name: error instanceof Error ? error.name : "unknown",
+              });
+            }
           }
           await refreshCodingPlanPurchaseTokenState();
           await refreshModelProviderSection({
@@ -1177,14 +1197,15 @@ export function ModelProviderSection({
         );
       }}
       addProviderLabel={intl.formatMessage({ id: "settings.modelProvider.addProviderAction" })}
-      onAddProvider={() => setTemplatePickerOpen(true)}
+      onAddProvider={handleAddProvider}
       navigationGroups={navigationGroups}
       selectedNodeKey={selectedNodeKey}
       onSelectNavItem={handleSelectNavItem}
       onReorderProviderIds={handleReorderProviderIds}
       reorderableProviderIds={reorderableProviderIds}
     >
-      {(invalidProviderTarget || navigationUnavailable) && !templatePickerOpen ? (
+      {(invalidProviderTarget || navigationUnavailable) &&
+      !(!BUILTIN_PROVIDER_TEMPLATES_DISABLED && templatePickerOpen) ? (
         <p role="alert" className="mb-3 text-ui-base text-destructive">
           {intl.formatMessage({
             id: invalidProviderTarget
@@ -1193,7 +1214,7 @@ export function ModelProviderSection({
           })}
         </p>
       ) : null}
-      {templatePickerOpen ? (
+      {!BUILTIN_PROVIDER_TEMPLATES_DISABLED && templatePickerOpen ? (
         <ProviderTemplatePicker
           templates={providerTemplates}
           creating={creatingProvider}
@@ -1253,7 +1274,7 @@ export function ModelProviderSection({
           }}
           onCodingPlanDisconnect={handleCodingPlanDisconnect}
           onOpenApiKeyUrl={handleOpenApiKeyUrl}
-          onAddProvider={() => setTemplatePickerOpen(true)}
+          onAddProvider={handleAddProvider}
           onSelectNavItem={handleSelectConnectionItem}
           onOpenBigModelRegistration={() => {
             // 未注册提示来自一次失败的 OAuth checking 状态；跳转注册后要恢复普通状态，避免提示卡住。

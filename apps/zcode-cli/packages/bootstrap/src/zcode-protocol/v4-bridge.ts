@@ -1,6 +1,10 @@
 import { SessionLifecycleError } from "../session-lifecycle/index.js";
 import { closeSessionRuntime, getSessionLifecycle } from "./session-residency.js";
-import { CODING_PLAN_DISABLED, isReadonlyAgentSessionKind } from "@zcode/shared";
+import {
+  CODING_PLAN_DISABLED,
+  isReadonlyAgentSessionKind,
+  ZCODE_TELEMETRY_ENABLED,
+} from "@zcode/shared";
 import { readBackgroundBashOutputFromOwner } from "./background-work-owner.js";
 // v4 网关 binder。
 // 定位：ConversationV4Gateway 是域无关的通道运行时，本文件把它绑到协议服务器上下文：
@@ -1832,8 +1836,10 @@ export function createConversationV4Gateway(
         method: V4_NOTIFICATIONS.conversationTelemetryFact,
         params: fact,
       }),
-    emitTurnAdmissionTelemetry: (fact) =>
-      context.notify({ method: V4_NOTIFICATIONS.turnAdmissionTelemetry, params: fact }),
+    emitTurnAdmissionTelemetry: (fact) => {
+      if (!ZCODE_TELEMETRY_ENABLED) return;
+      context.notify({ method: V4_NOTIFICATIONS.turnAdmissionTelemetry, params: fact });
+    },
     emitModelRequestMetrics: (fact) =>
       context.notify({ method: V4_NOTIFICATIONS.modelRequestMetrics, params: fact }),
     emitPluginUiToolResult: (result) =>

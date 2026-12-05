@@ -18,6 +18,7 @@ import { logger } from "@/logger.js";
 import type { ModelSelectionView, ProviderSettingsView } from "@zcode/services";
 import {
   parseRemoteWorkspaceIdentity,
+  REMOTE_WORKSPACE_DISABLED,
   resolveModelProviderFamilySpecByProviderId,
   type ProviderFamilyConnectionSelection,
   type ZCodeProvider,
@@ -171,7 +172,7 @@ export function useComposerConnectionSwitch({
               workspaceIdentity ?? "",
             )?.sourceServerId;
             const provisioning = base.providerProvisioningStatusService;
-            if (!restoring && sourceServerId && provisioning) {
+            if (!REMOTE_WORKSPACE_DISABLED && !restoring && sourceServerId && provisioning) {
               const lane = await provisioning.getStatus({ sourceServerId, waitForIdle: true });
               if (lane.lane === "present" && lane.lastResult?.outcome === "failed")
                 throw new Error(`Provider provisioning failed: ${lane.lastResult.errorCode}`);

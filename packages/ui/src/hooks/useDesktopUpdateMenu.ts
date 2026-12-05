@@ -1,4 +1,8 @@
-import { DesktopCommandIds, type UpdateStatePayload } from "@zcode/shared";
+import {
+  DesktopCommandIds,
+  ZCODE_AUTO_UPDATE_ENABLED,
+  type UpdateStatePayload,
+} from "@zcode/shared";
 import { useEffect, useState } from "react";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import {
@@ -14,7 +18,7 @@ export function useDesktopUpdateMenu(isDesktop: boolean) {
   const [state, setState] = useState<UpdateStatePayload | null>(null);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !ZCODE_AUTO_UPDATE_ENABLED) return;
     let active = true;
     let eventReceived = false;
     // main 持有更新状态；先订阅，避免较慢的初始快照覆盖已经收到的新状态。
@@ -40,6 +44,7 @@ export function useDesktopUpdateMenu(isDesktop: boolean) {
     labelId: getUpdateMenuLabelId(state),
     labelValues: getUpdateMenuLabelValues(state),
     checkForUpdates: () => {
+      if (!ZCODE_AUTO_UPDATE_ENABLED) return;
       void platform.executeDesktopCommand(DesktopCommandIds.CheckForUpdates);
     },
   };

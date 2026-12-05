@@ -2,6 +2,7 @@ import {
   buildZCodeEndpointUrls,
   clientConfigReadOptionsSchema,
   parseClientConfigResponse,
+  REMOTE_ROLLOUT_DISABLED,
   resolveOptionalZCodeAuthorization,
   type ApiClient,
   type ClientConfigResponse,
@@ -121,6 +122,14 @@ export function createClientConfigService(dependencies: {
 
   return {
     async getSnapshot(options = {}) {
+      if (REMOTE_ROLLOUT_DISABLED) {
+        return {
+          pluginStoreOrder: null,
+          zsrcUrl: null,
+          uiPluginRecommendations: [],
+          draftModelMigration: null,
+        };
+      }
       const { forceRefresh } = clientConfigReadOptionsSchema.parse(options);
       const context = await dependencies.resolveRequestContext();
       const authorization = await resolveOptionalZCodeAuthorization(

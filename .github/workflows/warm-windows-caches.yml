@@ -22,8 +22,10 @@ on:
       - packages/desktop/package.json
       - packages/desktop/electron-builder.config.js
       - scripts/build-windows-runtime-host.mjs
+      - packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs
       - scripts/windows-visual-studio.mjs
       - scripts/windows-runtime-host/**
+      - packages/desktop/native/windows-preinstalled-entry-shim/**
       - .github/workflows/warm-windows-caches.yml
 
 permissions:

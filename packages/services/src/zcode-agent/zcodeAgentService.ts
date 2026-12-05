@@ -2850,6 +2850,7 @@ export function createZCodeAgentService(
           return;
         }
         if (message.method === V4_NOTIFICATIONS.turnAdmissionTelemetry) {
+          if (!ZCODE_TELEMETRY_ENABLED) return;
           const parsed = turnAdmissionTelemetrySchema.safeParse(message.params);
           if (parsed.success) {
             if (!collectRemoteConversationFact(workspace, parsed.data))
@@ -2861,6 +2862,7 @@ export function createZCodeAgentService(
         if (message.method === V4_NOTIFICATIONS.conversationTelemetryFact) {
           const parsed = conversationTelemetryFactSchema.safeParse(message.params);
           if (parsed.success && parsed.data.kind === "plugin.discovery") {
+            if (!ZCODE_TELEMETRY_ENABLED) return;
             // 插件推荐事实只在 Host 上报一次，不进 renderer / 远控引擎，避免多窗口或手机重复计数。
             try {
               options?.reportPluginTelemetryEvent?.(

@@ -35,7 +35,12 @@ type CodingPlanDisabledMethod =
   | "getStaticProducts"
   | "getStaticTeamProducts"
   | "getStartPlanPreview"
+  | "getManualClaimPlanPreviews"
+  | "claimManualPlan"
   | "getOffPeakClientConfig"
+  | "getBillingDiscount"
+  | "getRequestVerificationConfig"
+  | "getForceUpdateConfig"
   | "productInfo"
   | "preview"
   | "createSign"
@@ -74,7 +79,12 @@ const DISABLED_CODING_PLAN_METHODS: Pick<ICodingPlanSubscriptionService, CodingP
     getStaticProducts: async () => ({}),
     getStaticTeamProducts: async () => ({}),
     getStartPlanPreview: async () => null,
+    getManualClaimPlanPreviews: async () => ({ plans: [] }),
+    claimManualPlan: async () => ({ success: false, code: 0, message: "" }),
     getOffPeakClientConfig: async () => EMPTY_DISABLED_OFF_PEAK_CLIENT_CONFIG,
+    getBillingDiscount: async () => undefined,
+    getRequestVerificationConfig: async () => null,
+    getForceUpdateConfig: async () => null,
     productInfo: async (request) => ({ productId: request.productId }),
     preview: async (request) => ({ productId: request.productId, bizId: "" }),
     createSign: async () => ({ sign: "" }),

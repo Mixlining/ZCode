@@ -2,6 +2,7 @@ import type { ProviderSettingsView } from "@zcode/services";
 import { ArrowLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 import { resolveProviderTemplateName } from "@zcode/provider";
 import {
+  BUILTIN_PROVIDER_TEMPLATES_DISABLED,
   CODING_PLAN_DISABLED,
   OFFICIAL_PROVIDER_TEMPLATE_IDS,
   toZhOrEnLocale,
@@ -39,7 +40,8 @@ export function ProviderTemplatePicker({
   const { intl, locale } = useZCodeIntl();
   const { dismissFeedback, showFeedback } = useProviderDetailFeedback();
   const customLabel = intl.formatMessage({ id: "settings.modelProvider.newProviderName" });
-  // 套餐硬关闭：zai-api / bigmodel-api 走编程套餐 API Key，不再列出；两个 standard API Key 模板保留。
+  // 禁用内置模板或套餐硬关闭时的纵深防御：隐藏对应模板条目，保留组件源码供同步上游。
+  const visibleTemplates = BUILTIN_PROVIDER_TEMPLATES_DISABLED ? [] : templates;
   const zhipuIds = CODING_PLAN_DISABLED
     ? OFFICIAL_PROVIDER_TEMPLATE_IDS.filter(
         (id) => id === "bigmodel-standard-api" || id === "zai-standard-api",
@@ -49,12 +51,12 @@ export function ProviderTemplatePicker({
     {
       id: "zhipu",
       templates: zhipuIds.flatMap((id) =>
-        templates.filter((template) => template.templateId === id),
+        visibleTemplates.filter((template) => template.templateId === id),
       ),
     },
     {
       id: "other",
-      templates: templates.filter(
+      templates: visibleTemplates.filter(
         (template) => !OFFICIAL_PROVIDER_TEMPLATE_IDS.includes(template.templateId),
       ),
     },

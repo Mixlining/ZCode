@@ -3,7 +3,7 @@ import type {
   CodingPlanBillingDiscountLocaleCopy,
   Locale,
 } from "@zcode/shared";
-import { toZhOrEnLocale } from "@zcode/shared";
+import { CODING_PLAN_DISABLED, toZhOrEnLocale } from "@zcode/shared";
 import type { ICodingPlanSubscriptionService } from "@zcode/services";
 import { InfoIcon, SparklesIcon, TrendingUpIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -37,7 +37,20 @@ export function useCodingPlanBillingDiscount(): {
   return useCodingPlanBillingDiscountFromService(services?.codingPlanSubscriptionService);
 }
 
-export function useCodingPlanBillingDiscountFromService(
+const noopRefresh = async () => {};
+const DISABLED_BILLING_DISCOUNT = {
+  active: false,
+  config: undefined,
+  loading: false,
+  refresh: noopRefresh,
+};
+
+export const useCodingPlanBillingDiscountFromService: typeof useEnabledCodingPlanBillingDiscountFromService =
+  CODING_PLAN_DISABLED
+    ? () => DISABLED_BILLING_DISCOUNT
+    : useEnabledCodingPlanBillingDiscountFromService;
+
+function useEnabledCodingPlanBillingDiscountFromService(
   service: Pick<ICodingPlanSubscriptionService, "getBillingDiscount"> | undefined,
 ): {
   active: boolean;

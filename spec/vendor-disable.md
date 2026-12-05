@@ -2,6 +2,17 @@
 
 ## 产品规则
 
+### v4.0.0 同步约束
+
+- 新增 `BUILTIN_PROVIDER_TEMPLATES_DISABLED = true`：添加模型供应商时隐藏全部 34 个内置模板，点击「添加供应商」直接创建自定义 `standard-personal` 供应商；`ProviderTemplatePicker.tsx` 源码保留供同步。底层继续只读随包静态 `config/provider/zcode-builtin.json`（`watch: false`），为自定义 API 模型校验与已保存旧模板配置提供必需的 `modelMatch: ".*"` 规则，但停止所有远端下载与 60s `#checkTimer` 定时器（`ProviderRuntime` 无 `accountSource` 时也不注册 `onDidCheckZCodeBuiltin`）。
+- 扩大 `REMOTE_ROLLOUT_DISABLED = true` 范围：彻底关闭所有 `/api/v1/client/configs` 远端请求，覆盖 `clientConfigService.getSnapshot()`、`draftModelMigration`、内置供应商目录在线同步（`zcodeBuiltinEnvironment` / `zcodeBuiltinRemote`）、`usePluginStoreOrder` 与 `useUiPluginRecommendations`；`fetchZCodeBuiltinRemoteRelease` 与 `createClientConfigService` 在 `CODING_PLAN_DISABLED` 下不再读取旧 `zcodejwttoken`。
+- `codingPlanSubscriptionService` 补齐 `getBillingDiscount`、`getManualClaimPlanPreviews`、`claimManualPlan`、`getRequestVerificationConfig`、`getForceUpdateConfig` 至禁用表，并在 `SessionPane` / `CodingPlanBillingDiscount` 与 `ModelProviderSection` 刷新按钮源头守卫。
+- Help 与原生菜单统一收口为静默死按钮：补齐 `feedbackStore`（含「给产品提需求」及全仓 `openFeedbackSubmit`）与 `FeedbackHost` 不挂载、`OpenChangelog` 早退、`autoUpdater.checkForUpdateMenuClick` / `useDesktopUpdateMenu` 静默无 toast 无 IPC；`useVulnerabilityReportUrl` 在 `ZCODE_VENDOR_ACTIONS_DISABLED` 下直接返回空态并自然隐藏。
+- v4.0.0 新增语音快捷键 `toggleVoiceInput`（`ShortcutSettingsSection` / `useVoiceInputShortcut`）归入 `CODING_PLAN_DISABLED`；`useOAuth.ts` 补齐 `activeProviderReadFailed: false` 并在 `PluginStorePage` 源头短路 `usePluginLoginRegion` 返回 `"none"`。
+- CLI 新增实时插件热重载 `apps/zcode-cli/packages/adapters/src/plugins/live-inventory.ts` 必须在 `readEnabledPlugins` 按 `ZCODE_SITES_DISABLED` 过滤 `zcode-site`。
+- v4.0.0 新增UI/CLI 埋点入口（`V4InteractionDialogs` 的 `permissionPromptShownClock`、`SessionPane` 的 `conversationRewindTelemetry`、`v4-bridge` 的 `turnAdmissionTelemetry` 与 `zcodeAgentService` 的 `plugin.discovery` 转发）均在源头按 `ZCODE_TELEMETRY_ENABLED` 守卫。
+- 文档预装工具（`packages/desktop/src/preinstalled-tools/*`）按上游默认保留（`preinstalledToolsAutoInstall ?? true` + `utilityProcess` + `https://cdn-zcode.z.ai/zcode/preinstalled-tools`），作为新增工具二进制 CDN 例外；其余边界见 `spec/upstream-4.0.0-merge.md`。
+
 ### v3.18.2 同步约束
 
 - 国内无关联登录新增的 Start Plan 材料、共享 JWT、家族 current 投影均归入 Coding Plan 永久禁用域。装配处不构造账号解析器或缓存；新材料读取及请求解析的直接调用也在读取旧 OAuth 凭据之前返回。保留原实现，不新增禁用版服务；自配模型与本地凭据能力不受影响。
@@ -89,15 +100,16 @@ Desktop 固定 offer(alwaysOn) → Host 配置 owner ← SettingService 用户�
 这条规则由 `packages/shared/src/env.ts` 里的常量表达。它们都是**编译期硬编码**的布尔常量，
 不读取运行时环境变量，因此部署环境注入端点也无法重新启用：
 
-| 常量                                | 值      | 负责的范围                                             |
-| ----------------------------------- | ------- | ------------------------------------------------------ |
-| `ZCODE_VENDOR_ACTIONS_DISABLED`     | `true`  | 社区、反馈工单与附件、分享、产品文档与更新日志外链     |
-| `CODING_PLAN_DISABLED`              | `true`  | 套餐域：界面、服务边界、启动账号恢复                   |
-| `REMOTE_ROLLOUT_DISABLED`           | `true`  | 远端灰度配置（含套餐侧 `dynamicWorkflow`）             |
-| `MARKETPLACE_AUTO_REFRESH_DISABLED` | `true`  | 官方商店进入页面时的目录自动刷新                       |
-| `ZCODE_TELEMETRY_ENABLED`           | `false` | 数仓事件、ARMS RUM 出网、设备标识与本地 TTFT 采样      |
-| `MEMORY_DIAGNOSTICS_ENABLED`        | `false` | 内存诊断采样定时器                                     |
-| `ZCODE_SITES_DISABLED`              | `true`  | 官方内置站点插件 `zcode-site` 与 official-command 代理 |
+| 常量                                  | 值      | 负责的范围                                                                   |
+| ------------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `ZCODE_VENDOR_ACTIONS_DISABLED`       | `true`  | 社区、反馈工单与附件、分享、产品文档、更新日志与漏洞外链                     |
+| `CODING_PLAN_DISABLED`                | `true`  | 套餐域：界面、服务边界、启动账号恢复                                         |
+| `REMOTE_ROLLOUT_DISABLED`             | `true`  | 远端灰度及 `/api/v1/client/configs`（含内置供应商、草稿迁移、商店排序/推荐） |
+| `MARKETPLACE_AUTO_REFRESH_DISABLED`   | `true`  | 官方商店进入页面时的目录自动刷新                                             |
+| `BUILTIN_PROVIDER_TEMPLATES_DISABLED` | `true`  | 添加模型供应商界面隐藏全部内置模板，仅留自定义 API 接入                      |
+| `ZCODE_TELEMETRY_ENABLED`             | `false` | 数仓事件、ARMS RUM 出网、设备标识与本地 TTFT 采样                            |
+| `MEMORY_DIAGNOSTICS_ENABLED`          | `false` | 内存诊断采样定时器                                                           |
+| `ZCODE_SITES_DISABLED`                | `true`  | 官方内置站点插件 `zcode-site` 与 official-command 代理                       |
 
 远程 workspace、手机远控与消息平台 Bot 的硬禁用由 `spec/remote-disable.md` 单独约束，
 与上表是相互独立的轴。
@@ -112,15 +124,13 @@ Host 服务装配不创建没有注册或消费方的 commands、hooks、memory 
 
 ### 明确保留的厂商读取（目录例外）
 
-以下读取会请求厂商端点，但**有意保留**，因为它们提供的是内容目录而非账号事实：
+以下读取会请求外部 CDN 端点，但**有意保留**，因为它们提供的是内容目录或本地文档运行时工具而非账号事实：
 
-- 内置供应商目录：`/api/v1/client/configs` 的 `builtin_provider_config_json`，由
-  `providerSettingsService.refresh()` 触发。本地回退为 `config/provider/zcode-builtin.json`，
-  其中含 4 个厂商模板与 16 个第三方模板；停用它会连第三方模板一起固定在旧版本。
 - 插件市场目录与插件下载（CDN）。
+- 文档预装工具随启随下（`https://cdn-zcode.z.ai/zcode/preinstalled-tools`，由 `packages/desktop/src/preinstalled-tools/*` 拉取并校验 SHA-256 落盘 Python/qpdf/Pandoc/Poppler/LibreOffice，无官方账号或设备标识头）。
 - 用户自行配置的模型端点请求（自带 API Key 的正常业务流量）。
 
-「插件市场目录」例外只覆盖 ZCode 官方市场 `zcode-plugins-official`。
+内置供应商配置不再在线同步 `/api/v1/client/configs`（`builtin_provider_config_json`），改为只读加载随包本地静态 `config/provider/zcode-builtin.json`；「插件市场目录」例外仍只覆盖 ZCode 官方市场 `zcode-plugins-official`。
 `claude-plugins-official` 是普通个人来源，**不得列入默认市场源、必须可删除、不得自动
 补种**；用户可从任意来源手动添加，行为与其他第三方市场一致，不再保留官方 id、
 专用展示/置顶、图标增强、30 秒超时或刷新失败静默。约束与上游同步复核方式见

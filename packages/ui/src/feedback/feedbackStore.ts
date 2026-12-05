@@ -1,8 +1,9 @@
 import { create } from "zustand";
-import type {
-  FeedbackTicketModule,
-  FeedbackTicketSeverity,
-  FeedbackTicketType,
+import {
+  ZCODE_VENDOR_ACTIONS_DISABLED,
+  type FeedbackTicketModule,
+  type FeedbackTicketSeverity,
+  type FeedbackTicketType,
 } from "@zcode/shared";
 
 type FeedbackTab = "submit" | "tickets";
@@ -55,7 +56,8 @@ export const useFeedbackStore = create<FeedbackUiState>((set) => ({
   submitDraft: null,
   submissionJobId: null,
   selectedTicketId: null,
-  openSubmit: (draft) =>
+  openSubmit: (draft) => {
+    if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
     set({
       // “问题上报”是新建入口，不能隐式续接上一次仍在上传的 job，
       // 否则新表单会继承旧 job 的 submitting 状态并阻止用户继续提交。
@@ -65,8 +67,10 @@ export const useFeedbackStore = create<FeedbackUiState>((set) => ({
       submitDraft: draft ?? null,
       submissionJobId: null,
       selectedTicketId: null,
-    }),
-  openSubmissionJob: (jobId) =>
+    });
+  },
+  openSubmissionJob: (jobId) => {
+    if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
     set({
       open: true,
       featureRequestOpen: false,
@@ -74,8 +78,10 @@ export const useFeedbackStore = create<FeedbackUiState>((set) => ({
       submitDraft: null,
       submissionJobId: jobId,
       selectedTicketId: null,
-    }),
-  openFeatureRequest: () =>
+    });
+  },
+  openFeatureRequest: () => {
+    if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
     set({
       // 需求反馈和问题上报是两个独立 Dialog，必须互斥打开，避免后台浮层或快捷入口叠出双弹窗。
       open: false,
@@ -83,8 +89,10 @@ export const useFeedbackStore = create<FeedbackUiState>((set) => ({
       submitDraft: null,
       submissionJobId: null,
       selectedTicketId: null,
-    }),
-  openTickets: (ticketId) =>
+    });
+  },
+  openTickets: (ticketId) => {
+    if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
     set({
       open: true,
       featureRequestOpen: false,
@@ -92,7 +100,8 @@ export const useFeedbackStore = create<FeedbackUiState>((set) => ({
       submitDraft: null,
       submissionJobId: null,
       selectedTicketId: ticketId ?? null,
-    }),
+    });
+  },
   setTab: (tab) =>
     set({
       tab,

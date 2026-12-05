@@ -74,6 +74,7 @@ import {
   BOTS_DISABLED,
   CODING_PLAN_DISABLED,
   DATA_SYNC_DISABLED,
+  REMOTE_ROLLOUT_DISABLED,
   REMOTE_WORKSPACE_DISABLED,
   ZCODE_TELEMETRY_ENABLED,
   ZCODE_VENDOR_ACTIONS_DISABLED,
@@ -1667,27 +1668,33 @@ export function createLocalServices(options: {
   const clientConfigPlatform = resolveClientConfigPlatform();
   const providerConfigRuntime = createProviderConfigRuntime({
     zcodeBuiltinFilePath: options.zcodeBuiltinProviderConfigFilePath,
-    zcodeBuiltinEnvironment: {
-      environmentConfigRoot: resolveAppConfigDir(),
-      platform: clientConfigPlatform,
-      appVersion: ZCODE_VERSION,
-      resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
-      onRefreshResult: (event) => {
-        if (event.result === "updated")
-          providerConfigLog.info(undefined, "ZCode Built-in CDN 配置已更新", event);
-        else providerConfigLog.debug(undefined, "ZCode Built-in 刷新检查", event);
-      },
-      fetchRelease: (endpointOrigin, signal, { reuseUrl }) =>
-        fetchZCodeBuiltinRemoteRelease({
-          apiClient,
-          resolveZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
-          endpointOrigin,
-          signal,
-          appVersion: ZCODE_VERSION,
-          platform: clientConfigPlatform,
-          reuseUrl,
+    ...(REMOTE_ROLLOUT_DISABLED
+      ? { watch: false }
+      : {
+          zcodeBuiltinEnvironment: {
+            environmentConfigRoot: resolveAppConfigDir(),
+            platform: clientConfigPlatform,
+            appVersion: ZCODE_VERSION,
+            resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
+            onRefreshResult: (event) => {
+              if (event.result === "updated")
+                providerConfigLog.info(undefined, "ZCode Built-in CDN 配置已更新", event);
+              else providerConfigLog.debug(undefined, "ZCode Built-in 刷新检查", event);
+            },
+            fetchRelease: (endpointOrigin, signal, { reuseUrl }) =>
+              fetchZCodeBuiltinRemoteRelease({
+                apiClient,
+                resolveZcodeJwtToken: CODING_PLAN_DISABLED
+                  ? undefined
+                  : () => credentialService.load("zcodejwttoken"),
+                endpointOrigin,
+                signal,
+                appVersion: ZCODE_VERSION,
+                platform: clientConfigPlatform,
+                reuseUrl,
+              }),
+          },
         }),
-    },
     onZCodeBuiltinRefreshError: (error) => {
       providerConfigLog.warn(undefined, "ZCode Built-in Config 远端刷新失败", { error });
     },
@@ -3099,7 +3106,9 @@ export function createLocalServices(options: {
       IClientConfigService,
       createClientConfigService({
         apiClient,
-        resolveZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
+        resolveZcodeJwtToken: CODING_PLAN_DISABLED
+          ? undefined
+          : () => credentialService.load("zcodejwttoken"),
         resolveRequestContext: async () => ({
           endpointOrigin: await resolveCurrentZCodeEndpointOrigin(),
           appVersion: ZCODE_VERSION,

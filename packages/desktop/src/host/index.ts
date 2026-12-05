@@ -2631,11 +2631,13 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
 });
 
 // 手机 project.readTree 叠加实时待处理交互；只有手机 attachment 存在时才监听投影并广播。
-const webRemoteProjectTreeActivity = createWebRemoteProjectTreeActivityBridge({
-  readRows: () => windowHostControllerRuntime.readTaskRows(),
-  subscribeRows: (onChange) => windowHostControllerRuntime.subscribeTaskRows(onChange),
-  notifyProjectChange,
-});
+const webRemoteProjectTreeActivity = PHONE_REMOTE_DISABLED
+  ? null
+  : createWebRemoteProjectTreeActivityBridge({
+      readRows: () => windowHostControllerRuntime.readTaskRows(),
+      subscribeRows: (onChange) => windowHostControllerRuntime.subscribeTaskRows(onChange),
+      notifyProjectChange,
+    });
 
 function wireLocalResourceTelemetry(services: ServiceCollection): void {
   activeLocalResourceTelemetry?.dispose();
@@ -2836,7 +2838,7 @@ function exposeServicesOnMessagePort(
   const controllerAttachment = windowHostControllerRuntime.createAttachmentService(
     clientMode === "desktop-continuous" && attachmentScope.kind === "local",
     // 侧栏手动顺序只在桌面 renderer 偏好里；桌面上报后叠加到手机 readTree，手机 attachment 不能写。
-    clientMode === "desktop-continuous"
+    !PHONE_REMOTE_DISABLED && clientMode === "desktop-continuous" && webRemoteProjectTreeActivity
       ? { onProjectDisplayOrder: (order) => webRemoteProjectTreeActivity.setProjectOrder(order) }
       : {},
   );
@@ -2898,20 +2900,21 @@ function exposeServicesOnMessagePort(
     );
   }
   if (scopedTerminal) overrides.set(ITerminalService.channelName, scopedTerminal);
-  const isWebRemoteAttachment = clientMode === "web-remote-replayable";
+  const isWebRemoteAttachment = !PHONE_REMOTE_DISABLED && clientMode === "web-remote-replayable";
   const baseProjectService = isWebRemoteAttachment
     ? ((overrides.get(IProjectService.channelName) as IProjectService | undefined) ??
       services.getOptional(IProjectService))
     : undefined;
-  if (baseProjectService) {
+  if (baseProjectService && webRemoteProjectTreeActivity) {
     overrides.set(
       IProjectService.channelName,
       webRemoteProjectTreeActivity.decorate(baseProjectService),
     );
   }
-  const webRemoteProjectTreeRetention = isWebRemoteAttachment
-    ? webRemoteProjectTreeActivity.retain()
-    : undefined;
+  const webRemoteProjectTreeRetention =
+    isWebRemoteAttachment && webRemoteProjectTreeActivity
+      ? webRemoteProjectTreeActivity.retain()
+      : undefined;
   exposeWindowHostAttachmentServices({
     server,
     services,
@@ -2919,7 +2922,7 @@ function exposeServicesOnMessagePort(
     clientMode,
     attachmentScope,
     windowServices: activeServices ?? undefined,
-    ...(isWebRemoteAttachment
+    ...(isWebRemoteAttachment && webRemoteProjectTreeActivity
       ? { decorateWindowProjectService: webRemoteProjectTreeActivity.decorate }
       : {}),
   });

@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PluginStoreOrder } from "@zcode/shared";
+import { REMOTE_ROLLOUT_DISABLED, type PluginStoreOrder } from "@zcode/shared";
 import { useServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 
+const noopRefresh = async () => {};
+const DISABLED_PLUGIN_STORE_ORDER = {
+  order: null as PluginStoreOrder | null,
+  refresh: noopRefresh,
+};
+
 /** 只持有当前页面投影；请求合并与 TTL 统一归 Host 配置服务管理。 */
-export function usePluginStoreOrder(enabled = true) {
+export const usePluginStoreOrder: typeof useEnabledPluginStoreOrder = REMOTE_ROLLOUT_DISABLED
+  ? () => DISABLED_PLUGIN_STORE_ORDER
+  : useEnabledPluginStoreOrder;
+
+function useEnabledPluginStoreOrder(enabled = true) {
   const { clientConfigService: service } = useServices();
   const [snapshot, setSnapshot] = useState<{
     service: typeof service;

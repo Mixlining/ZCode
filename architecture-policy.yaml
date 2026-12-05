@@ -2738,3 +2738,10 @@ exceptions:
     paths:
       - apps/zcode-cli/packages/cli/src/browser-state-option.ts
     reason: --browser-state 与 --no-browser-state 的参数校验与来源解析（docs/browser-use/2026-11-17-cli-browser-state-spec.md §4），只被已有 unmanaged 的 CLI 入口 run.ts 调用。不新增模块边界或状态 owner；接管整个 zcode-cli 不在本次范围内。
+  - id: v4-0-0-disabled-ui-hooks-upstream-edit
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/hooks/useDesktopUpdateMenu.ts
+      - packages/ui/src/hooks/usePluginStoreOrder.ts
+      - packages/ui/src/hooks/useVulnerabilityReportUrl.ts
+    reason: v4.0.0 合并适配为既有上游公共配置与自动更新 hooks 补齐编译期禁用守卫（spec/vendor-disable.md、spec/upstream-4.0.0-merge.md），避免跨进程 RPC 超时与无效远端请求。不新增文件、状态 owner 或模块边界；接管整个 ui 目录不在本次同步范围内。

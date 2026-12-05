@@ -2,6 +2,11 @@
 
 ## 产品规则
 
+v4.0.0 新增桌面侧边栏项目顺序向手机远控的同步链路，以及 Composer 连接切换时的远程源服务器供应状态探测，均受对应常量硬禁用：
+
+- `PHONE_REMOTE_DISABLED = true`：`ProjectDirectoryProvider.tsx` 与 `useProjectDisplayOrderSync.ts` 在源头跳过上报；`desktop/src/host/index.ts` 不向 `createAttachmentService` 注入 `onProjectDisplayOrder` 写 `webRemoteProjectTreeActivity`，避免空闲内存投影与无用 IPC。
+- `REMOTE_WORKSPACE_DISABLED = true`：`useComposerConnectionSwitch.ts` 在调用 `base.providerProvisioningStatusService.getStatus(...)` 前检查 `!REMOTE_WORKSPACE_DISABLED`，防止遗留远端标识触发 1000ms `Unknown channel` 超时。
+
 v3.17.2 新增远端草稿项目门禁与 fork 归属修复实现，仍不授权远程入口或服务装配。
 `0010_remote_task_ownership` 保留登记、表级备份与原始校验输入，
 `REMOTE_WORKSPACE_DISABLED` 时业务 apply 源头返回，不扫描/改写历史远端任务归属。

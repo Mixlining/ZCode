@@ -1,10 +1,21 @@
 import { useEffect, useState } from "react";
-import type { ClientConfigSnapshot } from "@zcode/shared";
+import { REMOTE_ROLLOUT_DISABLED, type ClientConfigSnapshot } from "@zcode/shared";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 
+const EMPTY_UI_PLUGIN_RECOMMENDATIONS: ClientConfigSnapshot["uiPluginRecommendations"] = [];
+const DISABLED_UI_PLUGIN_RECOMMENDATIONS = {
+  recommendations: EMPTY_UI_PLUGIN_RECOMMENDATIONS,
+  loading: false,
+};
+
 /** 缓存和请求合并归 Host 配置服务；此处只持有当前入口的展示投影。 */
-export function useUiPluginRecommendations(enabled: boolean) {
+export const useUiPluginRecommendations: typeof useEnabledUiPluginRecommendations =
+  REMOTE_ROLLOUT_DISABLED
+    ? () => DISABLED_UI_PLUGIN_RECOMMENDATIONS
+    : useEnabledUiPluginRecommendations;
+
+function useEnabledUiPluginRecommendations(enabled: boolean) {
   const service = useOptionalServices()?.clientConfigService;
   const [snapshot, setSnapshot] = useState<{
     service: typeof service;

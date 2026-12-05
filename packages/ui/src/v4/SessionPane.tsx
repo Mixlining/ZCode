@@ -16,7 +16,11 @@ import {
 } from "@/lib/remoteWorkspaceServiceError.js";
 import { buildConversationShareItems } from "@/v4/conversationShareItems.js";
 import { resolveSelectionSideInheritedModel } from "@/lib/selectionSideInheritedModel.js";
-import { CODING_PLAN_DISABLED, ZCODE_VENDOR_ACTIONS_DISABLED } from "@zcode/shared";
+import {
+  CODING_PLAN_DISABLED,
+  ZCODE_TELEMETRY_ENABLED,
+  ZCODE_VENDOR_ACTIONS_DISABLED,
+} from "@zcode/shared";
 import { useStartPlanRecommendation } from "@/hooks/useStartPlanRecommendation.js";
 import type { SessionCreateSource } from "@zcode/shared";
 import { reportSessionCreate } from "@/lib/sessionCreateTelemetry.js";
@@ -2712,7 +2716,9 @@ export function SessionPane({
       if (!sessionId || !current) {
         throw new Error("Cannot apply file rewind without an active session revision");
       }
-      const rewindTarget = resolveConversationRewindTarget(current.rows.window, target.rowId);
+      const rewindTarget = ZCODE_TELEMETRY_ENABLED
+        ? resolveConversationRewindTarget(current.rows.window, target.rowId)
+        : null;
       let commandId: string | null = null;
       const ack = await dispatchCommand(
         "applyFileRewind",
@@ -2726,7 +2732,7 @@ export function SessionPane({
           commandId = envelope.commandId;
         },
       );
-      if (platform && commandId) {
+      if (ZCODE_TELEMETRY_ENABLED && platform && rewindTarget && commandId) {
         void reportAppTelemetryEvent(
           platform,
           buildConversationRewindTelemetryEvent({
@@ -4584,9 +4590,10 @@ export function SessionPane({
         return false;
       }
       // 必须在 dispatch 前取：ACK 时被编辑的轮次已从行窗口截掉。
-      const rewindTarget = telemetrySeed
-        ? resolveConversationRewindTarget(latest.rows.window, target.rowId)
-        : null;
+      const rewindTarget =
+        ZCODE_TELEMETRY_ENABLED && telemetrySeed
+          ? resolveConversationRewindTarget(latest.rows.window, target.rowId)
+          : null;
       let editCommandId: string | null = null;
       const ack = await dispatchCommand(
         "editUserQuery",
@@ -4623,7 +4630,7 @@ export function SessionPane({
           editCommandId = envelope.commandId;
         },
       );
-      if (platform && rewindTarget && editCommandId) {
+      if (ZCODE_TELEMETRY_ENABLED && platform && rewindTarget && editCommandId) {
         void reportAppTelemetryEvent(
           platform,
           buildConversationRewindTelemetryEvent({

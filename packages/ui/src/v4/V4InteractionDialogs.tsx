@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ZCODE_TELEMETRY_ENABLED,
   type ZCodeElicitationRequest,
   type ZCodePermissionOption,
   type ZCodeProvider,
@@ -51,7 +52,9 @@ import {
 
 // 授权弹窗首次在本窗口出现的时间（wait_ms 起点）。按 interactionId 存在模块级：切换会话、
 // SessionPane 重挂载都不能重置计时；不用 CLI 的 createdAt，远程工作区两端时钟可能不一致。
-const permissionPromptShownClock = createPermissionPromptShownClock();
+const permissionPromptShownClock = ZCODE_TELEMETRY_ENABLED
+  ? createPermissionPromptShownClock()
+  : null;
 import { PluginInstallCard } from "@/v4/PluginInstallCard.js";
 import { useV4Conversation } from "@/v4/V4ConversationContext.js";
 
@@ -371,7 +374,7 @@ export function V4InteractionDialogs({
   }
 
   if (pending.payload.kind === "permission") {
-    permissionPromptShownClock.markShown(pending.interactionId, Date.now());
+    permissionPromptShownClock?.markShown(pending.interactionId, Date.now());
     const permissionPayload = pending.payload;
     const response =
       permissionResponse?.interactionId === pending.interactionId ? permissionResponse : null;
@@ -422,33 +425,35 @@ export function V4InteractionDialogs({
             ...(content === undefined ? {} : { content }),
           }).then(({ accepted, ackStatus, committedMode }) => {
             // 已收口过的 interaction 不再上报（双击 / 连点）；规则见 createPermissionPromptShownClock。
-            const claim = permissionPromptShownClock.claimReport(interactionId, ackStatus);
-            if (platform && claim.report) {
-              void reportAppTelemetryEvent(
-                platform,
-                buildPermissionPromptResultTelemetryEvent({
-                  sessionId,
-                  // anchorRowId 所在轮次的 sourceCommandId，与该轮 agent_step 的 message_id 一致。
-                  messageId:
-                    pending.anchorRowId === null || !currentSnapshot
-                      ? undefined
-                      : resolveConversationRewindTarget(
-                          currentSnapshot.rows.window,
-                          pending.anchorRowId,
-                        ).targetMessageId,
-                  toolName: permissionPayload.toolName,
-                  toolCallId: permissionPayload.toolCallId,
-                  option,
-                  feedback,
-                  fromSubagent: permissionPayload.origin?.kind === "subagent",
-                  askMode: currentSnapshot?.config?.mode,
-                  modeSwitch: permissionPayload.modeSwitch,
-                  shownAt: claim.shownAt,
-                  respondedAt: Date.now(),
-                  ackStatus,
-                }),
-                "V4InteractionDialogs",
-              );
+            if (ZCODE_TELEMETRY_ENABLED && permissionPromptShownClock && platform) {
+              const claim = permissionPromptShownClock.claimReport(interactionId, ackStatus);
+              if (claim.report) {
+                void reportAppTelemetryEvent(
+                  platform,
+                  buildPermissionPromptResultTelemetryEvent({
+                    sessionId,
+                    // anchorRowId 所在轮次的 sourceCommandId，与该轮 agent_step 的 message_id 一致。
+                    messageId:
+                      pending.anchorRowId === null || !currentSnapshot
+                        ? undefined
+                        : resolveConversationRewindTarget(
+                            currentSnapshot.rows.window,
+                            pending.anchorRowId,
+                          ).targetMessageId,
+                    toolName: permissionPayload.toolName,
+                    toolCallId: permissionPayload.toolCallId,
+                    option,
+                    feedback,
+                    fromSubagent: permissionPayload.origin?.kind === "subagent",
+                    askMode: currentSnapshot?.config?.mode,
+                    modeSwitch: permissionPayload.modeSwitch,
+                    shownAt: claim.shownAt,
+                    respondedAt: Date.now(),
+                    ackStatus,
+                  }),
+                  "V4InteractionDialogs",
+                );
+              }
             }
             if (permissionResponseFlight.current !== interactionId) return;
             permissionResponseFlight.current = null;

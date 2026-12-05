@@ -3,7 +3,8 @@ import { createRequire, isBuiltin } from "node:module";
 const require = createRequire(import.meta.url);
 const { extractFile, listPackage } = require("@electron/asar");
 const ts = require("typescript");
-const packagedRuntimeOutputPattern = /^\/out\/(main|host|scheduler|preload)\/.+\.(?:js|cjs)$/;
+const packagedRuntimeOutputPattern =
+  /^\/out\/(main|host|scheduler|preinstalled-tools|preload)\/.+\.(?:js|cjs)$/;
 
 function resolveExternalPackageName(specifier) {
   if (
@@ -68,7 +69,7 @@ export function collectPackagedRuntimeImports(appAsarPath) {
     visit(sourceFile);
   }
 
-  const missingTargets = ["main", "host", "scheduler", "preload"].filter(
+  const missingTargets = ["main", "host", "scheduler", "preinstalled-tools", "preload"].filter(
     (target) => !scannedTargets.has(target),
   );
   if (missingTargets.length > 0) {
