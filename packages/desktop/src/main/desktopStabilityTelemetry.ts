@@ -656,16 +656,16 @@ export function configureDesktopStabilityTelemetry(context: StabilityGlobalConte
 /** 与 @arms/rum-electron pv-collector 的 initial_load 窗口对齐，避免早于首屏 PV 单独 flush */
 const PERF_APP_START_AFTER_VIEW_MS = 3_200;
 
-export function reportPerfAppStart(_logger: StabilityLogger): void {
+export function reportPerfAppStart(logger: StabilityLogger): void {
   // 遥测硬关闭：不再构造启动上报 payload。
   if (!ZCODE_TELEMETRY_ENABLED) return;
   if (perfAppStartReported) {
     return;
   }
   perfAppStartReported = true;
-  lifecycleScene = "cold_start";
+  // 延迟启动埋点可能晚于退出准备；只覆盖事件字段，不能把已确认的退出状态改回 runtime。
   reportStabilityCustom("perf_app_start", {}, "main", "cold_start");
-  lifecycleScene = "runtime";
+  logger.info("[stability] perf_app_start reported");
 }
 
 /**

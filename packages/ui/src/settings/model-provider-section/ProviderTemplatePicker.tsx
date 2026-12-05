@@ -1,7 +1,11 @@
 import type { ProviderSettingsView } from "@zcode/services";
 import { ArrowLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 import { resolveProviderTemplateName } from "@zcode/provider";
-import { toZhOrEnLocale } from "@zcode/shared";
+import {
+  CODING_PLAN_DISABLED,
+  OFFICIAL_PROVIDER_TEMPLATE_IDS,
+  toZhOrEnLocale,
+} from "@zcode/shared";
 import type { ReactNode } from "react";
 import {
   TID_MODEL_PROVIDER_TEMPLATE_BACK_BUTTON,
@@ -12,7 +16,6 @@ import {
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import { CODING_PLAN_DISABLED } from "@zcode/shared";
 import { logger } from "@/logger.js";
 import { ProviderLogo } from "./ProviderLogo.js";
 import { useProviderDetailFeedback } from "./ProviderDetailFeedback.js";
@@ -38,8 +41,10 @@ export function ProviderTemplatePicker({
   const customLabel = intl.formatMessage({ id: "settings.modelProvider.newProviderName" });
   // 套餐硬关闭：zai-api / bigmodel-api 走编程套餐 API Key，不再列出；两个 standard API Key 模板保留。
   const zhipuIds = CODING_PLAN_DISABLED
-    ? ["bigmodel-standard-api", "zai-standard-api"]
-    : ["bigmodel-api", "zai-api", "bigmodel-standard-api", "zai-standard-api"];
+    ? OFFICIAL_PROVIDER_TEMPLATE_IDS.filter(
+        (id) => id === "bigmodel-standard-api" || id === "zai-standard-api",
+      )
+    : OFFICIAL_PROVIDER_TEMPLATE_IDS;
   const groups = [
     {
       id: "zhipu",
@@ -49,7 +54,9 @@ export function ProviderTemplatePicker({
     },
     {
       id: "other",
-      templates: templates.filter((template) => !zhipuIds.includes(template.templateId)),
+      templates: templates.filter(
+        (template) => !OFFICIAL_PROVIDER_TEMPLATE_IDS.includes(template.templateId),
+      ),
     },
   ] as const;
   const createWithFeedback = async (create: () => Promise<void>) => {

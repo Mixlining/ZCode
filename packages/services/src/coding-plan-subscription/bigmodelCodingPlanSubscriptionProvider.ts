@@ -83,7 +83,7 @@ import {
   REMOTE_ROLLOUT_DISABLED,
   createDynamicWorkflowClientConfig,
   resolveDynamicWorkflowClientConfig,
-  DEFAULT_DYNAMIC_WORKFLOW_MODE,
+  DYNAMIC_WORKFLOW_MODE_ON_FETCH_FAILURE,
 } from "@zcode/shared";
 import type { ICredentialService } from "../credential/credential.js";
 import { readApiJson } from "../providers/api/apiJson.js";
@@ -434,7 +434,7 @@ export class BigModelCodingPlanSubscriptionProvider {
    *   1. 本构建不读远端也不读环境变量（REMOTE_ROLLOUT_DISABLED 硬关闭，见
    *      spec/vendor-disable.md 的变动历史），直接返回缺省档位，不发任何请求；
    *   2. forceRefresh 与 Off-Peak 同义，清掉快照后重拉（上游灰度翻转最长 1h 不可见）；
-   *   3. 请求失败 fail-closed：返回缺省档位并 warn，绝不把异常抛给调用方——
+   *   3. 请求失败按需加载：返回 onDemand 并 warn，绝不把异常抛给调用方——
    *      调用方在 session create/client 就绪路径上，读取失败不能阻断普通聊天。
    */
   async getDynamicWorkflowClientConfig(options?: {
@@ -454,10 +454,10 @@ export class BigModelCodingPlanSubscriptionProvider {
         remote: payload.data?.configs?.dynamicWorkflow,
       });
     } catch (error) {
-      log.warn(undefined, "动态工作流配置读取失败，按缺省档位处理", {
+      log.warn(undefined, "动态工作流灰度配置读取失败，按需加载处理", {
         errorMessage: error instanceof Error ? error.message : String(error),
       });
-      return createDynamicWorkflowClientConfig(DEFAULT_DYNAMIC_WORKFLOW_MODE, "default");
+      return createDynamicWorkflowClientConfig(DYNAMIC_WORKFLOW_MODE_ON_FETCH_FAILURE, "default");
     }
   }
 
