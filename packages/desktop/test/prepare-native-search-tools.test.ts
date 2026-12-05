@@ -37,7 +37,11 @@ import {
   resolveNativeSearchPrebuiltPlan,
 } from "../../../scripts/native-search-tools-config.mjs";
 import { prepareNativeSearchTools } from "../../../scripts/prepare-native-search-tools.mjs";
-import { verifyPrebuiltArchiveSha256 } from "../../../scripts/prebuilt-binary-extract.mjs";
+import {
+  createWindowsZipExtractArgs,
+  extractPrebuiltArchive,
+  verifyPrebuiltArchiveSha256,
+} from "../../../scripts/prebuilt-binary-extract.mjs";
 import {
   LEGACY_REMOTE_RIPGREP_ARCHIVE_SHA256_BY_TARGET,
   LEGACY_REMOTE_RIPGREP_VERSION,
@@ -281,4 +285,90 @@ describe("prepareNativeSearchTools", () => {
     ).rejects.toThrow(/Invalid local native search archive/u);
     expect(plan.artifacts.some((artifact) => existsSync(artifact.binaryPath))).toBe(false);
   });
+});
+
+describe("Windows zip 解包隔离", () => {
+  it("使用 -EncodedCommand 从 $PSHOME 导入 Archive 模块并安全转义路径", () => {
+    const args = createWindowsZipExtractArgs(
+      "C:\\Program Files\\Z'Code;‘’‚‛测试\\archive.zip",
+      "C:\\tmp\\out 'dir' & (1)",
+    );
+
+    expect(args.slice(0, 6)).toEqual([
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-EncodedCommand",
+    ]);
+    expect(args).toHaveLength(7);
+
+    const script = Buffer.from(args[6]!, "base64").toString("utf16le");
+    expect(script).toContain("$ProgressPreference='SilentlyContinue'");
+    expect(script).toContain("$ErrorActionPreference='Stop'");
+    expect(script).toContain(
+      "Import-Module -Name (Join-Path $PSHOME 'Modules\\Microsoft.PowerShell.Archive\\Microsoft.PowerShell.Archive.psd1') -Force -ErrorAction Stop",
+    );
+    expect(script).toContain(
+      "Microsoft.PowerShell.Archive\\Expand-Archive -LiteralPath 'C:\\Program Files\\Z''Code;‘‘’’‚‚‛‛测试\\archive.zip' -DestinationPath 'C:\\tmp\\out ''dir'' & (1)' -Force",
+    );
+    expect(script).not.toContain("$env:PSModulePath");
+
+    for (const invalid of ["a\u0000b", "a\rb", "a\nb"]) {
+      expect(() => createWindowsZipExtractArgs(invalid, "C:\\out")).toThrow("NUL or newline");
+    }
+  });
+
+  it.runIf(process.platform === "win32")(
+    "PSModulePath 受污染时仍能解包仓库内的 Windows zip 归档并校验产物",
+    async () => {
+      mocks.intranetConfigured = false;
+      const root = await createTemporaryDirectory();
+      const outputDir = join(root, "win 'tools' 测试");
+      const originalPSModulePath = process.env.PSModulePath;
+      process.env.PSModulePath = ["Z:\\zcode-invalid-psmodulepath", originalPSModulePath]
+        .filter(Boolean)
+        .join(";");
+
+      try {
+        const plan = (await prepareNativeSearchTools({
+          platform: "win32",
+          arch: "x64",
+          outputDir,
+          env: {},
+        })) as PrebuiltPlan;
+
+        expect(mocks.downloadNativeSearchTools).not.toHaveBeenCalled();
+        expect(plan.artifacts.map(({ toolId }) => toolId)).toEqual(["ugrep", "ripgrep"]);
+        for (const artifact of plan.artifacts) {
+          expect(existsSync(artifact.binaryPath)).toBe(true);
+          expect(readSources(artifact).binary.origin).toBe("repository-archive");
+        }
+      } finally {
+        if (originalPSModulePath === undefined) delete process.env.PSModulePath;
+        else process.env.PSModulePath = originalPSModulePath;
+      }
+    },
+    30_000,
+  );
+
+  it.runIf(process.platform === "win32")(
+    "损坏的 zip 归档会立即以非零状态失败而不是静默跳过",
+    async () => {
+      const root = await createTemporaryDirectory();
+      const badZipPath = join(root, "corrupt.zip");
+      writeFileSync(badZipPath, "not a zip");
+
+      expect(() =>
+        extractPrebuiltArchive({
+          archivePath: badZipPath,
+          archiveExt: "zip",
+          extractDir: join(root, "out"),
+          cwd: root,
+        }),
+      ).toThrow(/powershell\.exe.*failed with code/u);
+    },
+    15_000,
+  );
 });

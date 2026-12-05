@@ -35,18 +35,44 @@ function resolveTarArchiveArg(archivePath, cwd) {
   return toTarPosixPath(archivePath);
 }
 
+function escapePowerShellLiteral(value) {
+  // PowerShell 将排版单引号也视为定界符，必须与 ASCII 单引号一样双写，防止路径变成代码。
+  if (/[\0\r\n]/u.test(value)) {
+    throw new Error("PowerShell path literal cannot contain NUL or newline characters");
+  }
+  return `'${value.replace(/['\u2018\u2019\u201A\u201B]/g, "$&$&")}'`;
+}
+
+// Bugfix: GitHub Actions windows-latest 以 PowerShell 7 (pwsh) 启动步骤，pnpm/node 派生
+// Windows PowerShell 5.1 (powershell.exe) 时会继承 PowerShell 7 的 PSModulePath。
+// PowerShell 7.6+ 的 Microsoft.PowerShell.Archive 在 1162 行调用 .NET Core 才有的 3 参数
+// ZipFileExtensions::ExtractToDirectory 重载，在 .NET Framework 4.x 下抛 MethodCountCouldNotFindBest，
+// 且默认 $ErrorActionPreference='Continue' 仍返回退出码 0 留下空目录。
+// 改用 -EncodedCommand 显式设置 $ErrorActionPreference='Stop'，并从 $PSHOME 加载系统自带
+// Microsoft.PowerShell.Archive 模块，彻底隔离继承的 PSModulePath。
+export function createWindowsZipExtractArgs(archivePath, extractDir) {
+  const script = [
+    "$ProgressPreference='SilentlyContinue'",
+    "$ErrorActionPreference='Stop'",
+    "Import-Module -Name (Join-Path $PSHOME 'Modules\\Microsoft.PowerShell.Archive\\Microsoft.PowerShell.Archive.psd1') -Force -ErrorAction Stop",
+    `Microsoft.PowerShell.Archive\\Expand-Archive -LiteralPath ${escapePowerShellLiteral(archivePath)} -DestinationPath ${escapePowerShellLiteral(extractDir)} -Force`,
+  ].join("; ");
+  return [
+    "-NoLogo",
+    "-NoProfile",
+    "-NonInteractive",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-EncodedCommand",
+    Buffer.from(script, "utf16le").toString("base64"),
+  ];
+}
+
 export function extractPrebuiltArchive({ archivePath, archiveExt, extractDir, cwd }) {
   mkdirSync(extractDir, { recursive: true });
   if (archiveExt === "zip") {
     if (process.platform === "win32") {
-      runCommand("powershell.exe", [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        `Expand-Archive -LiteralPath '${archivePath.replaceAll("'", "''")}' -DestinationPath '${extractDir.replaceAll("'", "''")}' -Force`,
-      ]);
+      runCommand("powershell.exe", createWindowsZipExtractArgs(archivePath, extractDir));
       return;
     }
 
