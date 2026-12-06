@@ -2100,7 +2100,7 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - source-map-js@1.2.1 — BSD-3-Clause
 
-- source-map-js@1.2.2 — BSD-3-Clause
+- source-map-js@1.3.0 — BSD-3-Clause
 
 - source-map@0.6.1 — BSD-3-Clause
 
@@ -59953,7 +59953,7 @@ This work is licensed under the [MIT license](http://en.wikipedia.org/wiki/MIT_L
 
 - source-map-js@1.2.1: LICENSE
 
-- source-map-js@1.2.2: LICENSE
+- source-map-js@1.3.0: LICENSE
 
 - source-map@0.6.1: LICENSE
 

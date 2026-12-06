@@ -129,4 +129,15 @@
 
 ### Commit 2（`oxlint@^1.96.0`）规则处置记录
 
-- 待 Commit 2 执行后补充。
+- 根工作区与 `apps/zcode-cli` 均从 `^1.91.0` 升级至 `1.96.0`。
+- `pnpm lint`（5571 文件）：`0 errors, 26 warnings`（较 1.91.0 仅在既有文件 `packages/desktop/scripts/mcp-apps-host-e2e.mjs:170` 新增 1 条 `unicorn(no-await-in-promise-methods)` 告警；`max-lines` 24 条、`WorkspaceHookPendingBanner.tsx` spread 1 条与升级前一致）。
+- `pnpm --dir apps/zcode-cli lint`：`0 errors, 82 warnings, 2 pristine upstream line-count diagnostics`（较 1.91.0 新增 1 条存量文件 `unicorn(no-useless-length-check)` 告警）。
+- **在 `.oxlintrc.json` 关闭的规则数量：0**（未新增/修改任何 lint 抑制，未改动业务源码）。
+
+### 最终门禁与静态/单测验证说明
+
+- `pnpm fmt:check`（根 10055 文件）：通过。注：`apps/zcode-cli format:check` 在既有故意构造的 `dynamic-workflow/tests/graphs/*.ts` 等未排版文件上失败（非本轮修改引入），本轮所有修改文件的格式均由根 `pnpm fmt:check` 覆盖通过。
+- `pnpm typecheck`（全 TS project references + remote-main + zcode-cua）、`pnpm exec tsc -p packages/desktop/tsconfig.main.json --noEmit --pretty false`、`pnpm --dir apps/zcode-cli typecheck`（45/45 turbo tasks）均通过；`packages/desktop/tsconfig.renderer.json` 保留既有基线（`Window.zcode` 等），`tsconfig.preload.json` 退出码 `0`。
+- `pnpm verify:pre-push`（涵盖 `check-push-worktree`、`check:e2e-remote-targets`、`lint`、`docs:stale-phrases:check`、`db:schema:check`、`test:architecture`、`architecture:check --changed`、`test:engineering:affected --scope push`）与全量 `pnpm architecture:check` 全部通过。
+- `node scripts/licenses.mjs check` 通过；`pnpm ci:verify-electron-builder-mirror` 因本地 `.env` 未配置内网 `ZCODE_DEPS_BASE_URL`/`INTRANET_MACHINE_HOST` 退出码 1，`verify-electron-builder-binaries-mirror.test.mjs` 离线部分 12/14 通过、2 项依赖上述内网环境变量。
+- 定向工程单元测试（8 个文件，`97 passed | 5 skipped`，跳过均为 macOS/POSIX 条件用例）全部通过。
