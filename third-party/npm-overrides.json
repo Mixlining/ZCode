@@ -66,16 +66,10 @@
     "source": "https://raw.githubusercontent.com/facebook/yoga/v3.2.1/LICENSE"
   },
   {
-    "package": "@ai-sdk/provider-utils@4.0.27",
+    "package": "@ai-sdk/provider-utils@4.0.69",
     "file": "third-party/upstream/b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529.txt",
     "sha256": "b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529",
-    "source": "https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.27/LICENSE"
-  },
-  {
-    "package": "@ai-sdk/provider-utils@4.0.39",
-    "file": "third-party/upstream/b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529.txt",
-    "sha256": "b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529",
-    "source": "https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.39/LICENSE"
+    "source": "https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.69/LICENSE"
   },
   {
     "package": "data-uri-to-buffer@4.0.1",
@@ -429,12 +423,6 @@
       "sourceTreeUrl": "https://api.github.com/repos/nteract/ansi-to-react/git/trees/145140971e9d83ccac32265f24b1c55dea437896?recursive=1",
       "upstreamLicenseFiles": []
     }
-  },
-  {
-    "package": "@ai-sdk/provider-utils@4.0.23",
-    "file": "third-party/upstream/b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529.txt",
-    "sha256": "b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529",
-    "source": "https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.23/LICENSE"
   },
   {
     "package": "exif-parser@0.1.12",

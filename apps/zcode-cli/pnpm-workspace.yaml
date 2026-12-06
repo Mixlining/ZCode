@@ -33,3 +33,7 @@ overrides:
   "@modelcontextprotocol/server>zod": 4.6.7
   # 与根 workspace 同口径：收口 Windows 命令注入漏洞
   "cross-spawn@^7": 7.1.2
+
+patchedDependencies:
+  "@ai-sdk/openai-compatible@2.0.96": ../../patches/@ai-sdk__openai-compatible@2.0.96.patch
+  "@ai-sdk/anthropic@3.0.146": ../../patches/@ai-sdk__anthropic@3.0.146.patch

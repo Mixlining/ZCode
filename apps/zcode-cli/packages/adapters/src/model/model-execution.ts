@@ -429,9 +429,10 @@ function toAiSdkProviderConfig(
  * - 根因：不发 store 时上游按 store=true 处理，不返回加密推理；zcode 没有 previousResponseId，
  *   下一轮只能丢掉 reasoning，所有模型的推理在工具步之间断开。改为无状态，下一轮由 transform
  *   按 itemId 原样带回密文。
- * - include 必须自己发：SDK 只给名单内模型（o1/o3/o4-mini/gpt-5*）自动补，gpt-6 等新模型不在名单里。
- *   但非推理模型带 include 会被上游 400（Encrypted content is not supported with this model）。
- *   推理映射本来就决定本次请求是否要推理，所以用同一份映射和本次档位求值：写了 reasoning 才补 include。
+ * - include 必须由推理映射显式控制：@ai-sdk/openai 3.0.147+ 会对 gpt-5/gpt-6 等模型名自动
+ *   判为推理模型并在 store=false 时自动补 include=["reasoning.encrypted_content"]，而未写
+ *   reasoning 映射的请求属于非推理调用，带 include 会被上游 400（Encrypted content is not
+ *   supported with this model）。写了 reasoning 才补 include；未写则显式传 forceReasoning=false。
  */
 function withOpenAiResponsesReplayOptions(
   providerConfig: AiSdkProviderConfig,
@@ -448,7 +449,7 @@ function withOpenAiResponsesReplayOptions(
       store: false,
       ...(asRecord(optionFragment.reasoning)
         ? { include: [OPENAI_ENCRYPTED_REASONING_INCLUDE] }
-        : {}),
+        : { forceReasoning: false }),
     },
   };
 }

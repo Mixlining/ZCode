@@ -8,27 +8,17 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - @agentclientprotocol/sdk@0.21.1 — Apache-2.0
 
-- @ai-sdk/anthropic@3.0.81 — Apache-2.0
+- @ai-sdk/anthropic@3.0.146 — Apache-2.0
 
-- @ai-sdk/gateway@3.0.121 — Apache-2.0
+- @ai-sdk/gateway@3.0.248 — Apache-2.0
 
-- @ai-sdk/gateway@3.0.96 — Apache-2.0
+- @ai-sdk/openai-compatible@2.0.96 — Apache-2.0
 
-- @ai-sdk/openai-compatible@2.0.60 — Apache-2.0
+- @ai-sdk/openai@3.0.147 — Apache-2.0
 
-- @ai-sdk/openai@3.0.65 — Apache-2.0
+- @ai-sdk/provider-utils@4.0.69 — Apache-2.0
 
-- @ai-sdk/provider-utils@4.0.23 — Apache-2.0
-
-- @ai-sdk/provider-utils@4.0.27 — Apache-2.0
-
-- @ai-sdk/provider-utils@4.0.39 — Apache-2.0
-
-- @ai-sdk/provider@3.0.10 — Apache-2.0
-
-- @ai-sdk/provider@3.0.14 — Apache-2.0
-
-- @ai-sdk/provider@3.0.8 — Apache-2.0
+- @ai-sdk/provider@3.0.19 — Apache-2.0
 
 - @aiden0z/pptx-renderer@1.2.4 — Apache-2.0
 
@@ -408,7 +398,7 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - @open-draft/until@2.1.0 — MIT
 
-- @opentelemetry/api@1.9.0 — Apache-2.0
+- @opentelemetry/api@1.9.1 — Apache-2.0
 
 - @pierre/diffs@1.1.22 — apache-2.0
 
@@ -766,8 +756,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - @upsetjs/venn.js@2.0.0 — MIT
 
-- @vercel/oidc@3.1.0 — Apache-2.0
-
 - @vercel/oidc@3.2.0 — Apache-2.0
 
 - @xstate/fsm@1.6.5 — MIT
@@ -798,9 +786,7 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - agent-base@9.0.0 — MIT
 
-- ai@6.0.159 — Apache-2.0
-
-- ai@6.0.193 — Apache-2.0
+- ai@6.0.343 — Apache-2.0
 
 - ajv-formats@3.0.1 — MIT
 
@@ -1213,6 +1199,8 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 - eventemitter3@5.0.4 — MIT
 
 - eventsource-parser@3.1.0 — MIT
+
+- eventsource-parser@3.1.1 — MIT
 
 - eventsource@3.0.7 — MIT
 
@@ -2500,9 +2488,9 @@ Electron/Chromium target-specific notices are shipped separately under Resources
 
 - @radix-ui/react-collapsible@1.1.12: modified by ZCode; the changes are recorded in patches/@radix-ui__react-collapsible@1.1.12.patch in the source repository.
 
-- @ai-sdk/openai-compatible@2.0.60: modified by ZCode; the changes are recorded in patches/@ai-sdk__openai-compatible@2.0.60.patch in the source repository.
+- @ai-sdk/openai-compatible@2.0.96: modified by ZCode; the changes are recorded in patches/@ai-sdk__openai-compatible@2.0.96.patch in the source repository.
 
-- @ai-sdk/anthropic@3.0.81: modified by ZCode; the changes are recorded in patches/@ai-sdk__anthropic@3.0.81.patch in the source repository.
+- @ai-sdk/anthropic@3.0.146: modified by ZCode; the changes are recorded in patches/@ai-sdk__anthropic@3.0.146.patch in the source repository.
 
 - vitest@4.1.7: modified by ZCode; the changes are recorded in patches/vitest@4.1.7.patch in the source repository.
 
@@ -2726,27 +2714,17 @@ By contributing, you agree that your contributions will be licensed under the Ap
 
 ### Notice b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529
 
-- @ai-sdk/anthropic@3.0.81: LICENSE
+- @ai-sdk/anthropic@3.0.146: LICENSE
 
-- @ai-sdk/gateway@3.0.121: LICENSE
+- @ai-sdk/gateway@3.0.248: LICENSE
 
-- @ai-sdk/gateway@3.0.96: LICENSE
+- @ai-sdk/openai-compatible@2.0.96: LICENSE
 
-- @ai-sdk/openai-compatible@2.0.60: LICENSE
+- @ai-sdk/openai@3.0.147: LICENSE
 
-- @ai-sdk/openai@3.0.65: LICENSE
+- @ai-sdk/provider-utils@4.0.69: https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.69/LICENSE
 
-- @ai-sdk/provider-utils@4.0.23: https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.23/LICENSE
-
-- @ai-sdk/provider-utils@4.0.27: https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.27/LICENSE
-
-- @ai-sdk/provider-utils@4.0.39: https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.39/LICENSE
-
-- @ai-sdk/provider@3.0.10: LICENSE
-
-- @ai-sdk/provider@3.0.14: LICENSE
-
-- @ai-sdk/provider@3.0.8: LICENSE
+- @ai-sdk/provider@3.0.19: LICENSE
 
 - @streamdown/cjk@1.0.3: LICENSE
 
@@ -2756,9 +2734,7 @@ By contributing, you agree that your contributions will be licensed under the Ap
 
 - @streamdown/mermaid@1.0.4: LICENSE
 
-- ai@6.0.159: LICENSE
-
-- ai@6.0.193: LICENSE
+- ai@6.0.343: LICENSE
 
 - remend@1.3.0: LICENSE
 
@@ -2786,11 +2762,7 @@ limitations under the License.
 
 ### Notice 6dd0d97acd4d13f4608a0f530f0487e0ff20812888bd1803aecfaaa17ff0f849
 
-- @ai-sdk/provider-utils@4.0.23: src/to-json-schema/zod3-to-json-schema/LICENSE
-
-- @ai-sdk/provider-utils@4.0.27: src/to-json-schema/zod3-to-json-schema/LICENSE
-
-- @ai-sdk/provider-utils@4.0.39: src/to-json-schema/zod3-to-json-schema/LICENSE
+- @ai-sdk/provider-utils@4.0.69: src/to-json-schema/zod3-to-json-schema/LICENSE
 
 
 
@@ -2817,7 +2789,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 - @aiden0z/pptx-renderer@1.2.4: LICENSE
 
-- @opentelemetry/api@1.9.0: LICENSE
+- @opentelemetry/api@1.9.1: LICENSE
 
 - baseline-browser-mapping@2.10.18: LICENSE.txt
 
@@ -31029,7 +31001,7 @@ SOFTWARE.
 
 ### Notice 9cfa86899ccd67b76331431bbff57cbe15ceabb2e393aeb5a56c7a958dabd595
 
-- @opentelemetry/api@1.9.0: README.md (license section)
+- @opentelemetry/api@1.9.1: README.md (license section)
 
 
 
@@ -32428,8 +32400,6 @@ Released under the MIT License.
 ````
 
 ### Notice b070d77bfb2c52a1dd6996de0ce5f64c49a0ca55c889b163a963ddf5cb001ee2
-
-- @vercel/oidc@3.1.0: LICENSE
 
 - @vercel/oidc@3.2.0: LICENSE
 
@@ -41177,6 +41147,8 @@ SOFTWARE.
 
 - eventsource-parser@3.1.0: LICENSE
 
+- eventsource-parser@3.1.1: LICENSE
+
 
 
 ````text
@@ -41207,6 +41179,8 @@ SOFTWARE.
 ### Notice f9393fc579597ec74f5bf505cb3b15a6ce8df99d879fe7429dbad0f988e36182
 
 - eventsource-parser@3.1.0: README.md (license section)
+
+- eventsource-parser@3.1.1: README.md (license section)
 
 
 

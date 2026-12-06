@@ -1,8 +1,8 @@
 diff --git a/dist/index.js b/dist/index.js
-index f01709ca8909a5724fab4e74a82286af262fbf76..84a19080d0326421e39e2f40df11e69c9fc043ef 100644
+index 0478b8426b0cc46180be1708f53325864ed07f5a..dac75297e54cc9f05436487b1f32e89cfa9249d5 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -2265,6 +2265,19 @@ async function convertToAnthropicMessagesPrompt({
+@@ -2761,6 +2761,19 @@ async function convertToAnthropicMessagesPrompt({
                          },
                          cache_control: cacheControl
                        });
@@ -15,7 +15,7 @@ index f01709ca8909a5724fab4e74a82286af262fbf76..84a19080d0326421e39e2f40df11e69c
 +                        source: {
 +                          type: "base64",
 +                          media_type: part.mediaType,
-+                          data: (0, import_provider_utils14.convertToBase64)(part.data)
++                          data: (0, import_provider_utils16.convertToBase64)(part.data)
 +                        },
 +                        cache_control: cacheControl
 +                      });
@@ -23,10 +23,10 @@ index f01709ca8909a5724fab4e74a82286af262fbf76..84a19080d0326421e39e2f40df11e69c
                        betas.add("pdfs-2024-09-25");
                        const enableCitations = await shouldEnableCitations(
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 06a5c9546bc32c59b5aaa4222e7a756a6d22f6d1..fe575cd4100a1b7c2f9ed0769a707633b4a88f10 100644
+index c20d24f9e63d7b352b5dfdb8cfd4c98ae657b57c..efcb916ed619a86608790963fc5d3ee5591a9697 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -2314,6 +2314,19 @@ async function convertToAnthropicMessagesPrompt({
+@@ -2822,6 +2822,19 @@ async function convertToAnthropicMessagesPrompt({
                          },
                          cache_control: cacheControl
                        });

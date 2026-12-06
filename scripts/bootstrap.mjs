@@ -221,6 +221,7 @@ runGit(["submodule", "update", "--init", "--recursive", "apps/zcode-cli"]);
 
 const clearedPatchedDependencies = await clearHoistedPatchedDependencyTargets({
   rootDir,
+  workspaceYamlPath: resolve(rootDir, "pnpm-workspace.yaml"),
   packageJsonPath: resolve(rootDir, "package.json"),
 });
 if (clearedPatchedDependencies.length > 0) {

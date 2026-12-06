@@ -1,6 +1,7 @@
 import http, { type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { generateText, jsonSchema, Output } from "ai";
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { generateText, jsonSchema, Output, streamText } from "ai";
 import { describe, expect, it, vi } from "vitest";
 import { createAnthropicCompatFetch } from "../src/model/anthropic-stream-compat.js";
 import {
@@ -1154,6 +1155,96 @@ describe("createAnthropicCompatFetch", () => {
     const response = await fetch("https://example.test/v1/messages");
 
     await expect(response.text()).resolves.toBe("event: comment\ndata: not-json\n\n");
+  });
+
+  it("delivers finishReason and usage when message_stop ends with a single newline before EOF", async () => {
+    const fetch = createAnthropicCompatFetch(async () =>
+      chunkedSseResponse([
+        sseFrame("message_start", {
+          type: "message_start",
+          message: {
+            id: "msg_eof",
+            type: "message",
+            role: "assistant",
+            model: "GLM-5.3",
+            content: [],
+            stop_reason: null,
+            stop_sequence: null,
+            usage: { input_tokens: 12, output_tokens: 0 },
+          },
+        }),
+        sseFrame("content_block_start", {
+          type: "content_block_start",
+          index: 0,
+          content_block: { type: "text", text: "" },
+        }),
+        sseFrame("content_block_delta", {
+          type: "content_block_delta",
+          index: 0,
+          delta: { type: "text_delta", text: "partial" },
+        }),
+        sseFrame("content_block_stop", { type: "content_block_stop", index: 0 }),
+        sseFrame("message_delta", {
+          type: "message_delta",
+          delta: { stop_reason: "max_tokens", stop_sequence: null },
+          usage: { output_tokens: 7 },
+        }),
+        'event: message_stop\ndata: {"type":"message_stop"}\n',
+      ]),
+    );
+    const anthropic = createAnthropic({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      fetch,
+    });
+
+    const result = streamText({
+      model: anthropic("GLM-5.3"),
+      prompt: "hello",
+    });
+
+    await result.consumeStream();
+    expect(await result.finishReason).toBe("length");
+    expect(await result.rawFinishReason).toBe("max_tokens");
+    expect(await result.usage).toMatchObject({ inputTokens: 12, outputTokens: 7 });
+  });
+
+  it("does not append a trailing separator or fake finish for truncated non-message_stop frames", async () => {
+    const truncated = 'event: message_delta\ndata: {"type":"message_delta"';
+    const fetch = createAnthropicCompatFetch(async () =>
+      chunkedSseResponse([
+        sseFrame("message_start", {
+          type: "message_start",
+          message: {
+            id: "msg_cut",
+            type: "message",
+            role: "assistant",
+            model: "GLM-5.3",
+            content: [],
+            stop_reason: null,
+            stop_sequence: null,
+            usage: { input_tokens: 5, output_tokens: 0 },
+          },
+        }),
+        truncated,
+      ]),
+    );
+
+    const compatText = await (await fetch("https://example.test/v1/messages")).text();
+    expect(compatText.endsWith(truncated)).toBe(true);
+
+    const anthropic = createAnthropic({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      fetch,
+    });
+    const result = streamText({ model: anthropic("GLM-5.3"), prompt: "hello" });
+    const partTypes: string[] = [];
+    for await (const part of result.fullStream) {
+      partTypes.push(part.type);
+    }
+    expect(partTypes).not.toContain("finish");
+    await expect(result.finishReason).rejects.toMatchObject({ name: "AI_NoOutputGeneratedError" });
   });
 });
 

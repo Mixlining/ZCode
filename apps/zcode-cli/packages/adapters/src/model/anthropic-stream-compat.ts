@@ -226,7 +226,15 @@ function createAnthropicStreamCompatTransform(): TransformStream<Uint8Array, Uin
       pending += decoder.decode();
       pending = emitCompleteFrames(pending, controller, encoder, state);
       if (pending.length > 0) {
-        rewriteAndEmitFrame({ frame: pending, separator: "" }, controller, encoder, state);
+        // 修复原因：@ai-sdk/anthropic 3.0.146+ 仅在收到 message_stop 事件时产出 finish，
+        // 若网关在 message_stop 后直接 EOF 而未附加空行分隔符，EventSourceParserStream 会丢弃
+        // 残余事件导致 finishReason 退化为 "other"；仅对完整 message_stop 补空行，截断帧不动。
+        rewriteAndEmitFrame(
+          { frame: pending, separator: resolveTrailingFrameSeparator(pending) },
+          controller,
+          encoder,
+          state,
+        );
       }
       for (const held of state.providerTools.finish()) {
         emitFrame(held.frame, held.separator, controller, encoder, state);
@@ -353,6 +361,18 @@ function decideFrame(
   }
 
   return missingSignatureDelta ?? true;
+}
+
+function resolveTrailingFrameSeparator(frame: string): string {
+  const data = readSseData(frame);
+  const parsed = data === undefined ? undefined : safeParseRecord(data);
+  if (parsed?.type !== "message_stop") {
+    return "";
+  }
+  if (frame.endsWith("\r\n")) return "\r\n";
+  if (frame.endsWith("\n")) return "\n";
+  if (frame.endsWith("\r")) return "\r";
+  return frame.includes("\r\n") ? "\r\n\r\n" : frame.includes("\r") ? "\r\r" : "\n\n";
 }
 
 function createSignatureDeltaFrame(
