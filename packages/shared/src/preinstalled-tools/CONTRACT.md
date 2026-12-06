@@ -12,7 +12,7 @@
 - 安装记录固定在 `tools/<toolId>/installation.json`，保存发布时的必需文件与入口定义；预装进程是唯一写入者。
 - 记录读取核对工具/平台/架构、版本目录与必需文件。入口是记录派生结果，不读取当前目标字段重建旧入口。
 - 命令 prepare/cancel/delete 带 toolId；完整快照为 `{autoInstallEnabled, tools[]}`，准备阶段含 queued。
-- preload、Main、utilityProcess 三侧运行时校验；命令回执只表示请求完成，不作为第二份 UI 状态。
+- preload、Main、utilityProcess 三侧运行时校验；命令回执只表示请求完成，不作为第二份 UI 状态。子进程空闲退出前发送 `idle-exit`，供 Main 区分正常退场与异常崩溃并重放退场窗口内的并发请求。
 - 安装记录不再包含 installationId、调用标记、删除门或删除意图记录；实际进程占用探针是删除的外部检查。
 - `preinstalledToolArtifactSchema` 与归档身份 schema 供 `scripts/preinstalled-tools/` 公共制作与发布链路消费，资源格式与 App runtime 使用相同契约。
 

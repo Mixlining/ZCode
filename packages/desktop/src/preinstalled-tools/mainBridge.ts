@@ -28,11 +28,9 @@ export function spawnPreinstalledToolsProcess(options: {
   let child: UtilityProcess | undefined;
   let disposing = false;
   let childInitialized = false;
+  let childIdleExiting = false;
+  let startupFailed = false;
   let disposal: Promise<void> | undefined;
-  let resolveInitialized!: () => void;
-  const initialized = new Promise<void>((resolve) => {
-    resolveInitialized = resolve;
-  });
   const requests = new Map<
     string,
     {
@@ -41,6 +39,10 @@ export function spawnPreinstalledToolsProcess(options: {
       message: Extract<MainToPreinstalledToolsMessage, { requestId: string }>;
     }
   >();
+  const rejectAllRequests = (reason: string) => {
+    for (const pending of requests.values()) pending.reject(new Error(reason));
+    requests.clear();
+  };
   const post = (message: MainToPreinstalledToolsMessage) => {
     if (!child) throw new Error("预装工具进程尚未启动");
     child.postMessage(message);
@@ -60,6 +62,7 @@ export function spawnPreinstalledToolsProcess(options: {
     );
     child = current;
     childInitialized = false;
+    childIdleExiting = false;
     current.once("spawn", () => {
       options.logger.info(`[preinstalled-tools] forked pid=${current.pid}`);
       current.postMessage({
@@ -78,45 +81,68 @@ export function spawnPreinstalledToolsProcess(options: {
       const message = parsed.data;
       if (message.type === "initialized") {
         childInitialized = true;
-        resolveInitialized();
-        for (const request of requests.values()) current.postMessage(request.message);
+        for (const pending of requests.values()) current.postMessage(pending.message);
+      } else if (message.type === "idle-exit") {
+        childIdleExiting = true;
+        options.logger.info(`[preinstalled-tools] idle exit started pid=${current.pid}`);
       } else if (message.type === "log") options.logger[message.level](message.message);
       else if (message.type === "command-error") {
         requests.get(message.requestId)?.reject(new Error("预装工具操作失败"));
         requests.delete(message.requestId);
-      } else if (message.requestId) {
-        requests.get(message.requestId)?.resolve(message.state);
-        requests.delete(message.requestId);
-      } else {
-        for (const win of options.windows()) {
-          if (!win.isDestroyed())
-            win.webContents.send(PlatformChannels.PreinstalledToolsState, message.state);
+      } else if (message.type === "state") {
+        if (message.requestId) {
+          requests.get(message.requestId)?.resolve(message.state);
+          requests.delete(message.requestId);
+        } else {
+          for (const win of options.windows()) {
+            if (!win.isDestroyed())
+              win.webContents.send(PlatformChannels.PreinstalledToolsState, message.state);
+          }
         }
       }
     });
     current.once("exit", (code) => {
       options.logger.info(`[preinstalled-tools] exited pid=${current.pid} code=${code}`);
       if (child !== current) return;
-      for (const request of requests.values()) request.reject(new Error("预装工具进程已退出"));
-      requests.clear();
+      const wasInitialized = childInitialized;
+      const wasIdleExiting = childIdleExiting;
+      child = undefined;
+      childInitialized = false;
+      childIdleExiting = false;
       if (disposing) return;
       // 修复原因：子进程在报告 initialized 前退出，说明启动本身失败（如模块加载失败）。此前无条件
       // 立即重拉，形成无上限的 fork 循环，查询也一直等 initialized 而挂起。目录与设置故障已在进程内
       // 表现为可重试失败，不会走到这里；所以停止重拉，放行等待中的查询，由 request 以错误结束。
-      if (!childInitialized) {
-        child = undefined;
+      if (!wasInitialized) {
+        startupFailed = true;
         options.logger.error("[preinstalled-tools] exited before initialization; restart stopped");
-        resolveInitialized();
+        rejectAllRequests("预装工具进程已退出");
         return;
       }
-      // 新进程恢复磁盘事实，但自动准备只属于真正的 App 启动，避免故障循环重复下载。
-      fork(false, configuration);
+      if (wasIdleExiting) {
+        // 正常空闲退出：若退场窗口内有新请求排队，立即按需拉起（不自动下载）并重放。
+        if (requests.size > 0) fork(false, configuration);
+        return;
+      }
+      // 运行中意外崩溃：结束当次在途请求，不再自动后台重拉；下次交互时按需拉起清理 staging。
+      rejectAllRequests("预装工具进程已退出");
     });
   };
+  const configReady = options.configuration.then(
+    (configuration) => {
+      if (!disposing) fork(true, configuration);
+      return configuration;
+    },
+    (error) => {
+      options.logger.error("[preinstalled-tools] process start failed", error);
+      startupFailed = true;
+      return null;
+    },
+  );
   const request = async (command?: PreinstalledToolsCommand) => {
-    await initialized;
+    const configuration = await configReady;
     if (disposing) throw new Error("App 正在退出");
-    if (!child) throw new Error("预装工具进程不可用");
+    if (startupFailed || !configuration) throw new Error("预装工具进程不可用");
     return new Promise<PreinstalledToolsState>((resolve, reject) => {
       const requestId = randomUUID();
       const message: Extract<MainToPreinstalledToolsMessage, { requestId: string }> = command
@@ -124,7 +150,9 @@ export function spawnPreinstalledToolsProcess(options: {
         : { type: "get-state", requestId };
       requests.set(requestId, { resolve, reject, message });
       try {
-        if (childInitialized) post(message);
+        // 进程已空闲退出或此前意外崩溃时按需拉起（autoPrepare=false）；退场中则入队等退出后重放。
+        if (!child) fork(false, configuration);
+        else if (childInitialized && !childIdleExiting) post(message);
       } catch (error) {
         requests.delete(requestId);
         reject(error);
@@ -145,24 +173,14 @@ export function spawnPreinstalledToolsProcess(options: {
       throw new Error("仅主窗口可访问预装工具");
     return getState();
   });
-  void options.configuration
-    .then((configuration) => {
-      if (!disposing) fork(true, configuration);
-    })
-    .catch((error) => {
-      options.logger.error("[preinstalled-tools] process start failed", error);
-      // 同一原因：没有子进程会发 initialized，放行等待中的查询。
-      resolveInitialized();
-    });
   return {
     getState,
     dispose() {
       if (disposal) return disposal;
       disposing = true;
-      // 清单读取或子进程初始化尚未结束时，等待中的查询也必须随退出结束。
-      resolveInitialized();
       ipcMain.removeHandler(PlatformChannels.GetPreinstalledToolsState);
       ipcMain.removeHandler(PlatformChannels.ExecutePreinstalledToolsCommand);
+      rejectAllRequests("App 正在退出");
       disposal = new Promise<void>((resolve) => {
         const current = child;
         if (!current) {

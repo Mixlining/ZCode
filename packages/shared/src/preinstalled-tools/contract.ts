@@ -283,7 +283,7 @@ export const mainToPreinstalledToolsSchema = z.discriminatedUnion("type", [
 ]);
 export const preinstalledToolsToMainSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("command-error"), requestId: z.uuid() }),
-  z.strictObject({ type: z.literal("initialized") }),
+  z.strictObject({ type: z.enum(["initialized", "idle-exit"]) }),
   z.strictObject({
     type: z.literal("state"),
     requestId: z.uuid().optional(),

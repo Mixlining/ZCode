@@ -46,6 +46,7 @@ export class PreinstalledToolsCoordinator {
       persistAgentDisabled(toolIds: string[]): Promise<void>;
       createNetwork(): HostApiNetworkTransport;
       publish(state: PreinstalledToolsState): void;
+      onActivityChange?(): void;
       log: ReturnType<typeof createServiceLogger>;
       windowsEntryShim?: string;
     },
@@ -62,9 +63,19 @@ export class PreinstalledToolsCoordinator {
           agentEnabled: () => !this.agentDisabled.has(tool.toolId),
           log: options.log,
           publish: () => this.publish(),
+          onActivityChange: options.onActivityChange,
           schedule: (operation, signal) => this.schedule(operation, signal),
         }),
       ]),
+    );
+  }
+  isBusy(): boolean {
+    return Boolean(
+      this.initialization ||
+      this.pump ||
+      this.queue.length > 0 ||
+      this.preferenceWrite ||
+      [...this.owners.values()].some((owner) => owner.isBusy()),
     );
   }
   snapshot(): PreinstalledToolsState {
@@ -130,9 +141,13 @@ export class PreinstalledToolsCoordinator {
         return false;
       })
       .finally(() => {
-        if (this.initialization === task) this.initialization = undefined;
+        if (this.initialization === task) {
+          this.initialization = undefined;
+          this.options.onActivityChange?.();
+        }
       });
     this.initialization = task;
+    this.options.onActivityChange?.();
     return task;
   }
   private owner(toolId: string): PreinstalledToolOwner {
@@ -140,9 +155,13 @@ export class PreinstalledToolsCoordinator {
     if (!owner) throw new Error(`未知预装工具: ${toolId}`);
     return owner;
   }
-  async prepare(toolId: string): Promise<void> {
+  prepare(toolId: string): Promise<void> {
     const owner = this.owner(toolId);
-    if (!this.disposed && (await this.initialize())) await owner.prepare();
+    if (this.disposed) return Promise.resolve();
+    if (this.initialized) return owner.prepare();
+    return this.initialize().then((ready) =>
+      ready && !this.disposed ? owner.prepare() : undefined,
+    );
   }
   prepareAll(): void {
     if (this.disposed) return;
@@ -189,10 +208,14 @@ export class PreinstalledToolsCoordinator {
       .catch(() => undefined)
       .then(operation);
     this.preferenceWrite = write;
+    this.options.onActivityChange?.();
     try {
       await write;
     } finally {
-      if (this.preferenceWrite === write) this.preferenceWrite = undefined;
+      if (this.preferenceWrite === write) {
+        this.preferenceWrite = undefined;
+        this.options.onActivityChange?.();
+      }
     }
   }
   private schedule(operation: () => Promise<void>, signal: AbortSignal): Promise<void> {
@@ -235,8 +258,10 @@ export class PreinstalledToolsCoordinator {
         if (this.pump === flight) this.pump = undefined;
         // owner 的完成回调可以排入新请求；不能把旧 pump 的收尾当成队列已空。
         if (this.queue.length) this.startPump();
+        else this.options.onActivityChange?.();
       });
     this.pump = flight;
+    this.options.onActivityChange?.();
   }
   async dispose(): Promise<void> {
     this.disposed = true;

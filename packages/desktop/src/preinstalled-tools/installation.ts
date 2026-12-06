@@ -131,6 +131,7 @@ export class PreinstalledToolOwner {
       createNetwork(): HostApiNetworkTransport;
       agentEnabled(): boolean;
       publish(): void;
+      onActivityChange?(): void;
       log: ReturnType<typeof createServiceLogger>;
       /** Windows 入口 shim 的绝对路径，由 Main 解析；其他平台没有。 */
       windowsEntryShim?: string;
@@ -152,6 +153,9 @@ export class PreinstalledToolOwner {
           }
         : null,
     };
+  }
+  isBusy(): boolean {
+    return Boolean(this.initialization || this.flight || this.deletion || this.entryWrite);
   }
   snapshot(): PreinstalledToolState {
     return {
@@ -211,10 +215,14 @@ export class PreinstalledToolOwner {
     // 下载不占这条队列；发布、删除与开关的入口操作必须串行，防止旧写入复活已关闭入口。
     const write = (this.entryWrite ?? Promise.resolve()).catch(() => undefined).then(operation);
     this.entryWrite = write;
+    this.options.onActivityChange?.();
     try {
       await write;
     } finally {
-      if (this.entryWrite === write) this.entryWrite = undefined;
+      if (this.entryWrite === write) {
+        this.entryWrite = undefined;
+        this.options.onActivityChange?.();
+      }
     }
   }
   canAutoPrepare(): boolean {
@@ -246,9 +254,13 @@ export class PreinstalledToolOwner {
         },
       )
       .finally(() => {
-        if (this.initialization === task) this.initialization = undefined;
+        if (this.initialization === task) {
+          this.initialization = undefined;
+          this.options.onActivityChange?.();
+        }
       });
     this.initialization = task;
+    this.options.onActivityChange?.();
     return task;
   }
   /** 先读取全部工具的入口归属，协调器才可安全清理无主文件；此阶段不回收版本。 */
@@ -289,9 +301,9 @@ export class PreinstalledToolOwner {
     await this.loadInstallation();
     const { paths, manifest, toolId } = this.options;
     await this.changeEntries(async () => {
-      // 共享 bin 整体删除会把单工具 IO 故障变成所有工具准备失败；先按归属撤销，失败时保留版本。
-      if (!(await this.reconcileEntries(true))) return;
       if (this.options.appStartup) {
+        // 共享 bin 整体删除会把单工具 IO 故障变成所有工具准备失败；先按归属撤销，失败时保留版本。
+        if (!(await this.reconcileEntries(true))) return;
         // 安装记录只在发布后切换；旧版本在本次运行中保留，到下次 App 启动才按占用回收。
         for (const name of await readdir(paths.versionsDir)) {
           if (name === this.record?.resourceId) continue;
@@ -306,6 +318,7 @@ export class PreinstalledToolOwner {
           }
         }
       }
+      // 按需唤醒（appStartup=false）不回收旧版本目录，跳过先撤后写，直接原地对齐，避免打断正在运行的 Agent。
       await this.reconcileEntries();
     });
     this.update({
@@ -349,9 +362,13 @@ export class PreinstalledToolOwner {
         });
       })
       .finally(() => {
-        if (this.deletion === task) this.deletion = undefined;
+        if (this.deletion === task) {
+          this.deletion = undefined;
+          this.options.onActivityChange?.();
+        }
       });
     this.deletion = task;
+    this.options.onActivityChange?.();
     return task;
   }
   prepare(): Promise<void> {
@@ -377,6 +394,7 @@ export class PreinstalledToolOwner {
       // 清理及队列移除结束后才释放归属并推送，紧邻重试不会加入已取消的旧操作。
       this.flight = undefined;
       this.update(outcome);
+      this.options.onActivityChange?.();
     };
     const promise = Promise.resolve()
       .then(() =>
@@ -399,6 +417,7 @@ export class PreinstalledToolOwner {
         finish();
       });
     this.flight = { id, controller, promise, publishing: false };
+    this.options.onActivityChange?.();
     this.update({
       status: "preparing",
       phase: "queued",

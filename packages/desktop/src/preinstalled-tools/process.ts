@@ -51,9 +51,63 @@ const log = createServiceLogger("preinstalled-tools", {
       }),
   },
 });
+const IDLE_EXIT_DELAY_MS = 15_000;
 let installation: PreinstalledToolsCoordinator | undefined;
 let startup: Promise<void> | undefined;
+let startupComplete = false;
 let closing = false;
+let idleExiting = false;
+let activeMessageCount = 0;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+function canIdleExit(): boolean {
+  return !closing && startupComplete && activeMessageCount === 0 && !installation?.isBusy();
+}
+
+function clearIdleTimer(): void {
+  if (!idleTimer) return;
+  clearTimeout(idleTimer);
+  idleTimer = undefined;
+}
+
+function refreshIdleTimer(): void {
+  if (!canIdleExit()) {
+    clearIdleTimer();
+    return;
+  }
+  if (idleTimer) return;
+  idleTimer = setTimeout(() => {
+    void exitWhenIdle();
+  }, IDLE_EXIT_DELAY_MS);
+}
+
+async function exitWhenIdle(): Promise<void> {
+  idleTimer = undefined;
+  if (!canIdleExit()) return;
+  idleExiting = true;
+  closing = true;
+  log.info(undefined, "预装工具进程空闲超时，准备退出", {
+    pid: process.pid,
+    idleExitDelayMs: IDLE_EXIT_DELAY_MS,
+  });
+  // 先发 idle-exit 通知 Main 进入正常退场；退场窗口内迟到的请求直接静默忽略，由 Main 等退出后按需重放。
+  post({ type: "idle-exit" });
+  try {
+    await installation?.dispose();
+  } finally {
+    process.exit(0);
+  }
+}
+
+function trackMessage(task: () => Promise<void>): void {
+  if (idleExiting) return;
+  activeMessageCount += 1;
+  clearIdleTimer();
+  void task().finally(() => {
+    activeMessageCount -= 1;
+    refreshIdleTimer();
+  });
+}
 
 async function initialize(
   message: Extract<MainToPreinstalledToolsMessage, { type: "initialize" }>,
@@ -81,6 +135,7 @@ async function initialize(
         };
       }),
     publish: (state) => post({ type: "state", state }),
+    onActivityChange: refreshIdleTimer,
     log,
   });
   const readyToPrepare = await installation.initialize();
@@ -97,6 +152,8 @@ async function initialize(
     installation.snapshot().autoInstallEnabled
   )
     installation.prepareAll();
+  startupComplete = true;
+  refreshIdleTimer();
 }
 
 parent.on("message", (event: Electron.MessageEvent) => {
@@ -114,12 +171,13 @@ parent.on("message", (event: Electron.MessageEvent) => {
       process.exit(1);
     });
   } else if (message.type === "get-state") {
-    void startup?.then(() => {
-      if (installation)
+    trackMessage(async () => {
+      await startup?.catch(() => undefined);
+      if (installation && !closing)
         post({ type: "state", requestId: message.requestId, state: installation.snapshot() });
     });
   } else if (message.type === "command") {
-    void (async () => {
+    trackMessage(async () => {
       try {
         await startup;
         if (!installation || closing) throw new Error("预装工具进程不可用");
@@ -145,9 +203,11 @@ parent.on("message", (event: Electron.MessageEvent) => {
         });
         post({ type: "command-error", requestId: message.requestId });
       }
-    })();
+    });
   } else if (message.type === "dispose") {
+    if (idleExiting) return;
     closing = true;
+    clearIdleTimer();
     void (async () => {
       try {
         await startup;
