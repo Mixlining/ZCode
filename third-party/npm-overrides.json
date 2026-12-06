@@ -517,5 +517,29 @@
       "sourceTreeUrl": "https://api.github.com/repos/electron/extract-zip/git/trees/b83e459fd04c53b0a1c8438a6792df8f64be47fc?recursive=1",
       "upstreamLicenseFiles": []
     }
+  },
+  {
+    "package": "agent-base@6.0.2",
+    "file": "third-party/upstream/29eca88410c0247f56ae0a1d82a06fbc154c2e290f2f68e52a3599e6fded3c08.txt",
+    "sha256": "29eca88410c0247f56ae0a1d82a06fbc154c2e290f2f68e52a3599e6fded3c08",
+    "source": "packages/server/node_modules/agent-base/README.md"
+  },
+  {
+    "package": "https-proxy-agent@5.0.1",
+    "file": "third-party/upstream/008e874a2c93aa78c4b68fcf5579e42658d7eb6c1b41bf1b63b82502f68819b7.txt",
+    "sha256": "008e874a2c93aa78c4b68fcf5579e42658d7eb6c1b41bf1b63b82502f68819b7",
+    "source": "packages/server/node_modules/https-proxy-agent/README.md"
+  },
+  {
+    "package": "fastdom@1.0.12",
+    "file": "third-party/upstream/3eecae9be56edf91a938b2d371001553eca360b055cae55243c0202555e09b07.txt",
+    "sha256": "3eecae9be56edf91a938b2d371001553eca360b055cae55243c0202555e09b07",
+    "source": "node_modules/fastdom/README.md"
+  },
+  {
+    "package": "strictdom@1.0.1",
+    "file": "third-party/upstream/7b62edc3c9ea67b385d8fba0f9d027ec084c2bc7d6837251c68a2d6daf725287.txt",
+    "sha256": "7b62edc3c9ea67b385d8fba0f9d027ec084c2bc7d6837251c68a2d6daf725287",
+    "source": "node_modules/strictdom/README.md"
   }
 ]

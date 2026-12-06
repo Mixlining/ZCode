@@ -492,8 +492,7 @@ backend 后续复用同一个 Playwright command/result 与归一化函数，不
 代表性 role/name/state/shadow DOM 输出在 `playwright-core@1.59.1` 上符合本节合同；`1.61.1` 会额外输出
 `[invalid]`。该轮因此固定使用 `1.59.1`，以下结果保留为历史证据。
 
-2026-11 依赖升级把 IAB 的 `playwright-core` 精确 pin 更新到 `1.64.1`。`1.64.1` 相对 `1.59.1` 的
-`ariaSnapshot` 输出差异属于本轮接受的残余风险；静态检查不覆盖浏览器行为，需要在后续浏览器验收中复核。
+2026-11 依赖升级曾把 IAB 的 `playwright-core` 精确 pin 更新到 `1.64.1`。后续核查确认 `1.64.1`（及 `1.65.2`）已删除 `lib/generated/injectedScriptSource.js` 与 `InjectedScript.incrementalAriaSnapshot()`，会直接导致当前 `playwrightInjectedScriptSource.ts` 与 `browserPlaywrightDomSnapshot.ts` 在运行时失效；因此 2026-12 依赖升级将精确 pin 回退到已验证的 `playwright-core@1.59.1`。
 随后使用 Electron `41.0.3` 的真实
 `webContents.debugger` 与 Chromium site isolation 复验：主文档
 heading、open shadow root 内 button、跨站 OOPIF 内 heading/button 均进入同一 ARIA 文本；hidden 文本、HTML

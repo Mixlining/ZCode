@@ -35,7 +35,11 @@ allowBuilds:
   unsafe-pointer: true
 overrides:
   "@electron/rebuild>node-abi": 4.40.0
-  electron-to-chromium: 1.5.485
+  electron-to-chromium: 1.5.501
+  # 收口 Windows 命令注入漏洞（MCP SDK / electron-builder / wdio 链路传递依赖）
+  "cross-spawn@^7": 7.1.2
+  # 收口 mermaid 传递依赖中的 DOMPurify XSS 漏洞
+  "dompurify@^3": 3.5.1
   react: 19.3.1
   react-dom: 19.3.1
   # MCP 2.4.0 的 ^4.2.0 在旧 lockfile 中仍解析到 4.6.5，导致其 StandardSchema

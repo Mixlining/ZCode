@@ -53,7 +53,7 @@ describe("POSIX archive executable modes", () => {
       const modes = new Map<string, number>();
       await listTar({
         file: archivePath,
-        onReadEntry: (entry) => {
+        onEntry: (entry) => {
           modes.set(entry.path.replace(/^\.\//u, ""), entry.mode ?? 0);
         },
       });

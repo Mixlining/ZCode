@@ -33,7 +33,7 @@ export async function runPackagingCommand(
             path === "runtime/node" ||
             /^runtime\/tools\/(?:bfs\/bfs|ripgrep\/rg|ugrep\/ugrep)$/u.test(path) ||
             /^runtime\/node_modules\/node-pty\/prebuilds\/[^/]+\/spawn-helper$/u.test(path);
-          if (executable && entry.type === "File" && entry.stat) entry.stat.mode = 0o755;
+          if (executable && entry.type === "File") entry.mode = 0o755;
         },
       },
       paths,
