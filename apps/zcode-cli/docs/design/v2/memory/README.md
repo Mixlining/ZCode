@@ -886,9 +886,10 @@ focused tests；它证明这些规则已经在真实 Runtime 链路中正确组�
 5. 声明 persistent Memory 的 custom agent 获得对应 prompt、Write/Edit 投影和独立 root；
    child 写入同样补齐 `node_type: memory` 与 `originSessionId`。
 6. 在 Settings 关闭 Memory 后，当前 Session 保持原值；新建 Session 的 provider
-   request 不含 Main/custom Memory prompt，不发 selector/Extraction 请求，也不创建
-   project/custom Memory root。默认 prompt 总会发送 `# Memory, notes and feedback` 段
-   （见 `../loop/system-prompt-contract.md`），它与 Memory 开关无关，不算 Memory prompt。重新开启后再新建 Session 恢复 Memory，无需热更新已有
+   request 不含 Main/custom Memory prompt（也不含 `# Memory, notes and feedback`
+   段，见 `../loop/system-prompt-contract.md`；但不要擅自创建中间文档那句仍留在
+   `dynamic_behavior` 中），不发 selector/Extraction 请求，也不创建
+   project/custom Memory root。重新开启后再新建 Session 恢复 Memory，无需热更新已有
    Runtime。
 7. 当 Extraction provider request 已开始但尚未返回时关闭 session：close 在短预算内完成，
    running request 收到 abort，latest pending 被丢弃，迟到的 tool-use 响应不能写文件或触发

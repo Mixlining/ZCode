@@ -135,7 +135,7 @@ export class ContextBuilder {
     // 提供 custom prompt 后仍会混入 Session Guidance 等动态 system 段。
     // 工作流子代理跳过其中面向「与用户对话」的三段（desktop、Dynamic Behavior、session
     // guidance——契约里已把 Report outcomes faithfully 搬过去），也跳过 Finishing work 与
-    // memory notes 两段；保留 memory、Context management 与 token 预算行。
+    // memory notes 两段（后者还需存在 memoryRoot）；保留 memory、Context management 与 token 预算行。
     if (!hasCustomSystemPrompt) {
       if (!isWorkflowActor && this.config.presentationSurface === "zcode_desktop") {
         sections.push(buildDesktopContextSection(Boolean(this.config.genUiOutputDirectory)));
@@ -171,9 +171,12 @@ export class ContextBuilder {
 
       // Context Management
       sections.push(buildContextManagementSection());
-      // 工作流子代理有自己的收尾契约，不收主会话的这两段。
+      // 工作流子代理有自己的收尾契约，不收主会话的这两段；memory notes 仅在开启 Memory（存在 memoryRoot）时注入。
       if (!isWorkflowActor) {
-        sections.push(buildFinishingWorkSection(), buildMemoryNotesSection());
+        sections.push(buildFinishingWorkSection());
+        if (this.config.memoryRoot) {
+          sections.push(buildMemoryNotesSection());
+        }
       }
       const totalTokensSection = buildTotalTokensSection(this.config.totalTokensReminder === true);
       if (totalTokensSection) {
@@ -295,10 +298,10 @@ export function buildMetaUserAttachments(sections: ContextSection[]): ContextMet
   const attachments: ContextMetaUserAttachment[] = [];
   for (const attachmentSource of Object.values(sourceMap)) {
     const grouped = sections.filter(
-        (section) =>
-          section.injectionTarget === "meta_user" &&
-          !RUNTIME_ANNOUNCED_SOURCES.has(section.source) &&
-          (sourceMap[section.source] ?? "context_prefix") === attachmentSource,
+      (section) =>
+        section.injectionTarget === "meta_user" &&
+        !RUNTIME_ANNOUNCED_SOURCES.has(section.source) &&
+        (sourceMap[section.source] ?? "context_prefix") === attachmentSource,
     );
     const content = buildSectionContent(grouped);
     if (!content) continue;

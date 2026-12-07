@@ -280,6 +280,7 @@ describe("Desktop Memory continuous 链路 WDIO", () => {
       expect(matchingRequests).toHaveLength(1);
       const request = matchingRequests[0]!;
       expect(extractMainMemorySection(request.requestJson)).toBe(expectedMainMemory);
+      expect(captureContains(request.requestJson, "# Memory, notes and feedback\n")).toBe(true);
       expect(extractMainMemoryIndexContext(request.requestJson)).toBe(
         fixture.index === "initial" ? expectedMainMemoryIndex : expectedUpdatedMainMemoryIndex,
       );
@@ -306,8 +307,9 @@ describe("Desktop Memory continuous 链路 WDIO", () => {
       ),
     ).toHaveLength(2);
     for (const request of disabledRequests) {
-      // 只看 Memory 段标题；默认 prompt 总带 `# Memory, notes and feedback`，那一段不算 Memory 注入。
+      // 关闭 Memory 开关后，`# Memory` 与 `# Memory, notes and feedback` 都不注入。
       expect(captureContains(request.requestJson, "# Memory\n")).toBe(false);
+      expect(captureContains(request.requestJson, "# Memory, notes and feedback")).toBe(false);
       expect(captureContains(request.requestJson, MAIN_MEMORY_INDEX_SOURCE)).toBe(false);
       expect(captureContains(request.requestJson, SELECTOR_MARKER)).toBe(false);
       expect(captureContains(request.requestJson, EXTRACTION_MARKER)).toBe(false);

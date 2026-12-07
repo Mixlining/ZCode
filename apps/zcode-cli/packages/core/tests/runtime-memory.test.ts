@@ -22,6 +22,7 @@ describe("AgentRuntime project Memory context", () => {
       });
 
       expect(result.providerText).toContain("# Memory\n");
+      expect(result.providerText).toContain("# Memory, notes and feedback\n");
       expect(result.providerText).toContain(
         `You have a persistent file-based memory at \`${rootDir}/\`.`,
       );
@@ -38,8 +39,9 @@ describe("AgentRuntime project Memory context", () => {
     async (taskType) => {
       const result = await executeMemoryTurn({ taskType });
 
-      // 只看 Memory 段标题；默认 prompt 里的 `# Memory, notes and feedback` 不算注入 Memory。
+      // 非主任务没有 memoryRoot，`# Memory` 与 `# Memory, notes and feedback` 都不注入。
       expect(result.providerText).not.toContain("# Memory\n");
+      expect(result.providerText).not.toContain("# Memory, notes and feedback");
       expect(result.fileSystemPort.readRequests).toEqual([]);
       expect(Object.keys(result.fileSystemPort.files)).toEqual([]);
       expect(result.fileSystemPort.createdDirectories.size).toBe(0);
@@ -52,8 +54,13 @@ describe("AgentRuntime project Memory context", () => {
       { enabled: true, use: false },
     ]) {
       const result = await executeMemoryTurn({ memory });
-      // 只看 Memory 段标题；默认 prompt 里的 `# Memory, notes and feedback` 不算注入 Memory。
+      // 关闭 Memory 开关后，`# Memory` 与 `# Memory, notes and feedback` 都不注入；
+      // 拆出的「不要擅自创建中间文档」一句仍留在 dynamic_behavior 中。
       expect(result.providerText).not.toContain("# Memory\n");
+      expect(result.providerText).not.toContain("# Memory, notes and feedback");
+      expect(result.providerText).toContain(
+        "Don't create planning, decision, or analysis documents unless the user asks for them",
+      );
       expect(result.fileSystemPort.readRequests).toEqual([]);
       expect(Object.keys(result.fileSystemPort.files)).toEqual([]);
       expect(result.fileSystemPort.createdDirectories.size).toBe(0);

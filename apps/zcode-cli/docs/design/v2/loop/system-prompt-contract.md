@@ -26,8 +26,8 @@ to this contract reach existing sessions only at those points; see
 
 | Section              | Purpose                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Static Default Body  | ZCode role, authorized-security boundary, and compact harness guidance.                                       |
-| Dynamic Default Body | Code style, pronouns, risk, session guidance, memory, context management, finishing work, memory notes.       |
+| Static Default Body  | ZCode role, authorized-security boundary, and compact harness guidance.                                           |
+| Dynamic Default Body | Code style, pronouns, risk, no unsolicited docs, session guidance, memory, context management, finishing work, optional memory notes. |
 
 The provider-visible `system[0]` CLI prefix is exactly
 `You are ZCode, an interactive agent`. The provider-visible static
@@ -92,7 +92,8 @@ boundary is:
    including visible thinking.
 3. Risk/reporting paragraph for irreversible or outward-facing actions,
    external publishing, inspect-before-delete/overwrite, and truthful validation
-   reporting.
+   reporting, followed by the no-unsolicited-documents sentence
+   (`Don't create planning, decision, or analysis documents unless the user asks for them — work from the context, not intermediate files.`).
 4. Optional `# Session-specific guidance` for slash skill invocation when the
    Skill tool and at least one skill are available. Its bullet starts with ` - `.
    Interactive shell input through `! <command>` is unsupported and is not advertised.
@@ -100,7 +101,8 @@ boundary is:
 6. `# Context management` for long-context summary/continuation behavior,
    followed by act-don't-rederive guidance. No autonomy appendix is emitted.
 7. `# Finishing work` (see [Finishing work and memory notes](#finishing-work-and-memory-notes)).
-8. `# Memory, notes and feedback` (same section).
+8. Optional `# Memory, notes and feedback` when an enabled Memory root is available
+   (same gate as `# Memory`; see [Finishing work and memory notes](#finishing-work-and-memory-notes)).
 9. Only when the runtime's total-tokens reminder value is on (off by default;
    CLI flag or App setting, see [Meta User Context](meta-user-context.md)): the token budget line
    `<total_tokens>15000000 tokens left</total_tokens>`, separated by `\n\n`. It
@@ -108,19 +110,24 @@ boundary is:
    countdown is the `total_tokens_reminder` attachment. A custom system prompt
    skips this line with the other dynamic sections; workflow actors keep it
    with Context management. When the reminder is off, the main thread's
-   `system[2]` ends with `# Memory, notes and feedback`, and a workflow actor's
-   ends with the act-don't-rederive guidance.
+   `system[2]` ends with `# Finishing work` when no Memory root is available or
+   `# Memory, notes and feedback` when an enabled Memory root is available, and a
+   workflow actor's ends with the act-don't-rederive guidance.
 
 ### Finishing work and memory notes
 
-Items 7 and 8 are sent for every model; there is no per-model switch. They
-belong to the default system prompt: workflow actors, subagents and a custom
-system prompt skip both. A legacy script workflow child that runs on the default
-prompt keeps them, as it keeps the other default dynamic sections.
-`# Memory, notes and feedback` is sent with or without a Memory
-root; its own first paragraph says the saving rules apply only when the session
-has a memory directory. Each section is one `dynamic` system section, joined to
-the previous one by `\n\n`, with this exact text:
+Item 7 (`# Finishing work`) is sent for every model in default main sessions; there
+is no per-model switch. Item 8 (`# Memory, notes and feedback`) is likewise sent
+for every model in default main sessions, but only when an enabled Memory root
+is available (the same `memoryRoot` gate as `# Memory`). Both belong to the
+default system prompt: workflow actors, subagents and a custom system prompt skip
+both. A legacy script workflow child that runs on the default prompt keeps
+`# Finishing work` (and `# Memory, notes and feedback` only if it has a Memory
+root), as it keeps the other default dynamic sections. When `# Memory, notes and
+feedback` is omitted (e.g. Memory disabled), `# Finishing work` stays in place
+and the no-unsolicited-documents sentence remains at the end of `dynamic_behavior`.
+Each section is one `dynamic` system section, joined to the previous one by
+`\n\n`, with this exact text:
 
 ```text
 # Finishing work
@@ -140,8 +147,6 @@ Avoid saving an unnecessary record of completed work (commits, merges, review ou
 Don't overindex on soft feedback - give it the appropriate weight based on the context, and if you can't tell whether it's an instruction or just a comment, ask once but carry on. When saving feedback, record the specifics (what, who, when, why, scope) and label your own interpretations as yours.
 
 Same for your notes - if they contain some caution or limitation, question whether the reason still holds and drop it if not. This isn't a reason to take risky, irreversible, destructive actions without confirmation though, and an old or general go-ahead doesn't count as confirmation, so if the caution is about these kinds of actions then keep it until a human gives confirmation (even if you wrote it yourself).
-
-Don't create planning, decision, or analysis documents unless the user asks for them — work from the context, not intermediate files.
 ```
 
 Not added: a paragraph telling the model that Edit works without a prior Read. ZCode's
@@ -158,11 +163,12 @@ request, so it gets them then.
 Environment, model, date, and the Git snapshot are independent history-backed
 attachments; see [Meta User Context](meta-user-context.md).
 
-Communication, pronouns, and action caution remain paragraphs of the existing
-`dynamic_behavior` source, separated by exactly two newlines. Pronouns are not
-a reminder source or a separate system block. They follow the existing default
-body branches: included with an active output style, omitted for custom system
-prompts and workflow actors that skip `dynamic_behavior`.
+Communication, pronouns, action caution, and the no-unsolicited-documents sentence remain
+paragraphs of the existing `dynamic_behavior` source, separated by exactly two newlines.
+Pronouns and the no-unsolicited-documents rule are not reminder sources or separate
+system blocks. They follow the existing default body branches: included with an active
+output style and when Memory is disabled, omitted for custom system prompts and workflow
+actors that skip `dynamic_behavior`.
 
 The risk/reporting paragraph retains authorization, external-publishing, and
 truthful-reporting guidance. Its inspection sentence is exactly
@@ -340,14 +346,14 @@ Required Explore prompt behavior:
   `# Risky Actions`, or `# Communication Style` headings; it ends at the final
   `# Harness` bullet.
 - Provider-visible dynamic `system[2]` starts with the unheaded code-style
-  sentence, then pronouns, then risk/reporting, after an unconditional
-  leading `\n\n`. It then contains optional `# Session-specific guidance`,
-  optional `# Memory`, `# Context management`,
-  act-don't-rederive guidance, `# Finishing work`, `# Memory, notes and feedback`
-  (default prompt only, every model, with or without a Memory root), and (only when
+  sentence, then pronouns, then risk/reporting, then the no-unsolicited-documents
+  sentence, after an unconditional leading `\n\n`. It then contains optional
+  `# Session-specific guidance`, optional `# Memory`, `# Context management`,
+  act-don't-rederive guidance, `# Finishing work`, optional `# Memory, notes and feedback`
+  (default prompt only, every model, only when an enabled Memory root is available), and (only when
   the total-tokens reminder is on) the `<total_tokens>15000000 tokens left</total_tokens>`
   line in that order. Workflow actors, subagents and custom system prompts do not
-  include the two sections.
+  include `# Finishing work` or `# Memory, notes and feedback` (and also skip `dynamic_behavior`).
   Environment, model, output
   style, date, and Git are separate dynamic attachments. It excludes the long-form communication,
   code-comment, and autonomy appendices.

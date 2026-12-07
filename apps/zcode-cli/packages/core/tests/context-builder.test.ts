@@ -59,9 +59,10 @@ const EXPECTED_MEMORY_NOTES_PROMPT = [
   "Don't overindex on soft feedback - give it the appropriate weight based on the context, and if you can't tell whether it's an instruction or just a comment, ask once but carry on. When saving feedback, record the specifics (what, who, when, why, scope) and label your own interpretations as yours.",
   "",
   "Same for your notes - if they contain some caution or limitation, question whether the reason still holds and drop it if not. This isn't a reason to take risky, irreversible, destructive actions without confirmation though, and an old or general go-ahead doesn't count as confirmation, so if the caution is about these kinds of actions then keep it until a human gives confirmation (even if you wrote it yourself).",
-  "",
-  "Don't create planning, decision, or analysis documents unless the user asks for them \u2014 work from the context, not intermediate files.",
 ].join("\n");
+
+const EXPECTED_NO_UNSOLICITED_DOCUMENTS_PROMPT =
+  "Don't create planning, decision, or analysis documents unless the user asks for them \u2014 work from the context, not intermediate files.";
 
 const REMOVED_AUTONOMY_PARAGRAPHS = [
   "You are operating autonomously.",
@@ -155,7 +156,7 @@ describe("ContextBuilder meta user context", () => {
     expect(dynamicSystem.split(EXPECTED_PRONOUNS_PROMPT)).toHaveLength(2);
     const behavior = result.sections.find((section) => section.source === "dynamic_behavior");
     expect(behavior?.content).toBe(
-      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}`,
+      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}\n\n${EXPECTED_NO_UNSOLICITED_DOCUMENTS_PROMPT}`,
     );
     expect(dynamicSystem).not.toContain("# Communicating with the user");
     expect(dynamicSystem).not.toContain("Only write a code comment");
@@ -195,26 +196,31 @@ describe("ContextBuilder meta user context", () => {
       },
     }).build();
 
+    const behavior = result.sections.find((section) => section.source === "dynamic_behavior");
     const contextManagement = result.sections.find(
       (section) => section.source === "context_management",
     );
     const dynamicSystem = String(result.systemMessages[2]?.content ?? "");
 
+    expect(behavior?.content).toBe(
+      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}\n\n${EXPECTED_NO_UNSOLICITED_DOCUMENTS_PROMPT}`,
+    );
     expect(contextManagement?.content).toBe(
       `${DEFAULT_CONTEXT_MANAGEMENT_PROMPT}\n\n${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}`,
     );
     expect(
       dynamicSystem.endsWith(
-        `${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}\n\n${EXPECTED_FINISHING_WORK_PROMPT}\n\n${EXPECTED_MEMORY_NOTES_PROMPT}`,
+        `${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}\n\n${EXPECTED_FINISHING_WORK_PROMPT}`,
       ),
     ).toBe(true);
+    expect(dynamicSystem).not.toContain("# Memory, notes and feedback");
     expect(dynamicSystem.split(ADDITIONAL_ACT_DONT_REDERIVE_PROMPT)).toHaveLength(2);
     for (const paragraph of REMOVED_AUTONOMY_PARAGRAPHS) {
       expect(dynamicSystem).not.toContain(paragraph);
     }
   });
 
-  it("sends Finishing work and memory notes after context management, with or without a Memory root", () => {
+  it("sends Finishing work always and gates memory notes on a Memory root", () => {
     for (const memoryRoot of [undefined, "/workspace/.zcode/memory"]) {
       const dynamicSystem = String(
         createContextBuilder({
@@ -230,13 +236,15 @@ describe("ContextBuilder meta user context", () => {
         }).build().systemMessages[2]?.content ?? "",
       );
 
-      // 不按模型区分；没有 Memory 目录时也发，段内第一句说明保存规则只在有目录时适用。
-      expect(
-        dynamicSystem.endsWith(
-          `${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}\n\n${EXPECTED_FINISHING_WORK_PROMPT}\n\n${EXPECTED_MEMORY_NOTES_PROMPT}`,
-        ),
-      ).toBe(true);
+      const expectedTail = memoryRoot
+        ? `${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}\n\n${EXPECTED_FINISHING_WORK_PROMPT}\n\n${EXPECTED_MEMORY_NOTES_PROMPT}`
+        : `${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}\n\n${EXPECTED_FINISHING_WORK_PROMPT}`;
+      expect(dynamicSystem).toContain(EXPECTED_NO_UNSOLICITED_DOCUMENTS_PROMPT);
+      expect(dynamicSystem.endsWith(expectedTail)).toBe(true);
       expect(dynamicSystem.includes("# Memory\n")).toBe(memoryRoot !== undefined);
+      expect(dynamicSystem.includes("# Memory, notes and feedback\n")).toBe(
+        memoryRoot !== undefined,
+      );
     }
   });
 
@@ -248,27 +256,32 @@ describe("ContextBuilder meta user context", () => {
       osVersion: "Darwin 25.4.0",
       nodeVersion: "v24.14.0",
     } as const;
-    const actorSystem = createContextBuilder({
-      workingDirectory: "/workspace",
-      envInfo,
-      workflowActor: { name: "reviewer" },
-    })
-      .build()
-      .systemMessages.map((message) => String(message.content))
-      .join("");
-    const customSystem = createContextBuilder({
-      workingDirectory: "/workspace",
-      envInfo,
-      customSystemPrompt: "You are concise for this task.",
-    })
-      .build()
-      .systemMessages.map((message) => String(message.content))
-      .join("");
+    for (const memoryRoot of [undefined, "/workspace/.zcode/memory"]) {
+      const actorSystem = createContextBuilder({
+        workingDirectory: "/workspace",
+        envInfo,
+        workflowActor: { name: "reviewer" },
+        ...(memoryRoot ? { memoryRoot } : {}),
+      })
+        .build()
+        .systemMessages.map((message) => String(message.content))
+        .join("");
+      const customSystem = createContextBuilder({
+        workingDirectory: "/workspace",
+        envInfo,
+        customSystemPrompt: "You are concise for this task.",
+        ...(memoryRoot ? { memoryRoot } : {}),
+      })
+        .build()
+        .systemMessages.map((message) => String(message.content))
+        .join("");
 
-    expect(actorSystem.endsWith(ADDITIONAL_ACT_DONT_REDERIVE_PROMPT)).toBe(true);
-    for (const system of [actorSystem, customSystem]) {
-      expect(system).not.toContain("# Finishing work");
-      expect(system).not.toContain("# Memory, notes and feedback");
+      expect(actorSystem.endsWith(ADDITIONAL_ACT_DONT_REDERIVE_PROMPT)).toBe(true);
+      for (const system of [actorSystem, customSystem]) {
+        expect(system).not.toContain("# Finishing work");
+        expect(system).not.toContain("# Memory, notes and feedback");
+        expect(system).not.toContain(EXPECTED_NO_UNSOLICITED_DOCUMENTS_PROMPT);
+      }
     }
   });
 

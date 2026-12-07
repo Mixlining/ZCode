@@ -1285,8 +1285,12 @@ describe("AgentRuntime trace propagation", () => {
     expect(requests[0]?.[2]?.content).toContain(
       "If you are weighing a choice, give a recommendation, not an exhaustive survey\n\n# Finishing work\n",
     );
+    expect(requests[0]?.[2]?.content).toContain(
+      "Don't create planning, decision, or analysis documents unless the user asks for them \u2014 work from the context, not intermediate files.",
+    );
+    expect(requests[0]?.[2]?.content).not.toContain("# Memory, notes and feedback");
     expect(
-      requests[0]?.[2]?.content.endsWith("work from the context, not intermediate files."),
+      requests[0]?.[2]?.content.endsWith("confirmation on risky or destructive actions."),
     ).toBe(true);
     expect(requests[0]?.[2]?.content).not.toContain("not a git repository");
     expect(requests[0]?.[2]?.content).not.toContain("- **Git**:");

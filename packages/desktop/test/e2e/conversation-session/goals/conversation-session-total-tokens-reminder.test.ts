@@ -35,8 +35,8 @@ type Request = { messages: Message[]; system?: unknown };
 const TAG = "<total_tokens>";
 // 开关打开时写在 system 末尾的预算行；TT09 用它模拟开关打开时写下的旧快照。
 const LINE = "<total_tokens>15000000 tokens left</total_tokens>";
-// 开关关闭时，默认 system 的动态段以 `# Memory, notes and feedback` 段结尾。
-const SYSTEM_END = "work from the context, not intermediate files.";
+// 开关关闭且未开 Memory 时，默认 system 的动态段以 `# Finishing work` 段结尾。
+const SYSTEM_END = "confirmation on risky or destructive actions.";
 
 describe("TT token 预算提醒默认关闭", () => {
   before(async () => {
@@ -214,7 +214,7 @@ async function requestsByFixture(ids: string[]): Promise<Request[]> {
 }
 
 /**
- * 每个请求的 system 与 messages 都没有预算提醒。主会话的 system 以 `# Memory, notes and feedback` 段结尾；
+ * 每个请求的 system 与 messages 都没有预算提醒。主会话在未开 Memory 时 system 以 `# Finishing work` 段结尾；
  * 摘要请求的 system 是压缩专用提示，子 agent 的 system 以 Notes 结尾，只检查没有提醒。
  */
 function expectNoReminder(
