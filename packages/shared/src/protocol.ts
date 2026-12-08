@@ -7,6 +7,7 @@ import type { WorkspacePurpose } from "./workspacePurpose.js";
 import type { DynamicWorkflowMode } from "./dynamic-workflow-feature.js";
 import type { EmbeddedBrowserViewportPreference } from "./browser-use/command-metadata.js";
 import type { AppToolSearchMode } from "./app-runtime-preferences.js";
+import type { SystemPromptSettings } from "./system-prompts/index.js";
 
 // ── Domain types ──
 
@@ -374,6 +375,8 @@ export interface AppSettings {
   agentAlwaysBackgroundEnabled?: boolean;
   /** 新建或冷恢复 Session 是否启用 Memory；默认关闭。 */
   memoryEnabled?: boolean;
+  /** Desktop 本机系统提示词自定义配置（仅对 Desktop 本机新建会话生效，无历史版本）。 */
+  systemPromptSettings?: SystemPromptSettings;
   /** Agent 回复语言（自由文本，未设置时跟随对话语言）；只由 Main 写入，见 docs/i18n/agent-reply-language.md。 */
   replyLanguage?: string;
   onboardingOccupation?:

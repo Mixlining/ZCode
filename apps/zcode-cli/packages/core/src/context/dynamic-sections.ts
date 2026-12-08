@@ -44,6 +44,7 @@ const MEMORY_NOTES_PROMPT = [
 export function buildSessionGuidanceSection(
   toolNames: readonly string[],
   hasSkills = false,
+  customContent?: string,
 ): ContextSection | null {
   const tools = new Set(toolNames);
   const lines = ["# Session-specific guidance"];
@@ -81,42 +82,58 @@ export function buildSessionGuidanceSection(
   }
 
   // 只有存在实际 session guidance 时才输出本段，避免向 simple branch 注入空标题。
-  return createDynamicSection("Session-specific guidance", "session_guidance", lines.join("\n"));
+  return createDynamicSection(
+    "Session-specific guidance",
+    "session_guidance",
+    customContent ?? lines.join("\n"),
+  );
 }
 
-export function buildDynamicBehaviorSection(): ContextSection {
+export function buildDynamicBehaviorSection(customContent?: string): ContextSection {
   return createDynamicSection(
     "Dynamic Behavior",
     "dynamic_behavior",
-    [
-      COMMUNICATION_PROMPT,
-      PRONOUNS_PROMPT,
-      ACTION_CAUTION_PROMPT,
-      NO_UNSOLICITED_DOCUMENTS_PROMPT,
-    ].join("\n\n"),
+    customContent ??
+      [
+        COMMUNICATION_PROMPT,
+        PRONOUNS_PROMPT,
+        ACTION_CAUTION_PROMPT,
+        NO_UNSOLICITED_DOCUMENTS_PROMPT,
+      ].join("\n\n"),
   );
 }
 
-export function buildContextManagementSection(): ContextSection {
+export function buildContextManagementSection(customContent?: string): ContextSection {
   return createDynamicSection(
     "Context Management",
     "context_management",
-    [CONTEXT_MANAGEMENT_PROMPT, ACT_DONT_REDERIVE_PROMPT].join("\n\n"),
+    customContent ?? [CONTEXT_MANAGEMENT_PROMPT, ACT_DONT_REDERIVE_PROMPT].join("\n\n"),
   );
 }
 
-export function buildFinishingWorkSection(): ContextSection {
-  return createDynamicSection("Finishing Work", "finishing_work", FINISHING_WORK_PROMPT);
+export function buildFinishingWorkSection(customContent?: string): ContextSection {
+  return createDynamicSection(
+    "Finishing Work",
+    "finishing_work",
+    customContent ?? FINISHING_WORK_PROMPT,
+  );
 }
 
-export function buildMemoryNotesSection(): ContextSection {
-  return createDynamicSection("Memory Notes", "memory_notes", MEMORY_NOTES_PROMPT);
+export function buildMemoryNotesSection(customContent?: string): ContextSection {
+  return createDynamicSection(
+    "Memory Notes",
+    "memory_notes",
+    customContent ?? MEMORY_NOTES_PROMPT,
+  );
 }
 
 /** 固定的 token 预算行，是 system 的最后一段；倒数由每次请求的提醒附件表达。开关关闭时不产出。 */
-export function buildTotalTokensSection(enabled: boolean): ContextSection | null {
+export function buildTotalTokensSection(
+  enabled: boolean,
+  customContent?: string,
+): ContextSection | null {
   if (!enabled) return null;
-  return createDynamicSection("Total Tokens", "total_tokens", TOTAL_TOKENS_SYSTEM_LINE);
+  return createDynamicSection("Total Tokens", "total_tokens", customContent ?? TOTAL_TOKENS_SYSTEM_LINE);
 }
 
 function createDynamicSection(

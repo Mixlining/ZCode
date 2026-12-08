@@ -208,6 +208,16 @@ modules:
       - packages/shared/src/agent-crash-diagnostic/contract.ts
     layers: { app: "." }
     owner: desktop
+  # system-prompts-shared：桌面端系统提示词自定义设置的纯 domain 单源定义
+  - id: system-prompts-shared
+    roots: [packages/shared/src/system-prompts]
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/shared/src/system-prompts/index.ts
+      - packages/shared/src/system-prompts/contract.ts
+    layers: { domain: "." }
+    owner: desktop-settings
   - id: conversation-telemetry-engine
     roots: [packages/shared/src/conversation-telemetry, packages/shared/vitest.config.ts]
     managed: true
@@ -1974,6 +1984,20 @@ modules:
     publicEntrypoints:
       - packages/ui/src/settings-search/index.ts
       - packages/ui/src/settings-search/contract.ts
+    layers:
+      ui: .
+    owner: settings
+  # system-prompts-ui：桌面端系统提示词自定义设置 UI
+  - id: system-prompts-ui
+    roots:
+      - packages/ui/src/system-prompts
+    managed: true
+    requires:
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/system-prompts/index.ts
+      - packages/ui/src/system-prompts/contract.ts
     layers:
       ui: .
     owner: settings

@@ -93,6 +93,7 @@ import {
   isRemoteWorkspaceIdentity,
   parseRemoteWorkspaceIdentity,
   type AppToolSearchMode,
+  type SystemPromptSettings,
   type ZCodeAutomationBotDeliveryTarget,
   type ZCodeSessionCreateParams,
   type ZCodeDeliveryKind,
@@ -203,7 +204,19 @@ interface SessionStartupPreferences {
   toolSearchMode: AppToolSearchMode;
   totalTokensReminderEnabled: boolean;
   agentAlwaysBackgroundEnabled: boolean;
+  systemPromptSettings?: SystemPromptSettings;
   resolveInitialBashShellSelection: () => Promise<ExecutionShellSelection | undefined>;
+}
+
+function shouldApplySystemPromptSettings(taskType: SessionTaskType | undefined): boolean {
+  // 子代理、工作流子代理和辅助任务不应用桌面系统提示词覆盖。
+  return (
+    taskType === undefined ||
+    (taskType !== "subagent_child" &&
+      taskType !== "workflow_child" &&
+      taskType !== "nested_workflow_child" &&
+      !isAuxiliarySessionKind(taskType))
+  );
 }
 
 type SessionStartupPreferencesSource =
@@ -3736,6 +3749,7 @@ async function resolveSessionStartupPreferences(
       toolSearchMode: source.parent.toolSearchMode,
       totalTokensReminderEnabled: source.parent.totalTokensReminderEnabled,
       agentAlwaysBackgroundEnabled: source.parent.agentAlwaysBackgroundEnabled,
+      systemPromptSettings: source.parent.systemPromptSettings,
       resolveInitialBashShellSelection: async () => inheritedShellSelection,
     };
   }
@@ -3762,6 +3776,7 @@ async function resolveSessionStartupPreferences(
     toolSearchMode: runtimePreferences.toolSearchMode,
     totalTokensReminderEnabled: runtimePreferences.totalTokensReminderEnabled,
     agentAlwaysBackgroundEnabled: runtimePreferences.agentAlwaysBackgroundEnabled,
+    systemPromptSettings: runtimePreferences.systemPromptSettings,
     resolveInitialBashShellSelection: async () => {
       const executionPreferences = await requestSessionRuntimePreferences(
         context,
@@ -3896,6 +3911,10 @@ async function createRecord(
       nativeSearchEnhancementsEnabled: startupPreferences.nativeSearchEnhancementsEnabled,
       toolSearch: { mode: startupPreferences.toolSearchMode },
       totalTokensReminder: { enabled: startupPreferences.totalTokensReminderEnabled },
+      ...(shouldApplySystemPromptSettings(taskType) &&
+      startupPreferences.systemPromptSettings !== undefined
+        ? { systemPromptSettings: startupPreferences.systemPromptSettings }
+        : {}),
       // Agent 是否总在后台运行（07-subagent.md「ZCode 当前实现」）；bootstrap 合并 subagents 时保留其余字段。
       subagents: { alwaysBackground: startupPreferences.agentAlwaysBackgroundEnabled },
       modelContextBudgetStrategy: startupPreferences.modelContextBudgetStrategy,
@@ -4017,6 +4036,9 @@ async function createRecord(
     toolSearchMode: startupPreferences.toolSearchMode,
     totalTokensReminderEnabled: startupPreferences.totalTokensReminderEnabled,
     agentAlwaysBackgroundEnabled: startupPreferences.agentAlwaysBackgroundEnabled,
+    ...(startupPreferences.systemPromptSettings !== undefined
+      ? { systemPromptSettings: startupPreferences.systemPromptSettings }
+      : {}),
     ...(parentSessionId ? { parentSessionId } : {}),
     persistence: "persistence" in params ? (params.persistence ?? "immediate") : "immediate",
     protocolEventSequences: new Map(),

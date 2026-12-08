@@ -1,5 +1,23 @@
+import { resolveBuiltinSystemPromptSection } from "@zcode/shared";
 import { getGenUiOutputDirectory } from "@zcode/shared/node";
 import type { AgentRuntimeInternal } from "../internal.js";
+
+/**
+ * 无论当前设置开关状态如何，只要宿主配置了 genUiOutputRoot 即按给定 [workspace, sessionId] 计算目录。
+ * 供冷恢复或 Fork 沿用历史已宣布的 desktopContext 时对齐子会话目录。
+ */
+export function resolveSessionGenUiOutputDirectory(
+  runtime: AgentRuntimeInternal,
+  sessionId: string = runtime.sessionId,
+  workspacePath: string = runtime.config.workspacePath ?? runtime.workspaceRoot,
+): string | undefined {
+  if (!runtime.config.genUiOutputRoot) return undefined;
+  return getGenUiOutputDirectory(runtime.config.genUiOutputRoot, {
+    workspacePath,
+    workspaceIdentity: runtime.config.workspaceIdentity,
+    sessionId,
+  });
+}
 
 /**
  * 会话的 Gen UI 输出目录；fork 时传子会话 id，取子会话自己的目录。
@@ -11,13 +29,13 @@ export function resolveGenUiOutputDirectory(
   sessionId: string = runtime.sessionId,
   workspacePath: string = runtime.config.workspacePath ?? runtime.workspaceRoot,
 ): string | undefined {
-  if (runtime.config.presentationSurface !== "zcode_desktop" || !runtime.config.genUiOutputRoot)
-    return undefined;
-  return getGenUiOutputDirectory(runtime.config.genUiOutputRoot, {
-    workspacePath,
-    workspaceIdentity: runtime.config.workspaceIdentity,
-    sessionId,
-  });
+  const desktopContextEnabled =
+    runtime.config.systemPromptSettings !== undefined
+      ? resolveBuiltinSystemPromptSection(runtime.config.systemPromptSettings, "desktop_context")
+          .enabled
+      : runtime.config.presentationSurface === "zcode_desktop";
+  if (!desktopContextEnabled || !runtime.config.genUiOutputRoot) return undefined;
+  return resolveSessionGenUiOutputDirectory(runtime, sessionId, workspacePath);
 }
 
 export async function ensureGenUiOutputDirectory(runtime: AgentRuntimeInternal): Promise<void> {

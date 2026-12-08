@@ -2,6 +2,7 @@
 // Identity Section Builder
 // ============================================================
 
+import { renderIdentityTemplate } from "@zcode/shared";
 import type { ContextSection } from "../types.js";
 import type { OutputStylePromptConfig } from "../types.js";
 import { estimateTokens } from "../utils.js";
@@ -47,8 +48,20 @@ function buildIdentityPrompt(
 export function buildIdentitySection(
   outputStyle?: OutputStylePromptConfig,
   midConversationSystem = true,
+  options?: {
+    customTemplate?: string;
+    includeLeadingNewline?: boolean;
+  },
 ): ContextSection {
-  const content = buildIdentityPrompt(outputStyle, midConversationSystem);
+  const includeLeadingNewline = options?.includeLeadingNewline ?? true;
+  let content: string;
+  if (options?.customTemplate !== undefined) {
+    const rendered = renderIdentityTemplate(options.customTemplate, midConversationSystem);
+    content = includeLeadingNewline ? `\n${rendered}` : rendered;
+  } else {
+    const raw = buildIdentityPrompt(outputStyle, midConversationSystem);
+    content = includeLeadingNewline ? raw : raw.slice(1);
+  }
 
   return {
     name: "Agent Identity",

@@ -282,10 +282,13 @@ async function createWorkflowChildRuntime(
   },
 ): Promise<AgentRuntime> {
   const childMcp = await deps.runtime.createChildMcpAccess();
+  // workflow child 不继承桌面系统的提示词定制覆盖。
+  const { systemPromptSettings: _ignoredSystemPromptSettings, ...inheritedRuntimeConfig } =
+    deps.runtimeConfig;
   return new AgentRuntime(
     options.childSessionId,
     {
-      ...deps.runtimeConfig,
+      ...inheritedRuntimeConfig,
       mcp: childMcp.config,
       agentName: options.workflowKind === "expert" ? "zcode-expert" : "zcode-workflow",
       // workflow child 不在 Guarded 合同内；只隔离父任务模式，不继承审批。

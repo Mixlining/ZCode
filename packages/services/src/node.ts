@@ -2669,6 +2669,8 @@ export function createLocalServices(options: {
             // 预算已统一，不能把可选远端配置作为本地/手机 shared-host 建会话的前置条件。
             const settings = await settingService.get();
             const modelContextBudgetStrategy = DEFAULT_ZCODE_MODEL_CONTEXT_BUDGET_STRATEGY;
+            const isDesktopLocalHost =
+              options?.agentTelemetry?.runtimeSurface === "desktop_local_host";
             return {
               askUserQuestionAutoResolutionEnabled:
                 settings.askUserQuestionAutoResolutionEnabled !== false,
@@ -2677,6 +2679,9 @@ export function createLocalServices(options: {
               totalTokensReminderEnabled: settings.totalTokensReminderEnabled === true,
               agentAlwaysBackgroundEnabled: settings.agentAlwaysBackgroundEnabled !== false,
               memoryEnabled: settings.memoryEnabled === true,
+              ...(isDesktopLocalHost && scope === "runtime-materialization"
+                ? { systemPromptSettings: settings.systemPromptSettings ?? {} }
+                : {}),
               modelContextBudgetStrategy,
               // user-execution 只消费 Shell；共享默认策略是统一 result schema 的兼容占位，
               // 不会覆盖 runtime-materialization 阶段已经固定的 strategy。

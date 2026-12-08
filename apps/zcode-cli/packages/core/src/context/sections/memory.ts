@@ -2,6 +2,7 @@
 // Memory Section Builder
 // ============================================================
 
+import { renderMemoryTemplate } from "@zcode/shared";
 import type { ContextSection } from "../types.js";
 import { estimateTokens } from "../utils.js";
 import type { ProjectMemoryRetrievalBranch } from "../../memory/project-memory-retrieval-branch.js";
@@ -9,10 +10,14 @@ import type { ProjectMemoryRetrievalBranch } from "../../memory/project-memory-r
 export function buildMemorySection(
   memoryRoot: string | undefined,
   retrievalBranch: ProjectMemoryRetrievalBranch,
+  customTemplate?: string,
 ): ContextSection | null {
   if (!memoryRoot) return null;
 
-  const content = buildMemoryContent(memoryRoot, retrievalBranch);
+  const content =
+    customTemplate !== undefined
+      ? renderMemoryTemplate(customTemplate, memoryRoot)
+      : buildMemoryContent(memoryRoot, retrievalBranch);
 
   return {
     name: "Memory",

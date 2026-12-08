@@ -92,6 +92,7 @@ import {
   integratedTerminalShellSelectionSchema,
   replyLanguageSchema,
 } from "../validationAppSettings.js";
+import { systemPromptSettingsSchema } from "../system-prompts/index.js";
 import { zcodeTaskModeSchema } from "../zcode-task-mode-schema.js";
 import {
   OFFICIAL_AUTH_CONSUMER_KINDS,
@@ -2216,6 +2217,8 @@ export const zcodeSessionRuntimePreferencesResultSchema = z
     // 旧 Host 缺席即不注册 App 控制工具；只由 Host 装配能力声明。
     appControlEnabled: z.boolean().optional(),
     memoryEnabled: z.boolean().default(false),
+    /** Desktop 本机系统提示词自定义配置；旧 Host、Web 与非主创建边界缺席。 */
+    systemPromptSettings: systemPromptSettingsSchema.optional(),
     askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
     integratedTerminalShell: integratedTerminalShellSelectionSchema.optional(),
     // 兼容旧 Host：缺少字段时在协议解析边界使用当前默认策略。

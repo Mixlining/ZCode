@@ -22,6 +22,7 @@ import {
   sourceServerRecordSchema,
   sourceServerWorkspaceHistoryEntrySchema,
 } from "./source-server/contracts.js";
+import { systemPromptSettingsSchema } from "./system-prompts/index.js";
 
 /** 引导职业枚举；单独导出供 onboarding 记录回填 settings 时做窄化校验。 */
 const appSettingsOccupationSchema = z.enum([
@@ -239,6 +240,23 @@ function sanitizeEmbeddedBrowserViewportPreference(value: unknown): unknown {
   const { embeddedBrowserViewportPreference: _embeddedBrowserViewportPreference, ...next } = raw;
   // 显示偏好不是关键启动状态，单字段损坏不应让整份 setting.json 被隔离。
   // 读取时只丢弃坏偏好并回到默认值；patch 写入仍严格拒绝非法尺寸与缩放。
+  return next;
+}
+
+function sanitizeSystemPromptSettings(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value as Record<string, unknown>;
+  if (!("systemPromptSettings" in raw)) {
+    return value;
+  }
+  const parsed = systemPromptSettingsSchema.safeParse(raw.systemPromptSettings);
+  if (parsed.success) {
+    return value;
+  }
+  const { systemPromptSettings: _systemPromptSettings, ...next } = raw;
+  // 系统提示词覆盖非关键启动状态；手改或降级导致的坏字段仅丢弃该字段，避免整份 setting.json 被隔离。
   return next;
 }
 
@@ -589,6 +607,7 @@ const appSettingsObjectSchema = z.object({
   onboardingOccupation: appSettingsOccupationSchema.nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().default(false),
+  systemPromptSettings: systemPromptSettingsSchema.optional(),
   // 手改出的非法值（空串、超长）按未设置处理，不能让这一项把整份设置读坏。
   replyLanguage: replyLanguageSchema.optional().catch(undefined),
   lastWorkspaceSession: z.array(appWorkspaceSessionEntrySchema).default([]),
@@ -621,16 +640,20 @@ const appSettingsObjectSchema = z.object({
 
 export const appSettingsSchema = z.preprocess(
   (value) =>
-    sanitizeEmbeddedBrowserViewportPreference(
-      sanitizeDesktopWindowSize(
-        migrateMessageStreamShowReasoningDefault(
-          migrateCloseToTrayOnWindowsDefault(
-            migrateLegacyLocalePreference(
-              applyPersistedUiLocaleFields(
-                sanitizeZCodeEndpointOrigin(
-                  migrateLegacyWorkspaceSession(
-                    migrateLegacyBuiltinAgentCliProviders(
-                      migrateRemoteBoundaryIntroAcknowledgement(migrateTaskAutoArchiveReset(value)),
+    sanitizeSystemPromptSettings(
+      sanitizeEmbeddedBrowserViewportPreference(
+        sanitizeDesktopWindowSize(
+          migrateMessageStreamShowReasoningDefault(
+            migrateCloseToTrayOnWindowsDefault(
+              migrateLegacyLocalePreference(
+                applyPersistedUiLocaleFields(
+                  sanitizeZCodeEndpointOrigin(
+                    migrateLegacyWorkspaceSession(
+                      migrateLegacyBuiltinAgentCliProviders(
+                        migrateRemoteBoundaryIntroAcknowledgement(
+                          migrateTaskAutoArchiveReset(value),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -709,6 +732,7 @@ export const appSettingsPatchSchema = z.object({
     .nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().optional(),
+  systemPromptSettings: systemPromptSettingsSchema.optional(),
   replyLanguage: replyLanguageSchema.optional(),
   lastWorkspaceSession: z.array(appWorkspaceSessionEntrySchema).optional(),
   lastActiveWorkspace: appWorkspaceSessionEntrySchema.nullable().optional(),

@@ -21,6 +21,7 @@ import {
   type ZCodeAutomationBotDeliveryTarget,
   type ZCodeDeliveryKind,
   type ModelSelection,
+  type SystemPromptSettings,
   type ZCodeModelContextBudgetStrategy,
   type ZCodeProtocolMessage,
   type ZCodeProtocolMethod,
@@ -98,6 +99,8 @@ export interface ZCodeProtocolSessionRecord {
   toolSearchMode: AppToolSearchMode;
   /** 创建或冷恢复时从 Host 读一次；fork 与旁路会话沿用父记录。 */
   totalTokensReminderEnabled: boolean;
+  /** Desktop 本机系统提示词自定义配置；创建或冷恢复从本机 Host 读一次，fork 沿用父记录。 */
+  systemPromptSettings?: SystemPromptSettings;
   /** Agent 是否总在后台运行；创建或冷恢复时从 Host 读一次，fork 与旁路会话沿用父记录。 */
   agentAlwaysBackgroundEnabled: boolean;
   modelContextBudgetStrategy: ZCodeModelContextBudgetStrategy;

@@ -12,8 +12,8 @@ import { estimateTokens } from "../utils.js";
  */
 const CLI_PREFIX_PROMPT = "You are a helpful software engineer assistant named ZCode";
 
-export function buildCliPrefixSection(): ContextSection {
-  const content = CLI_PREFIX_PROMPT;
+export function buildCliPrefixSection(customContent?: string): ContextSection {
+  const content = customContent ?? CLI_PREFIX_PROMPT;
 
   return {
     name: "CLI Prefix",

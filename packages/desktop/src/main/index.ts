@@ -1301,6 +1301,13 @@ function syncImmediateAppSettings(patch: ReturnType<typeof appSettingsPatchSchem
         win.webContents.send(PlatformChannels.SettingsChanged);
       }
     }
+  } else if (patch.systemPromptSettings !== undefined) {
+    // 系统提示词设置由某窗口写入 setting.json 后，通知其余窗口刷新设置快照。
+    for (const win of getApplicationWindowsExcludingCuaIndicator()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send(PlatformChannels.SettingsChanged);
+      }
+    }
   }
 }
 

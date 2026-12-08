@@ -313,6 +313,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     description: "settings.browser.htmlClickOpensBrowserDescription",
     visibility: "desktop",
   },
+  {
+    // Web 远控也能搜到：该页在 Web 上显示本地桌面端说明。
+    id: "settings.systemPrompts.title",
+    section: "systemPrompts",
+    description: "settings.systemPrompts.searchDescription",
+    visibility: "all",
+  },
 ] as const satisfies readonly {
   id: string;
   section: SettingsSectionId;

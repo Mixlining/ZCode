@@ -2,6 +2,10 @@
 // Context Builder - System prompt assembly
 // ============================================================
 
+import {
+  resolveBuiltinSystemPromptSection,
+  type BuiltinSystemPromptSectionId,
+} from "@zcode/shared";
 import type { ModelInputMessage } from "@zcode/contracts";
 import type {
   ContextMetaUserAttachment,
@@ -98,12 +102,22 @@ export class ContextBuilder {
     }
     const isWorkflowActor = workflowActor !== undefined;
     const midConversationSystem = this.config.midConversationSystem !== false;
+    // workflowActor 与 customSystemPrompt 均完全忽略桌面提示词设置（不继承、不覆盖）。
+    const activePromptSettings =
+      !isWorkflowActor && !hasCustomSystemPrompt ? this.config.systemPromptSettings : undefined;
+    const resolveBuiltin = (id: BuiltinSystemPromptSectionId) =>
+      activePromptSettings !== undefined
+        ? resolveBuiltinSystemPromptSection(activePromptSettings, id)
+        : undefined;
 
     // 1. CLI / product prefix. Keep this as the short leading identity block.
     // 「You are a helpful software engineer assistant named ZCode」对一个
     // 只对脚本说话的子代理是错的身份，且会走在工作流子代理自己的身份段前面。
-    if (!isWorkflowActor) {
-      sections.push(buildCliPrefixSection());
+    const cliPrefixSetting = resolveBuiltin("cli_prefix");
+    let hasCliPrefix = false;
+    if (!isWorkflowActor && (cliPrefixSetting === undefined || cliPrefixSetting.enabled)) {
+      sections.push(buildCliPrefixSection(cliPrefixSetting?.customContent));
+      hasCliPrefix = true;
     }
 
     // 2. Stable agent behavior or custom prompt body
@@ -120,7 +134,15 @@ export class ContextBuilder {
     } else if (workflowActor !== undefined) {
       sections.push(buildWorkflowActorIdentitySection(workflowActor, midConversationSystem));
     } else {
-      sections.push(buildIdentitySection(activeOutputStyle, midConversationSystem));
+      const identitySetting = resolveBuiltin("identity");
+      if (identitySetting === undefined || identitySetting.enabled) {
+        sections.push(
+          buildIdentitySection(activeOutputStyle, midConversationSystem, {
+            customTemplate: identitySetting?.customContent,
+            includeLeadingNewline: hasCliPrefix,
+          }),
+        );
+      }
     }
 
     // 环境与模型是运行时公告（meta_user），不进 system；使用自定义 prompt 时也照常发送。
@@ -137,31 +159,49 @@ export class ContextBuilder {
     // guidance——契约里已把 Report outcomes faithfully 搬过去），也跳过 Finishing work 与
     // memory notes 两段（后者还需存在 memoryRoot）；保留 memory、Context management 与 token 预算行。
     if (!hasCustomSystemPrompt) {
-      if (!isWorkflowActor && this.config.presentationSurface === "zcode_desktop") {
-        sections.push(buildDesktopContextSection(Boolean(this.config.genUiOutputDirectory)));
+      const desktopSetting = resolveBuiltin("desktop_context");
+      const desktopContextEnabled =
+        !isWorkflowActor &&
+        (desktopSetting !== undefined
+          ? desktopSetting.enabled
+          : this.config.presentationSurface === "zcode_desktop");
+      if (desktopContextEnabled) {
+        const desktopSection = buildDesktopContextSection(
+          Boolean(this.config.genUiOutputDirectory),
+          desktopSetting?.customContent,
+        );
+        if (desktopSection) {
+          sections.push(desktopSection);
+        }
       }
 
       // behaviour part right after stable sp...
-      if (!isWorkflowActor) {
-        sections.push(buildDynamicBehaviorSection());
+      const dynamicBehaviorSetting = resolveBuiltin("dynamic_behavior");
+      if (!isWorkflowActor && (dynamicBehaviorSetting === undefined || dynamicBehaviorSetting.enabled)) {
+        sections.push(buildDynamicBehaviorSection(dynamicBehaviorSetting?.customContent));
       }
 
       // Session-specific guidance
-      const sessionGuidanceSection = isWorkflowActor
-        ? null
-        : buildSessionGuidanceSection(
-            this.config.guidanceToolNames ?? [],
-            (this.config.skills?.skills.length ?? 0) > 0,
-          );
+      const sessionGuidanceSetting = resolveBuiltin("session_guidance");
+      const sessionGuidanceSection =
+        isWorkflowActor || sessionGuidanceSetting?.enabled === false
+          ? null
+          : buildSessionGuidanceSection(
+              this.config.guidanceToolNames ?? [],
+              (this.config.skills?.skills.length ?? 0) > 0,
+              sessionGuidanceSetting?.customContent,
+            );
       if (sessionGuidanceSection) {
         sections.push(sessionGuidanceSection);
       }
 
       // Memory
-      if (this.config.memoryRoot) {
+      const memorySetting = resolveBuiltin("memory");
+      if (this.config.memoryRoot && (memorySetting === undefined || memorySetting.enabled)) {
         const memorySection = buildMemorySection(
           this.config.memoryRoot,
           ACTIVE_PROJECT_MEMORY_RETRIEVAL_BRANCH,
+          memorySetting?.customContent,
         );
         if (memorySection) {
           sections.push(memorySection);
@@ -170,17 +210,45 @@ export class ContextBuilder {
       sections.push(...environmentSections);
 
       // Context Management
-      sections.push(buildContextManagementSection());
+      const contextManagementSetting = resolveBuiltin("context_management");
+      if (contextManagementSetting === undefined || contextManagementSetting.enabled) {
+        sections.push(buildContextManagementSection(contextManagementSetting?.customContent));
+      }
       // 工作流子代理有自己的收尾契约，不收主会话的这两段；memory notes 仅在开启 Memory（存在 memoryRoot）时注入。
       if (!isWorkflowActor) {
-        sections.push(buildFinishingWorkSection());
-        if (this.config.memoryRoot) {
-          sections.push(buildMemoryNotesSection());
+        const finishingWorkSetting = resolveBuiltin("finishing_work");
+        if (finishingWorkSetting === undefined || finishingWorkSetting.enabled) {
+          sections.push(buildFinishingWorkSection(finishingWorkSetting?.customContent));
+        }
+        const memoryNotesSetting = resolveBuiltin("memory_notes");
+        if (
+          this.config.memoryRoot &&
+          (memoryNotesSetting === undefined || memoryNotesSetting.enabled)
+        ) {
+          sections.push(buildMemoryNotesSection(memoryNotesSetting?.customContent));
         }
       }
-      const totalTokensSection = buildTotalTokensSection(this.config.totalTokensReminder === true);
+      const totalTokensSetting = resolveBuiltin("total_tokens");
+      const totalTokensSection = buildTotalTokensSection(
+        this.config.totalTokensReminder === true && totalTokensSetting?.enabled !== false,
+        totalTokensSetting?.customContent,
+      );
       if (totalTokensSection) {
         sections.push(totalTokensSection);
+      }
+
+      // 桌面端自定义追加提示词：按创建顺序追加在动态系统提示词末尾（不经过工作流子代理分支）。
+      for (const customSection of activePromptSettings?.customSections ?? []) {
+        if (!customSection.enabled || customSection.content.trim().length === 0) continue;
+        sections.push(
+          createSection({
+            name: customSection.name,
+            source: "custom_appended_system_prompt",
+            injectionTarget: "system",
+            cacheHint: "dynamic",
+            content: customSection.content,
+          }),
+        );
       }
 
       const gitSystemContextSection = buildGitSystemContextSection(this.config.envInfo);
@@ -270,8 +338,9 @@ export class ContextBuilder {
     if (dynamicSystemContent) {
       messages.push({
         role: "system",
-        // ZCode by design：Main Agent 的 dynamic system block 自带左边界，所有 provider 保持一致。
-        content: `\n\n${dynamicSystemContent}`,
+        // ZCode by design：Main Agent 的 dynamic system block 自带左边界，所有 provider 保持一致；
+        // 若前导 cli_prefix 与 stable body 均被禁用，不再保留多余前导空行。
+        content: messages.length > 0 ? `\n\n${dynamicSystemContent}` : dynamicSystemContent,
         cacheControl: EPHEMERAL_CACHE_CONTROL,
       });
     }

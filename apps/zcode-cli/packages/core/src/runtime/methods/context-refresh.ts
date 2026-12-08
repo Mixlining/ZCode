@@ -1,3 +1,4 @@
+import { renderDesktopContextTemplate } from "@zcode/shared";
 import { formatLocalIsoDate, type TraceContext } from "@zcode/contracts";
 import { buildCurrentDateSection } from "../../context/sections/current-date.js";
 import {
@@ -44,7 +45,10 @@ import { buildProjectionAnchor } from "./projection-anchor.js";
 import { persistRuntimeReminderMessage } from "./runtime-reminder-persistence.js";
 import { supersedeContextComposition } from "../context-composition/state.js";
 import { promptSnapshotFor } from "../helpers/prompt-snapshot.js";
-import { resolveGenUiOutputDirectory } from "../helpers/gen-ui-output.js";
+import {
+  resolveGenUiOutputDirectory,
+  resolveSessionGenUiOutputDirectory,
+} from "../helpers/gen-ui-output.js";
 import { collectSkillsListingAttachment } from "../../skills/listing.js";
 import { currentSkillCatalog } from "./context.js";
 
@@ -187,7 +191,12 @@ export function buildRuntimeContextAnnouncements(
   const hasFullBlock = entries.some((entry) => environmentOf(entry)?.full);
   // 环境公告带 Desktop 段与会话的 Gen UI 输出目录（withDesktopContext，纯计算，不建目录）：
   // 正式请求与 context 组成预演走同一份规则，预演出的环境公告与真实首个请求一致。
-  const environment = input.environment && withDesktopContext(runtime, input.environment);
+  const environment =
+    input.environment &&
+    withDesktopContext(runtime, input.environment, {
+      previous,
+      hasFullBlock,
+    });
   const announcement = environment
     ? buildEnvironmentAnnouncement(environment, previous, hasFullBlock)
     : null;
@@ -294,10 +303,50 @@ async function resolveCurrentEnvironment(
 function withDesktopContext(
   runtime: AgentRuntimeInternal,
   snapshot: EnvironmentSnapshot,
-  sessionId: string = runtime.sessionId,
-  workspacePath?: string,
+  options: {
+    sessionId?: string;
+    workspacePath?: string;
+    previous?: EnvironmentSnapshot;
+    hasFullBlock?: boolean;
+  } = {},
 ): EnvironmentSnapshot {
-  const { visualizationDirectory: _directory, desktopContext: _desktop, ...current } = snapshot;
+  const sessionId = options.sessionId ?? runtime.sessionId;
+  const workspacePath = options.workspacePath;
+  const {
+    visualizationDirectory: _directory,
+    desktopContext: _desktop,
+    desktopContextContent: _desktopContent,
+    ...current
+  } = snapshot;
+
+  // Desktop 提示词设置修改后，已有完整环境块的旧会话在冷恢复或 Fork 沿用旧状态时，
+  // 维持历史已公告的 desktopContext / desktopContextContent，避免凭空补发或撤回环境更新。
+  if (
+    runtime.config.systemPromptSettings !== undefined &&
+    options.previous !== undefined &&
+    options.hasFullBlock
+  ) {
+    if (!options.previous.desktopContext) {
+      return current;
+    }
+    const isChildOrMovedWorkspace =
+      workspacePath !== undefined || sessionId !== runtime.sessionId;
+    const directory = isChildOrMovedWorkspace
+      ? options.previous.visualizationDirectory
+        ? (resolveSessionGenUiOutputDirectory(runtime, sessionId, workspacePath) ??
+          options.previous.visualizationDirectory)
+        : undefined
+      : options.previous.visualizationDirectory;
+    return {
+      ...current,
+      desktopContext: true,
+      ...(options.previous.desktopContextContent !== undefined
+        ? { desktopContextContent: options.previous.desktopContextContent }
+        : {}),
+      ...(directory ? { visualizationDirectory: directory } : {}),
+    };
+  }
+
   if (
     !runtime.latestContextBuildResult?.sections.some(
       (section) => section.source === "desktop_context",
@@ -305,6 +354,18 @@ function withDesktopContext(
   )
     return current;
   const directory = resolveGenUiOutputDirectory(runtime, sessionId, workspacePath);
+  const customTemplate =
+    runtime.config.systemPromptSettings?.sections?.desktop_context?.customContent;
+  if (customTemplate !== undefined) {
+    const rendered = renderDesktopContextTemplate(customTemplate, Boolean(directory));
+    if (!rendered.trim()) return current;
+    return {
+      ...current,
+      desktopContext: true,
+      desktopContextContent: rendered,
+      ...(directory ? { visualizationDirectory: directory } : {}),
+    };
+  }
   return {
     ...current,
     desktopContext: true,
@@ -331,7 +392,12 @@ export function buildChildEnvironmentUpdate(
 ): RuntimeAttachmentEntry | undefined {
   const child = childCwd ? { ...previous, cwd: childCwd } : previous;
   const announcement = buildEnvironmentAnnouncement(
-    withDesktopContext(runtime, child, childSessionId, childCwd),
+    withDesktopContext(runtime, child, {
+      sessionId: childSessionId,
+      workspacePath: childCwd,
+      previous,
+      hasFullBlock,
+    }),
     previous,
     hasFullBlock,
   );

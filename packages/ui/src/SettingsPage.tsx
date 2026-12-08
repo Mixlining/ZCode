@@ -98,6 +98,7 @@ import { HooksSection } from "@/settings/HooksSection.js";
 import { WorkspaceFileSearchSection } from "@/settings/WorkspaceFileSearchSection.js";
 import { MemorySettingsPage } from "@/settings/MemorySettingsSection.js";
 import { PersonalizationSection } from "@/settings/PersonalizationSection.js";
+import { SystemPromptsSection } from "@/system-prompts/index.js";
 import { BrowserSettingsSection } from "@/settings/BrowserSettingsSection.js";
 import { ComputerUseSection } from "@/settings/ComputerUseSection.js";
 import { ShortcutSettingsSection } from "@/settings/ShortcutSettingsSection.js";
@@ -2142,6 +2143,17 @@ export function SettingsPage({
                             <PersonalizationSection
                               settingService={localHostServices.settingService}
                               isDesktop={Boolean(isDesktop)}
+                            />
+                          ) : activeSection === "systemPrompts" ? (
+                            <SystemPromptsSection
+                              isDesktop={Boolean(isDesktop)}
+                              settings={sharedSettings?.systemPromptSettings}
+                              settingsLoaded={Boolean(sharedSettings)}
+                              memoryEnabled={sharedSettings?.memoryEnabled === true}
+                              totalTokensReminderEnabled={totalTokensReminderEnabled}
+                              onUpdateSettings={(next) =>
+                                updateSharedSettings({ systemPromptSettings: next })
+                              }
                             />
                           ) : activeSection === "memory" ? (
                             <MemorySettingsPage

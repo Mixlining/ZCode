@@ -3971,6 +3971,149 @@ const enUS: Record<string, string> = {
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
     "Content exceeds the 100 KB limit the Agent reads; anything beyond it is ignored. Trim before saving.",
+  "settings.systemPrompts.title": "System Prompts",
+  "settings.systemPrompts.searchDescription":
+    "Inspect, toggle, customize, or reset assembled system prompt sections in order, and append custom system prompt sections.",
+  "settings.systemPrompts.localOnly":
+    "System prompt settings can only be viewed and edited on the local desktop app. Open Settings → System Prompts in the desktop app.",
+  "settings.systemPrompts.scopeNoticeTitle": "Scope and effective timing (local desktop only)",
+  "settings.systemPrompts.scopeNoticeEffective":
+    "Saved changes apply only to newly created main interactive sessions, workflow parent sessions, selection side chats, and new scheduled automation runs. Active sessions and cold-resumed sessions on the same model keep their prompt snapshot for prompt cache stability (switching models or compacting rebuilds with current settings). Web mode and standalone CLI are unaffected.",
+  "settings.systemPrompts.scopeNoticeExclusions":
+    "Not applied to: subagents (Explore, general-purpose, or custom subagents), dynamic or script workflow child agents, forked sessions, or background auxiliary tasks (title generation, compaction summary, input prediction, commit message generation).",
+  "settings.systemPrompts.allDisabledWarning":
+    "No system prompts will be injected (all 9 built-in system sections and appended custom sections are disabled). New sessions will run with an empty system message list.",
+  "settings.systemPrompts.orderDescription":
+    "Listed in exact model assembly order. Enabling a section never bypasses its original runtime condition.",
+  "settings.systemPrompts.previewButton": "Full assembly preview",
+  "settings.systemPrompts.resetAll": "Reset all built-ins",
+  "settings.systemPrompts.resetAllConfirmTitle": "Reset all built-in system prompts to defaults?",
+  "settings.systemPrompts.resetAllConfirmDescription":
+    "All 10 built-in sections will be restored to their default toggles and default text. Your custom appended sections will be preserved. Applies only to new sessions.",
+  "settings.systemPrompts.resetAllSuccess":
+    "Built-in sections reset to defaults; effective for new sessions",
+  "settings.systemPrompts.saved": "Saved; effective for new sessions",
+  "settings.systemPrompts.saveFailed":
+    "Failed to save system prompt settings. Try again or check logs.",
+  "settings.systemPrompts.sectionReset": "Section text restored to default (toggle preserved)",
+  "settings.systemPrompts.restoreDefaultSection": "Restore default",
+  "settings.systemPrompts.customizeEdit": "Customize",
+  "settings.systemPrompts.editorAria": 'Edit "{name}" prompt',
+  "settings.systemPrompts.sectionToggleAria": 'Toggle "{name}" injection',
+  "settings.systemPrompts.charAndTokenCount": "{chars} chars · ~{tokens} tokens",
+  "settings.systemPrompts.target.system": "System",
+  "settings.systemPrompts.target.environment": "# Environment",
+  "settings.systemPrompts.badge.default": "Default",
+  "settings.systemPrompts.badge.customized": "Customized",
+  "settings.systemPrompts.badge.disabled": "Disabled",
+  "settings.systemPrompts.badge.enabled": "Enabled",
+  "settings.systemPrompts.prerequisite.memoryDisabled":
+    "Prerequisite setting (Workspace Memory) is currently off, so new sessions will not inject this section.",
+  "settings.systemPrompts.prerequisite.totalTokensDisabled":
+    "Prerequisite setting (Token budget reminder) is currently off, so new sessions will not inject this section.",
+  "settings.systemPrompts.placeholder.heading": "Dynamic placeholders",
+  "settings.systemPrompts.placeholder.deliveryNotice":
+    "Replaced at runtime with the active reminder delivery notice (Mid-Conversation System turns or <system-reminder> tags).",
+  "settings.systemPrompts.placeholder.memoryRoot":
+    "Replaced at runtime with the resolved persistent workspace memory directory path.",
+  "settings.systemPrompts.placeholder.interactiveViews":
+    "Expands to the Gen UI interactive views guidelines when the session enables Gen UI (Visualize); otherwise omitted cleanly without blank lines.",
+  "settings.systemPrompts.placeholder.behaviorNote":
+    "Keep placeholders to preserve dynamic runtime replacement; removing or rewriting them sends your edited static text verbatim.",
+  "settings.systemPrompts.viewMode.source": "Source",
+  "settings.systemPrompts.viewMode.editSource": "Edit source",
+  "settings.systemPrompts.viewMode.example": "Substituted example",
+  "settings.systemPrompts.exampleToggle.mcsOn": "MCS delivery",
+  "settings.systemPrompts.exampleToggle.mcsOff": "<system-reminder>",
+  "settings.systemPrompts.exampleToggle.genUiOn": "Gen UI on",
+  "settings.systemPrompts.exampleToggle.genUiOff": "Gen UI off",
+  "settings.systemPrompts.previewEmptyAfterSubstitute":
+    "Rendered text is empty under this condition and will be omitted at runtime.",
+  "settings.systemPrompts.previewEditingHint":
+    'Live draft preview with example substitution. Switch back to "Edit source" to keep editing and save.',
+  "settings.systemPrompts.validation.emptyNotAllowed":
+    "Content cannot be blank. Turn off this section toggle to omit injection instead.",
+  "settings.systemPrompts.validation.tooLong":
+    "Content exceeds the {max} character limit. Trim before saving.",
+  "settings.systemPrompts.section.cli_prefix.title": "1. CLI Prefix",
+  "settings.systemPrompts.section.cli_prefix.condition":
+    "Condition: Unconditional (always placed first in system prompts for eligible sessions).",
+  "settings.systemPrompts.section.cli_prefix.description":
+    "Short leading prefix declaring the base assistant identity.",
+  "settings.systemPrompts.section.identity.title": "2. Agent Identity & Harness",
+  "settings.systemPrompts.section.identity.condition":
+    "Condition: Unconditional (with Output Style active and default template unedited, opening intro adapts to Output Style).",
+  "settings.systemPrompts.section.identity.description":
+    "Stable cached system section defining assistant identity plus terminal markdown, permissions, hooks, and tool preferences.",
+  "settings.systemPrompts.section.dynamic_behavior.title": "3. Dynamic Behavior",
+  "settings.systemPrompts.section.dynamic_behavior.condition":
+    "Condition: Unconditional (first section in the dynamic system prompt block).",
+  "settings.systemPrompts.section.dynamic_behavior.description":
+    "Core coding alignment, neutral pronouns, action confirmation before irreversible/outward steps, and no unsolicited docs.",
+  "settings.systemPrompts.section.session_guidance.title": "4. Session-specific Guidance",
+  "settings.systemPrompts.section.session_guidance.condition":
+    "Condition: Injected only when the Skill tool is available and at least one skill is discovered at session start.",
+  "settings.systemPrompts.section.session_guidance.description":
+    "Guides the model to invoke slash skills from the discovered catalog via Skill rather than guessing.",
+  "settings.systemPrompts.section.memory.title": "5. Workspace Memory Rules",
+  "settings.systemPrompts.section.memory.condition":
+    "Condition: Injected only when Workspace Memory is enabled and a workspace memory directory is resolved.",
+  "settings.systemPrompts.section.memory.description":
+    "Explains the persistent memory directory layout, frontmatter schema, [[name]] links, and MEMORY.md indexing.",
+  "settings.systemPrompts.section.context_management.title": "6. Context Management",
+  "settings.systemPrompts.section.context_management.condition":
+    "Condition: Unconditional (always included in the dynamic system prompt block).",
+  "settings.systemPrompts.section.context_management.description":
+    "Explains automatic conversation summarization and instructs the model to act decisively without re-deriving settled facts.",
+  "settings.systemPrompts.section.finishing_work.title": "7. Finishing Work",
+  "settings.systemPrompts.section.finishing_work.condition":
+    "Condition: Unconditional (always included in the dynamic system prompt block).",
+  "settings.systemPrompts.section.finishing_work.description":
+    "Instructs the model to work through recoverable obstacles and complete requested work before stopping.",
+  "settings.systemPrompts.section.memory_notes.title": "8. Memory Notes & Feedback",
+  "settings.systemPrompts.section.memory_notes.condition":
+    "Condition: Injected only when Workspace Memory is enabled and a memory directory exists (same gate as Memory).",
+  "settings.systemPrompts.section.memory_notes.description":
+    "Restricts saved memories to durable, cross-session rules and preferences while avoiding transient status logs.",
+  "settings.systemPrompts.section.total_tokens.title": "9. Total Tokens Budget Line",
+  "settings.systemPrompts.section.total_tokens.condition":
+    "Condition: Injected only when Behavior and tools › Token budget reminder is enabled.",
+  "settings.systemPrompts.section.total_tokens.description":
+    "Static token budget header line appended to the system prompt alongside per-turn remaining-token reminders.",
+  "settings.systemPrompts.section.desktop_context.title": "10. Desktop Host Context",
+  "settings.systemPrompts.section.desktop_context.condition":
+    "Condition: Controls injection into the # Environment announcement for new sessions (default off; cold-resumed sessions keep prior state).",
+  "settings.systemPrompts.section.desktop_context.description":
+    "Documents Desktop Markdown links, ::code-comment inline directives, and optional Gen UI interactive view instructions.",
+  "settings.systemPrompts.custom.title": "Custom appended sections",
+  "settings.systemPrompts.custom.description":
+    "Appended in creation order at the end of the dynamic system prompt block for eligible new sessions.",
+  "settings.systemPrompts.custom.addButton": "Add section",
+  "settings.systemPrompts.custom.nameLabel": "Name",
+  "settings.systemPrompts.custom.namePlaceholder":
+    "e.g. Repository conventions, Response format...",
+  "settings.systemPrompts.custom.contentLabel": "Prompt content",
+  "settings.systemPrompts.custom.contentPlaceholder":
+    "Enter content to append to the system prompt...",
+  "settings.systemPrompts.custom.empty": "No custom appended sections yet.",
+  "settings.systemPrompts.custom.condition":
+    "Condition: Unconditionally appended in order after built-in dynamic system sections while enabled.",
+  "settings.systemPrompts.custom.added": "Custom section added; effective for new sessions",
+  "settings.systemPrompts.custom.deleted": "Custom section removed",
+  "settings.systemPrompts.custom.deleteConfirmTitle": "Delete custom section?",
+  "settings.systemPrompts.custom.deleteConfirmDescription":
+    'Remove "{name}"? Future sessions will no longer inject this section. This cannot be undone.',
+  "settings.systemPrompts.previewDialog.title": "Full assembly preview",
+  "settings.systemPrompts.previewDialog.description":
+    "Preview the assembled system prompt and environment context for a newly created desktop session under the selected example conditions.",
+  "settings.systemPrompts.previewDialog.byBlock": "By block",
+  "settings.systemPrompts.previewDialog.mergedView": "Concatenated view",
+  "settings.systemPrompts.previewDialog.totalStats": "Total {chars} chars · ~{tokens} tokens",
+  "settings.systemPrompts.previewDialog.systemHeading": "System prompt (role: system)",
+  "settings.systemPrompts.previewDialog.desktopContextHeading":
+    "Desktop host context (# Environment announcement)",
+  "settings.systemPrompts.previewDialog.desktopContextDisabled":
+    "Desktop host context is currently disabled and will not be injected into # Environment.",
   "settings.memory.workspaceMemory": "Workspace Memory",
   "settings.memoryDescription":
     "Save and reuse long-term context in workspaces. Applies to new sessions and may increase model requests and token costs.",

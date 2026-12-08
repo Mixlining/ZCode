@@ -2684,4 +2684,108 @@ describe("runtime context announcements", () => {
     await runtime.executeTurn("retry");
     expect(contextEntries(runtime).map((entry) => entry.metadata?.source)).toEqual([...sources]);
   });
+
+  describe("systemPromptSettings desktop_context", () => {
+    const environmentEntries = (value: ReturnType<typeof createTestAgentRuntime>) =>
+      contextEntries(value).filter((entry) => entry.metadata?.source === "environment");
+
+    it("keeps desktop_context off on cold resume when the prior session announced terminal environment", async () => {
+      runtime = createRuntime(
+        { now, fileSystemPort: new MemoryFileSystem({}) as never },
+        {
+          ...config,
+          genUiOutputRoot: "/data/visualizations",
+          systemPromptSettings: {
+            sections: { desktop_context: { enabled: false } },
+          },
+        },
+        { mcs: false },
+      );
+      await runtime.executeTurn("first");
+      expect(environmentEntries(runtime)[0]!.content).not.toContain("# ZCode Desktop Context");
+
+      const cold = createRuntime(
+        { now, fileSystemPort: new MemoryFileSystem({}) as never },
+        {
+          ...config,
+          genUiOutputRoot: "/data/visualizations",
+          systemPromptSettings: {
+            sections: {
+              desktop_context: {
+                enabled: true,
+                customContent: "# Custom Desktop V1",
+              },
+            },
+          },
+        },
+        { mcs: false },
+      );
+      await cold.resumeFromStore();
+      await cold.executeTurn("resumed");
+
+      expect(environmentEntries(cold)).toHaveLength(1);
+    });
+
+    it("preserves previously announced desktopContextContent across cold resume and compaction", async () => {
+      runtime = createRuntime(
+        { now, fileSystemPort: new MemoryFileSystem({}) as never },
+        {
+          ...config,
+          genUiOutputRoot: "/data/visualizations",
+          systemPromptSettings: {
+            sections: {
+              desktop_context: {
+                enabled: true,
+                customContent: "# Custom Desktop V1\n\n{{interactiveViews}}",
+              },
+            },
+          },
+        },
+        { mcs: false },
+      );
+      await runtime.executeTurn("first");
+      const firstEnv = environmentEntries(runtime)[0]!;
+      expect(firstEnv.content).toContain("# Custom Desktop V1");
+      expect(firstEnv.content).toContain("### Interactive views");
+      expect(firstEnv.metadata).toMatchObject({
+        environment: {
+          full: true,
+          snapshot: {
+            desktopContext: true,
+            desktopContextContent: expect.stringContaining("# Custom Desktop V1"),
+          },
+        },
+      });
+
+      const coldEditedOrDisabled = createRuntime(
+        { now, fileSystemPort: new MemoryFileSystem({}) as never },
+        {
+          ...config,
+          genUiOutputRoot: "/data/visualizations",
+          systemPromptSettings: {
+            sections: {
+              desktop_context: {
+                enabled: false,
+                customContent: "# Custom Desktop V2",
+              },
+            },
+          },
+        },
+        { mcs: false },
+      );
+      await coldEditedOrDisabled.resumeFromStore();
+      await coldEditedOrDisabled.executeTurn("after settings edit");
+
+      expect(environmentEntries(coldEditedOrDisabled)).toHaveLength(1);
+
+      const snapshot = (
+        firstEnv.metadata as {
+          environment: { snapshot: EnvironmentSnapshot };
+        }
+      ).environment.snapshot;
+      const compactedAnnouncement = buildEnvironmentAnnouncement(snapshot, undefined, false);
+      expect(compactedAnnouncement?.content).toContain("# Custom Desktop V1");
+      expect(compactedAnnouncement?.content).not.toContain("# Custom Desktop V2");
+    });
+  });
 });

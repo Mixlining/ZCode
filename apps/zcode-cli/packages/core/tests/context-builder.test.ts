@@ -1,6 +1,13 @@
 import { formatMemoryIndexContent } from "../src/memory/index-content.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  IDENTITY_DELIVERY_NOTICE_MCS,
+  IDENTITY_DELIVERY_NOTICE_REMINDER,
+  buildSystemPromptAssemblyPreview,
+  resetBuiltinSystemPromptSettings,
+  type SystemPromptSettings,
+} from "@zcode/shared";
 import { describe, expect, it } from "vitest";
 import { createContextBuilder } from "../src/context/index.js";
 import { createTestRuntimeModel } from "./test-runtime-model.js";
@@ -1820,4 +1827,271 @@ it("preserves custom meta sections in the instruction carrier", () => {
     })
     .build();
   expect(metaAttachment(result, "context_prefix")).toBe("custom context");
+});
+
+describe("systemPromptSettings", () => {
+  const baseEnv = {
+    cwd: "/workspace",
+    platform: "darwin",
+    shell: "zsh",
+    osVersion: "Darwin 25.4.0",
+    nodeVersion: "v24.14.0",
+  } as const;
+
+  it("matches default systemMessages byte-for-byte with empty settings and keeps desktop_context off by default", () => {
+    const baseline = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      presentationSurface: "terminal",
+      memoryRoot: "/memory/root",
+      totalTokensReminder: true,
+      guidanceToolNames: ["Skill"],
+      skills: {
+        skills: [
+          {
+            name: "alpha",
+            description: "alpha",
+            path: "/workspace/.agents/skills/alpha/SKILL.md",
+            directory: "/workspace/.agents/skills/alpha",
+            rootPath: "/workspace/.agents/skills",
+            scope: "project",
+            source: "agents",
+            safeToAutoLoad: true,
+            frontmatterKeys: [],
+          },
+        ],
+        diagnostics: [],
+        totalDiscovered: 1,
+      },
+    }).build();
+
+    const withSettings = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      presentationSurface: "zcode_desktop",
+      genUiOutputDirectory: "/gen-ui/sess",
+      memoryRoot: "/memory/root",
+      totalTokensReminder: true,
+      guidanceToolNames: ["Skill"],
+      skills: {
+        skills: [
+          {
+            name: "alpha",
+            description: "alpha",
+            path: "/workspace/.agents/skills/alpha/SKILL.md",
+            directory: "/workspace/.agents/skills/alpha",
+            rootPath: "/workspace/.agents/skills",
+            scope: "project",
+            source: "agents",
+            safeToAutoLoad: true,
+            frontmatterKeys: [],
+          },
+        ],
+        diagnostics: [],
+        totalDiscovered: 1,
+      },
+      systemPromptSettings: {},
+    }).build();
+
+    expect(withSettings.systemMessages).toEqual(baseline.systemMessages);
+    expect(withSettings.sections.some((section) => section.source === "desktop_context")).toBe(
+      false,
+    );
+  });
+
+  it("supports disabling all built-in system sections cleanly without stray boundary newlines", () => {
+    const allDisabled: SystemPromptSettings = {
+      sections: {
+        cli_prefix: { enabled: false },
+        identity: { enabled: false },
+        dynamic_behavior: { enabled: false },
+        session_guidance: { enabled: false },
+        memory: { enabled: false },
+        context_management: { enabled: false },
+        finishing_work: { enabled: false },
+        memory_notes: { enabled: false },
+        total_tokens: { enabled: false },
+        desktop_context: { enabled: false },
+      },
+    };
+    const emptyResult = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      memoryRoot: "/memory/root",
+      totalTokensReminder: true,
+      systemPromptSettings: allDisabled,
+    }).build();
+    expect(emptyResult.systemMessages).toEqual([]);
+
+    const customOnlyResult = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      memoryRoot: "/memory/root",
+      totalTokensReminder: true,
+      systemPromptSettings: {
+        ...allDisabled,
+        customSections: [
+          { id: "c1", name: "First Rule", content: "Rule one", enabled: true },
+          { id: "c2", name: "Disabled Rule", content: "Hidden", enabled: false },
+          { id: "c3", name: "Second Rule", content: "Rule two", enabled: true },
+        ],
+      },
+    }).build();
+    expect(customOnlyResult.systemMessages).toEqual([
+      {
+        role: "system",
+        content: "Rule one\n\nRule two",
+        cacheControl: { type: "ephemeral" },
+      },
+    ]);
+    expect(
+      customOnlyResult.sections
+        .filter((section) => section.source === "custom_appended_system_prompt")
+        .map((section) => section.name),
+    ).toEqual(["First Rule", "Second Rule"]);
+  });
+
+  it("omits leading newline on identity when cli_prefix is disabled and substitutes placeholders", () => {
+    const mcsOn = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      midConversationSystem: true,
+      memoryRoot: "/repo/.zcode/mem",
+      systemPromptSettings: {
+        sections: {
+          cli_prefix: { enabled: false },
+          identity: {
+            enabled: true,
+            customContent: "Custom ID [{{deliveryNotice}}]",
+          },
+          memory: {
+            enabled: true,
+            customContent: "Read memories under {{memoryRoot}}",
+          },
+          desktop_context: {
+            enabled: true,
+            customContent: "# Desktop\n\n{{interactiveViews}}\n\n### Tail",
+          },
+        },
+      },
+      genUiOutputDirectory: "/gen-ui/s1",
+    }).build();
+
+    expect(mcsOn.systemMessages[0]).toEqual({
+      role: "system",
+      content: `Custom ID [${IDENTITY_DELIVERY_NOTICE_MCS}]`,
+      cacheControl: { type: "ephemeral" },
+    });
+    expect(mcsOn.systemMessages[1]?.content).toContain("Read memories under /repo/.zcode/mem");
+    expect(mcsOn.sections.find((s) => s.source === "desktop_context")?.content).toContain(
+      "### Interactive views",
+    );
+
+    const mcsOffAndNoGenUi = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      midConversationSystem: false,
+      systemPromptSettings: {
+        sections: {
+          identity: {
+            enabled: true,
+            customContent: "Channel={{deliveryNotice}}",
+          },
+          desktop_context: {
+            enabled: true,
+            customContent: "# Desktop\n\n{{interactiveViews}}\n\n### Tail",
+          },
+        },
+      },
+    }).build();
+
+    expect(mcsOffAndNoGenUi.systemMessages[1]?.content).toBe(
+      `\nChannel=${IDENTITY_DELIVERY_NOTICE_REMINDER}`,
+    );
+    expect(mcsOffAndNoGenUi.sections.find((s) => s.source === "desktop_context")?.content).toBe(
+      "# Desktop\n\n### Tail",
+    );
+  });
+
+  it("keeps original runtime gates intact even when sections are enabled and customized", () => {
+    const result = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      guidanceToolNames: [],
+      skills: { skills: [], diagnostics: [], totalDiscovered: 0 },
+      memoryRoot: undefined,
+      totalTokensReminder: false,
+      systemPromptSettings: {
+        sections: {
+          session_guidance: { enabled: true, customContent: "Custom skill guidance" },
+          memory: { enabled: true, customContent: "Custom memory {{memoryRoot}}" },
+          memory_notes: { enabled: true, customContent: "Custom memory notes" },
+          total_tokens: { enabled: true, customContent: "Custom tokens" },
+        },
+      },
+    }).build();
+
+    const sources = new Set(result.sections.map((section) => section.source));
+    expect(sources.has("session_guidance")).toBe(false);
+    expect(sources.has("memory")).toBe(false);
+    expect(sources.has("memory_notes")).toBe(false);
+    expect(sources.has("total_tokens")).toBe(false);
+  });
+
+  it("ignores systemPromptSettings for workflowActor and customSystemPrompt paths", () => {
+    const settings: SystemPromptSettings = {
+      sections: {
+        cli_prefix: { enabled: true, customContent: "SHOULD_NOT_APPEAR_PREFIX" },
+        identity: { enabled: false },
+        context_management: { enabled: true, customContent: "SHOULD_NOT_APPEAR_CM" },
+      },
+      customSections: [
+        { id: "c1", name: "Appended", content: "SHOULD_NOT_APPEAR_CUSTOM", enabled: true },
+      ],
+    };
+
+    const workflowResult = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      workflowActor: { name: "reviewer", persona: "Check invariants." },
+      systemPromptSettings: settings,
+    }).build();
+    const workflowText = workflowResult.systemMessages.map((m) => String(m.content)).join("\n");
+    expect(workflowText).not.toContain("SHOULD_NOT_APPEAR");
+    expect(workflowText).toContain("# Context management");
+
+    const customResult = createContextBuilder({
+      workingDirectory: "/workspace",
+      envInfo: baseEnv,
+      customSystemPrompt: "Standalone custom body",
+      systemPromptSettings: settings,
+    }).build();
+    expect(customResult.systemMessages.map((m) => m.content)).toEqual([
+      "You are a helpful software engineer assistant named ZCode",
+      "\nStandalone custom body",
+    ]);
+  });
+
+  it("aligns shared preview and built-in reset semantics", () => {
+    const input: SystemPromptSettings = {
+      sections: {
+        cli_prefix: { enabled: false, customContent: "Override" },
+        desktop_context: { enabled: true },
+      },
+      customSections: [{ id: "k1", name: "Keep Me", content: "Durable rule", enabled: true }],
+    };
+    const preview = buildSystemPromptAssemblyPreview(input, {
+      midConversationSystem: true,
+      hasGenUiOutputDirectory: false,
+      memoryEnabled: false,
+      totalTokensReminderEnabled: false,
+    });
+    expect(preview.mergedSystemPrompt).not.toContain("Override");
+    expect(preview.mergedSystemPrompt).toContain("Durable rule");
+    expect(preview.desktopContextContent).not.toBeNull();
+
+    const reset = resetBuiltinSystemPromptSettings(input);
+    expect(reset.sections).toEqual({});
+    expect(reset.customSections).toEqual(input.customSections);
+  });
 });

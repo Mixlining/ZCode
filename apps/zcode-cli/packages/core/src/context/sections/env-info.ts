@@ -49,6 +49,8 @@ export type EnvironmentSnapshot = Pick<EnvInfo, "cwd" | "platform" | "shell" | "
   visualizationDirectory?: string;
   /** 本次运行在 ZCode Desktop 呈现面时为 true，环境块带 Desktop 段。旧元数据没有这个字段，算不在。 */
   desktopContext?: boolean;
+  /** Desktop 提示词自定义渲染正文；缺席时使用默认正文 `buildDesktopContextContent`。 */
+  desktopContextContent?: string;
 };
 
 export interface EnvironmentAnnouncement {
@@ -96,6 +98,7 @@ export function parseEnvironmentAnnouncement(value: unknown): EnvironmentAnnounc
     additionalWorkingDirectories,
     visualizationDirectory,
     desktopContext,
+    desktopContextContent,
   } = snapshot as Record<string, unknown>;
   if (
     typeof cwd !== "string" ||
@@ -113,6 +116,8 @@ export function parseEnvironmentAnnouncement(value: unknown): EnvironmentAnnounc
   if (visualizationDirectory !== undefined && typeof visualizationDirectory !== "string")
     return undefined;
   if (desktopContext !== undefined && typeof desktopContext !== "boolean") return undefined;
+  if (desktopContextContent !== undefined && typeof desktopContextContent !== "string")
+    return undefined;
   return {
     full,
     snapshot: {
@@ -124,6 +129,7 @@ export function parseEnvironmentAnnouncement(value: unknown): EnvironmentAnnounc
       additionalWorkingDirectories: [...additionalWorkingDirectories],
       ...(visualizationDirectory === undefined ? {} : { visualizationDirectory }),
       ...(desktopContext === undefined ? {} : { desktopContext }),
+      ...(desktopContextContent === undefined ? {} : { desktopContextContent }),
     },
   };
 }
@@ -189,11 +195,13 @@ export function buildEnvironmentAnnouncement(
     : { content: parts.join("\n\n"), environment: { full, snapshot: next } };
 }
 
-/** 环境块里的 Desktop 段：不在 Desktop 时没有；在 Desktop 时按是否有 Gen UI 目录取写法。 */
+/** 环境块里的 Desktop 段：不在 Desktop 时没有；有自定义正文时用之，否则按 Gen UI 目录取默认正文。 */
 function desktopContextText(snapshot: EnvironmentSnapshot): string | undefined {
-  return snapshot.desktopContext
-    ? buildDesktopContextContent(Boolean(snapshot.visualizationDirectory))
-    : undefined;
+  if (!snapshot.desktopContext) return undefined;
+  if (snapshot.desktopContextContent !== undefined) {
+    return snapshot.desktopContextContent.trim() ? snapshot.desktopContextContent : undefined;
+  }
+  return buildDesktopContextContent(Boolean(snapshot.visualizationDirectory));
 }
 
 export function buildEnvInfoSection(

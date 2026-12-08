@@ -3707,6 +3707,144 @@ const zhCN: Record<string, string> = {
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
     "内容超出 Agent 读取上限 100 KB，超出部分不会生效；请精简后再保存。",
+  "settings.systemPrompts.title": "系统提示词",
+  "settings.systemPrompts.searchDescription":
+    "按组装顺序查看、启用/禁用、自定义修改或恢复默认系统提示词，以及追加自定义系统提示词段。",
+  "settings.systemPrompts.localOnly":
+    "系统提示词设置仅支持在本地桌面端查看与编辑，请前往本地桌面端的“系统提示词”设置。",
+  "settings.systemPrompts.scopeNoticeTitle": "作用域与生效说明（仅本地桌面端）",
+  "settings.systemPrompts.scopeNoticeEffective":
+    "修改保存后仅对新开启的主交互会话、工作流父会话、划词对话与新派发的定时自动化会话生效；进行中的会话和同模型重启恢复的会话会继续沿用原有系统提示词快照以保持缓存稳定（切换模型或执行上下文压缩后才会按最新设置重建）。Web 端与独立命令行 CLI 不受此设置影响。",
+  "settings.systemPrompts.scopeNoticeExclusions":
+    "不生效范围：所有子智能体（Subagent，如 Explore / general-purpose / 自定义子代理）、动态与脚本工作流子代理、从已有会话 Fork 的会话，以及标题生成、压缩摘要、输入预测、Git 提交信息生成等后台辅助任务。",
+  "settings.systemPrompts.allDisabledWarning":
+    "当前没有任何系统提示词会注入（9 个内置系统分段及自定义追加段已全部关闭），新会话将不携带任何 system 提示词。",
+  "settings.systemPrompts.orderDescription":
+    "严格按实际发送给模型的组装顺序展示；关闭开关不会绕过既有注入条件。",
+  "settings.systemPrompts.previewButton": "完整组装预览",
+  "settings.systemPrompts.resetAll": "全部恢复默认",
+  "settings.systemPrompts.resetAllConfirmTitle": "恢复全部内置系统提示词为默认？",
+  "settings.systemPrompts.resetAllConfirmDescription":
+    "将把 10 个内置分段恢复为默认开关状态与默认提示词；你额外添加的自定义追加提示词会保留。修改仅对新会话生效。",
+  "settings.systemPrompts.resetAllSuccess": "已将全部内置分段恢复默认，新会话生效",
+  "settings.systemPrompts.saved": "已保存，新会话生效",
+  "settings.systemPrompts.saveFailed": "保存系统提示词设置失败，请重试或查看日志",
+  "settings.systemPrompts.sectionReset": "已恢复该段默认提示词（开关状态保留）",
+  "settings.systemPrompts.restoreDefaultSection": "恢复默认",
+  "settings.systemPrompts.customizeEdit": "自定义修改",
+  "settings.systemPrompts.editorAria": "编辑「{name}」系统提示词",
+  "settings.systemPrompts.sectionToggleAria": "切换注入「{name}」",
+  "settings.systemPrompts.charAndTokenCount": "{chars} 字符 · 约 {tokens} tokens",
+  "settings.systemPrompts.target.system": "系统提示词",
+  "settings.systemPrompts.target.environment": "环境公告",
+  "settings.systemPrompts.badge.default": "默认",
+  "settings.systemPrompts.badge.customized": "已自定义",
+  "settings.systemPrompts.badge.disabled": "已禁用",
+  "settings.systemPrompts.badge.enabled": "已启用",
+  "settings.systemPrompts.prerequisite.memoryDisabled":
+    "前置功能「工作区记忆」当前未开启，新会话实际不会注入此段",
+  "settings.systemPrompts.prerequisite.totalTokensDisabled":
+    "前置功能「Token 预算提醒」当前未开启，新会话实际不会注入此段",
+  "settings.systemPrompts.placeholder.heading": "动态占位符说明",
+  "settings.systemPrompts.placeholder.deliveryNotice":
+    "运行时按模型能力自动替换为系统提醒投递方式（Mid-Conversation System 回合或 <system-reminder> 标签说明）。",
+  "settings.systemPrompts.placeholder.memoryRoot":
+    "运行时替换为当前工作区对应的真实持久化记忆目录路径。",
+  "settings.systemPrompts.placeholder.interactiveViews":
+    "当会话支持并启用了 Gen UI（Visualize）交互视图能力时展开为交互视图协议段落；未启用时自动省略且不留空行。",
+  "settings.systemPrompts.placeholder.behaviorNote":
+    "保留占位符可在运行时动态替换；若删除或改写占位符，新会话将按你编辑后的静态文本原文发送。",
+  "settings.systemPrompts.viewMode.source": "正文",
+  "settings.systemPrompts.viewMode.editSource": "正文编辑",
+  "settings.systemPrompts.viewMode.example": "替换示例",
+  "settings.systemPrompts.exampleToggle.mcsOn": "MCS 通道",
+  "settings.systemPrompts.exampleToggle.mcsOff": "<system-reminder>",
+  "settings.systemPrompts.exampleToggle.genUiOn": "Gen UI 开启",
+  "settings.systemPrompts.exampleToggle.genUiOff": "Gen UI 关闭",
+  "settings.systemPrompts.previewEmptyAfterSubstitute":
+    "当前条件替换后为空文本，运行时将跳过注入。",
+  "settings.systemPrompts.previewEditingHint":
+    "当前为实时草稿替换预览，切回「正文编辑」可继续修改并保存。",
+  "settings.systemPrompts.validation.emptyNotAllowed": "内容不能为空，如需不注入请关闭该段开关。",
+  "settings.systemPrompts.validation.tooLong":
+    "内容超出最大长度限制（{max} 字符），请精简后再保存。",
+  "settings.systemPrompts.section.cli_prefix.title": "1. CLI 前缀",
+  "settings.systemPrompts.section.cli_prefix.condition":
+    "注入条件：无条件（主交互及相关允许会话始终处于系统提示词最前端）。",
+  "settings.systemPrompts.section.cli_prefix.description":
+    "位于所有系统提示词最前方的简短助手前缀，用于声明基础助手身份。",
+  "settings.systemPrompts.section.identity.title": "2. Agent 身份与运行规范",
+  "settings.systemPrompts.section.identity.condition":
+    "注入条件：无条件始终注入；若会话启用了 Output Style 且未自定义本段文本，开场句会切换为 Output Style 引导语。",
+  "settings.systemPrompts.section.identity.description":
+    "位于稳定缓存区（stable system），声明核心交互身份以及 Markdown 输出、权限拒绝处理、钩子与工具使用规则。",
+  "settings.systemPrompts.section.dynamic_behavior.title": "3. 动态行为规范",
+  "settings.systemPrompts.section.dynamic_behavior.condition":
+    "注入条件：无条件（属于动态系统提示词的首段，始终注入）。",
+  "settings.systemPrompts.section.dynamic_behavior.description":
+    "约束代码风格匹配、中性代词使用、不可逆/外发操作先确认、不主动生成规划与分析文档等核心行为准则。",
+  "settings.systemPrompts.section.session_guidance.title": "4. 会话能力引导",
+  "settings.systemPrompts.section.session_guidance.condition":
+    "注入条件：仅当会话存在 Skill 工具且启动时发现至少 1 个可用 Skill 时才注入。",
+  "settings.systemPrompts.section.session_guidance.description":
+    "提示模型在用户输入 /<skill-name> 时仅从已发现列表调用 Skill，避免凭空猜测。",
+  "settings.systemPrompts.section.memory.title": "5. 工作区记忆规则",
+  "settings.systemPrompts.section.memory.condition":
+    "注入条件：仅当设置中开启了「工作区记忆」且会话成功解析出工作区记忆目录时才注入。",
+  "settings.systemPrompts.section.memory.description":
+    "说明持久化记忆文件的存储目录、frontmatter 格式、[[name]] 关联写法与 MEMORY.md 索引维护方式。",
+  "settings.systemPrompts.section.context_management.title": "6. 上下文管理",
+  "settings.systemPrompts.section.context_management.condition":
+    "注入条件：无条件（始终注入动态系统提示词区）。",
+  "settings.systemPrompts.section.context_management.description":
+    "说明长对话会自动摘要接续，指导模型信息充足时直接行动，不反复重述既有结论或选项。",
+  "settings.systemPrompts.section.finishing_work.title": "7. 收尾约束",
+  "settings.systemPrompts.section.finishing_work.condition":
+    "注入条件：无条件（始终注入动态系统提示词区）。",
+  "settings.systemPrompts.section.finishing_work.description":
+    "要求模型在仍欠着用户工作或遇到非真正阻塞时自行排查继续推进，不要过早交回对话。",
+  "settings.systemPrompts.section.memory_notes.title": "8. 记忆保存与笔记规范",
+  "settings.systemPrompts.section.memory_notes.condition":
+    "注入条件：仅当设置中开启了「工作区记忆」且会话存在记忆目录时注入（与「工作区记忆规则」同条件）。",
+  "settings.systemPrompts.section.memory_notes.description":
+    "限定仅保存跨会话可复用的长期规则与偏好，避免记录一次性施工流水账或把弱反馈当成强制指令。",
+  "settings.systemPrompts.section.total_tokens.title": "9. Token 预算声明行",
+  "settings.systemPrompts.section.total_tokens.condition":
+    "注入条件：仅当设置「行为与工具 › Token 预算提醒」开启时才会注入。",
+  "settings.systemPrompts.section.total_tokens.description":
+    "位于动态系统提示词末尾的固定预算声明行，配合每轮剩余 Token 提醒附件使用。",
+  "settings.systemPrompts.section.desktop_context.title": "10. Desktop 宿主上下文",
+  "settings.systemPrompts.section.desktop_context.condition":
+    "注入条件：本段开关控制是否在新建会话的「环境公告（# Environment）」中注入（默认关闭；同会话重启恢复保留历史状态）。",
+  "settings.systemPrompts.section.desktop_context.description":
+    "向模型说明桌面端的 Markdown 链接、代码行内批注（::code-comment）与（若已启用）Gen UI 交互视图规范。",
+  "settings.systemPrompts.custom.title": "自定义追加提示词",
+  "settings.systemPrompts.custom.description":
+    "按创建顺序追加在动态系统提示词末尾（仅对新开启且生效范围内的新会话注入）。",
+  "settings.systemPrompts.custom.addButton": "添加提示词段",
+  "settings.systemPrompts.custom.nameLabel": "名称",
+  "settings.systemPrompts.custom.namePlaceholder": "例如：仓库代码规范、回复结构约束…",
+  "settings.systemPrompts.custom.contentLabel": "提示词正文",
+  "settings.systemPrompts.custom.contentPlaceholder": "输入要追加到系统提示词末尾的内容…",
+  "settings.systemPrompts.custom.empty": "暂未添加自定义追加提示词。",
+  "settings.systemPrompts.custom.condition":
+    "注入条件：开启后按列表顺序固定追加在内置动态系统提示词末尾。",
+  "settings.systemPrompts.custom.added": "已添加自定义提示词，新会话生效",
+  "settings.systemPrompts.custom.deleted": "已删除自定义提示词",
+  "settings.systemPrompts.custom.deleteConfirmTitle": "删除自定义提示词？",
+  "settings.systemPrompts.custom.deleteConfirmDescription":
+    "确定要删除「{name}」吗？删除后新建会话将不再注入该段，不可撤销。",
+  "settings.systemPrompts.previewDialog.title": "完整组装预览",
+  "settings.systemPrompts.previewDialog.description":
+    "按当前配置与右侧选定的假设运行条件，预览新建桌面会话实际组装的系统提示词与环境上下文。",
+  "settings.systemPrompts.previewDialog.byBlock": "按分段查看",
+  "settings.systemPrompts.previewDialog.mergedView": "合并拼接预览",
+  "settings.systemPrompts.previewDialog.totalStats": "合计 {chars} 字符 · 约 {tokens} tokens",
+  "settings.systemPrompts.previewDialog.systemHeading": "系统提示词（role: system）",
+  "settings.systemPrompts.previewDialog.desktopContextHeading":
+    "Desktop 宿主上下文（# Environment 公告）",
+  "settings.systemPrompts.previewDialog.desktopContextDisabled":
+    "当前未开启 Desktop 宿主上下文，不会随环境公告注入。",
   "settings.memory.workspaceMemory": "工作区记忆",
   "settings.memoryDescription":
     "在工作区中保存并复用长期上下文，新会话生效。开启后可能增加模型调用和 Token 成本。",
