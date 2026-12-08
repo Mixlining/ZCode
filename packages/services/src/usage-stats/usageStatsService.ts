@@ -2,6 +2,7 @@ import type {
   ApiClient,
   AppUsageRequest,
   AppUsageSnapshot,
+  CodingPlanCreditsSnapshot,
   CodingPlanUsageRequest,
   CodingPlanUsageSnapshot,
   CodingPlanRegularTpsRequest,
@@ -207,6 +208,13 @@ export function createUsageStatsService(
   }
 
   return {
+    async getCodingPlanCredits(request): Promise<CodingPlanCreditsSnapshot> {
+      // 套餐硬禁用：服务边界直接返回空额度快照，不访问厂商 boosterPack 接口。
+      if (CODING_PLAN_DISABLED || !quotaProvider) {
+        return { generatedAt: Date.now(), balance: null, purchase: null };
+      }
+      return quotaProvider.getCodingPlanCredits(request);
+    },
     async getAppUsageSnapshot(request: AppUsageRequest): Promise<AppUsageSnapshot> {
       // App Usage 现读取 agent 数据库真实统计（model_usage/turn_usage/tool_usage），
       // 经 ZCode Protocol usage/stats 取回。不再读本地 session JSON 估算。

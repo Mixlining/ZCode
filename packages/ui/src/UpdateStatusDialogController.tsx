@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { UpdateStatusDialog } from "@/UpdateStatusDialog.js";
+import { logger } from "@/logger.js";
 import { formatUpdateReleaseDate, getLocalizedUpdateReleaseNotes } from "@/updateReleaseNotes.js";
 import {
   deriveUpdateStatusViewModel,
@@ -55,9 +56,11 @@ export function UpdateStatusDialogController({
     updateStatusViewModel.displayVersion || updateActionInFlight === null
       ? updateStatusViewModel
       : (lastVisibleUpdateStatusViewModelSelection.current ?? updateStatusViewModel);
+  const updateStateKind = updateState?.kind;
   const {
     dialogPhase,
     displayVersion,
+    installVerification,
     progressLabel,
     progressValue,
     releaseNotesPayload: updateReleaseNotesPayload,
@@ -198,45 +201,53 @@ export function UpdateStatusDialogController({
       throw error;
     }
   }, [onOpenChange, platform, setUpdateActionInFlight, skippableVersion]);
+  const installVerificationKind = installVerification?.kind;
   const handleRestartUpdate = useCallback(async () => {
-    if (updateActionInFlightRef.current) {
+    if (
+      updateActionInFlightRef.current ||
+      installVerificationKind === "verifying" ||
+      installVerificationKind === "invalid"
+    ) {
       return;
     }
 
-    const activity = await platform.getDesktopSessionActivity?.();
-    const runningTaskCount = activity?.runningAgentSessionCount ?? 0;
-    if (runningTaskCount > 0) {
-      const confirmed = await requestConfirmation({
-        presentation: "update-confirmation",
-        testId: "update-restart-confirmation",
-        showKeyboardHints: false,
-        title: intl.formatMessage(
-          { id: "updateReady.confirm.title" },
-          {
-            version: displayVersion ?? "",
-          },
-        ),
-        description: intl.formatMessage({
-          id: "updateReady.confirm.description",
-        }),
-        confirmLabel: intl.formatMessage({ id: "updateReady.confirm.ok" }),
-        cancelLabel: intl.formatMessage({ id: "updateReady.confirm.cancel" }),
-      });
-      if (!confirmed) {
-        return;
-      }
-    }
-
-    // 重启安装之前是 fire-and-forget，renderer 发完 IPC 就关闭弹窗。
-    // dev/mock 下 updater 若没有接管安装，用户只会看到弹窗消失，误以为按钮没有响应。
     setUpdateActionInFlight("restart");
     try {
+      const activity = await platform.getDesktopSessionActivity?.();
+      const runningTaskCount = activity?.runningAgentSessionCount ?? 0;
+      if (runningTaskCount > 0) {
+        const confirmed = await requestConfirmation({
+          presentation: "update-confirmation",
+          testId: "update-restart-confirmation",
+          showKeyboardHints: false,
+          title: intl.formatMessage(
+            { id: "updateReady.confirm.title" },
+            { version: displayVersion ?? "" },
+          ),
+          description: intl.formatMessage({ id: "updateReady.confirm.description" }),
+          confirmLabel: intl.formatMessage({ id: "updateReady.confirm.ok" }),
+          cancelLabel: intl.formatMessage({ id: "updateReady.confirm.cancel" }),
+        });
+        if (!confirmed) {
+          setUpdateActionInFlight(null);
+          return;
+        }
+      }
+
       await platform.quitAndInstallUpdate();
-    } catch (error) {
+    } catch {
+      // main 在拒绝安装 IPC 前广播验签结果。这里只释放本次请求的锁，不关窗或覆盖广播状态。
       setUpdateActionInFlight(null);
-      throw error;
+      logger.debug("[update-status] restart request rejected");
     }
-  }, [displayVersion, intl, platform, requestConfirmation, setUpdateActionInFlight]);
+  }, [
+    displayVersion,
+    installVerificationKind,
+    intl,
+    platform,
+    requestConfirmation,
+    setUpdateActionInFlight,
+  ]);
 
   useEffect(() => {
     if (!displayVersion && updateState !== null) {
@@ -250,12 +261,7 @@ export function UpdateStatusDialogController({
       return;
     }
 
-    if (
-      isUpdateActionCompleted(
-        updateActionInFlight,
-        updateStateKind ? { kind: updateStateKind } : null,
-      )
-    ) {
+    if (isUpdateActionCompleted(updateActionInFlight, updateStateKind)) {
       setUpdateActionInFlight(null);
       return;
     }
@@ -294,6 +300,7 @@ export function UpdateStatusDialogController({
       autoDownloadAndInstallUpdates={autoDownloadAndInstallUpdates}
       displayVersion={displayVersion}
       edgeToEdge={edgeToEdge}
+      installVerificationKind={installVerificationKind}
       intl={intl}
       isUpdateActionPending={updateActionInFlight !== null}
       localizedUpdateReleaseNotes={visibleUpdateReleaseNotes}

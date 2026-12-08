@@ -12,6 +12,8 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - @ai-sdk/gateway@3.0.248 — Apache-2.0
 
+- @ai-sdk/google@3.0.152 — Apache-2.0
+
 - @ai-sdk/openai-compatible@2.0.96 — Apache-2.0
 
 - @ai-sdk/openai@3.0.147 — Apache-2.0
@@ -2496,6 +2498,8 @@ Electron/Chromium target-specific notices are shipped separately under Resources
 
 - wdio-electron-service@9.2.1: modified by ZCode; the changes are recorded in patches/wdio-electron-service@9.2.1.patch in the source repository.
 
+- chokidar@4.0.3: modified by ZCode; the changes are recorded in patches/chokidar@4.0.3.patch in the source repository.
+
 ## License and NOTICE texts
 
 ### Notice 6ed4f049cce59e05197d585bdf8a39980b45d546d6ea718ee344555f3a867c3a
@@ -2717,6 +2721,8 @@ By contributing, you agree that your contributions will be licensed under the Ap
 - @ai-sdk/anthropic@3.0.146: LICENSE
 
 - @ai-sdk/gateway@3.0.248: LICENSE
+
+- @ai-sdk/google@3.0.152: LICENSE
 
 - @ai-sdk/openai-compatible@2.0.96: LICENSE
 

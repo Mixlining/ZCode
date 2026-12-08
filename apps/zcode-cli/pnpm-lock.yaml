@@ -13,6 +13,7 @@ overrides:
 patchedDependencies:
   '@ai-sdk/anthropic@3.0.146': fcafb486e86b56f19185f6fe1a5ed9640ab4bf6133ffbb0d3a7a4b7bbb4fe30b
   '@ai-sdk/openai-compatible@2.0.96': 3bf9412eb6d9624b9bf6603f7055a6eec4c586741c7ff7542c8e3e77099606a4
+  chokidar@4.0.3: f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807
 
 importers:
 
@@ -171,6 +172,9 @@ importers:
       '@ai-sdk/anthropic':
         specifier: 3.0.146
         version: 3.0.146(patch_hash=fcafb486e86b56f19185f6fe1a5ed9640ab4bf6133ffbb0d3a7a4b7bbb4fe30b)(zod@4.6.7)
+      '@ai-sdk/google':
+        specifier: 3.0.152
+        version: 3.0.152(zod@4.6.7)
       '@ai-sdk/openai':
         specifier: 3.0.147
         version: 3.0.147(zod@4.6.7)
@@ -206,7 +210,7 @@ importers:
         version: 1.2.0
       chokidar:
         specifier: 4.0.3
-        version: 4.0.3
+        version: 4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807)
       iconv-lite:
         specifier: 0.7.2
         version: 0.7.2
@@ -934,6 +938,12 @@ packages:
 
   '@ai-sdk/gateway@3.0.248':
     resolution: {integrity: sha512-a+7moqMkRb18OVL7ZlF1YdoYgkWDWUAUYSFQjEBbWvMnRBSSfT7o/NBJr1f4abqnSn0NNnnPQNyOYVkDX2ThPg==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/google@3.0.152':
+    resolution: {integrity: sha512-T61nXuTWG1rk8OLRMqP0UGR1pbVCn1o/B3OWNHP5whY4rPdni8Sx/TeqqOaI/BggI78mMvASkGfApngEe/ZeIA==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -5067,6 +5077,12 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
+  '@ai-sdk/google@3.0.152(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 3.0.19
+      '@ai-sdk/provider-utils': 4.0.69(zod@4.6.7)
+      zod: 4.6.7
+
   '@ai-sdk/openai-compatible@2.0.96(patch_hash=3bf9412eb6d9624b9bf6603f7055a6eec4c586741c7ff7542c8e3e77099606a4)(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 3.0.19
@@ -6785,7 +6801,7 @@ snapshots:
       undici: 7.25.0
       whatwg-mimetype: 4.0.0
 
-  chokidar@4.0.3:
+  chokidar@4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807):
     dependencies:
       readdirp: 4.1.2
 

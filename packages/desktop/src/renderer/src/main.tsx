@@ -342,6 +342,7 @@ function initializeBusinessRoot(port: MessagePort): void {
     // Data Sync 硬禁用：Host 不注册该服务，renderer 也不建立惰性代理。
     deviceSyncStateService: !DATA_SYNC_DISABLED,
     managedWorktreeService: true,
+    managedWorktreeInventoryService: true,
     // 扩展门面只在桌面本机 Host 注册（docs/plugins/extension-host.md）。
     extensionsService: true,
   });

@@ -57,3 +57,4 @@ patchedDependencies:
   "@ai-sdk/anthropic@3.0.146": patches/@ai-sdk__anthropic@3.0.146.patch
   "vitest@4.1.7": patches/vitest@4.1.7.patch
   "wdio-electron-service@9.2.1": patches/wdio-electron-service@9.2.1.patch
+  "chokidar@4.0.3": patches/chokidar@4.0.3.patch
