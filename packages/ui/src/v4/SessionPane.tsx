@@ -2117,15 +2117,14 @@ export function SessionPane({
   const feedbackComposerModelId = draftConfig.modelSelection?.modelId ?? "";
   const feedbackComposerThought = draftConfig.modelSelection?.options?.reasoningLevel ?? "";
   const feedbackProviderCatalog = modelSelectionDisplayView ?? null;
-  const feedbackSessionProviderName = resolveProviderLabel(
-    feedbackSessionProviderId,
-    feedbackProviderCatalog,
-  );
-  const feedbackComposerProviderName = resolveProviderLabel(
-    feedbackComposerProviderId,
-    feedbackProviderCatalog,
-  );
+  const feedbackSessionProviderName = ZCODE_VENDOR_ACTIONS_DISABLED
+    ? ""
+    : resolveProviderLabel(feedbackSessionProviderId, feedbackProviderCatalog);
+  const feedbackComposerProviderName = ZCODE_VENDOR_ACTIONS_DISABLED
+    ? ""
+    : resolveProviderLabel(feedbackComposerProviderId, feedbackProviderCatalog);
   useEffect(() => {
+    if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
     publishFeedbackSessionModel(feedbackModelPaneKey, {
       sessionId,
       primary: feedbackModelSource,
@@ -2157,10 +2156,10 @@ export function SessionPane({
     focused,
     sessionId,
   ]);
-  useEffect(
-    () => () => publishFeedbackSessionModel(feedbackModelPaneKey, null),
-    [feedbackModelPaneKey],
-  );
+  useEffect(() => {
+    if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
+    return () => publishFeedbackSessionModel(feedbackModelPaneKey, null);
+  }, [feedbackModelPaneKey]);
   const draftModelSelectionRevisionRef = useRef<number | null>(null);
   useEffect(() => {
     if (sessionId !== null) {
@@ -5657,11 +5656,14 @@ export function SessionPane({
         "stop",
         foregroundExecutionId ? { expectedForegroundExecutionId: foregroundExecutionId } : {},
         sessionId,
-      ).then((ack) => {
-        if (ack.status !== "accepted" && ack.status !== "duplicate") revokeIntent?.();
-      }, (error) => {
-        logger.lifecycle.warn(`[v4-pane] stop 失败: ${String(error)}`);
-      });
+      ).then(
+        (ack) => {
+          if (ack.status !== "accepted" && ack.status !== "duplicate") revokeIntent?.();
+        },
+        (error) => {
+          logger.lifecycle.warn(`[v4-pane] stop 失败: ${String(error)}`);
+        },
+      );
     },
     [conversationTelemetry, dispatchCommand, sessionId],
   );
@@ -6895,26 +6897,28 @@ export function SessionPane({
   ) : (
     <>
       {/* 购买完成刷新会令额度横幅消失；容器需继续挂载，避免连带销毁用户正在查看的支付结果。 */}
-      <ConversationQuotaBanner
-        visible={showQuotaBanner}
-        state={quotaBanner.state}
-        onShown={quotaBanner.markShown}
-        creditsProviderId={quotaBanner.creditsProviderId}
-        creditsScope={quotaBanner.creditsScope}
-        creditsRolloutEnabled={quotaBanner.creditsRolloutEnabled}
-        canOpenCreditsPurchase={quotaBanner.canOpenCreditsPurchase}
-        creditsPurchaseEligibility={quotaBanner.creditsPurchaseEligibility}
-        onCreditsRefresh={quotaBanner.refreshCredits}
-        billingDiscountActive={billingDiscount.active}
-        billingDiscountConfig={billingDiscount.config}
-        upgradeActionLabelId={quotaBanner.upgradeActionLabelId}
-        onUpgrade={
-          quotaBanner.upgradeProviderId && codingPlanUpgradeDialog
-            ? handleOpenQuotaUpgrade
-            : undefined
-        }
-        onDismiss={quotaBanner.dismiss}
-      />
+      {!CODING_PLAN_DISABLED ? (
+        <ConversationQuotaBanner
+          visible={showQuotaBanner}
+          state={quotaBanner.state}
+          onShown={quotaBanner.markShown}
+          creditsProviderId={quotaBanner.creditsProviderId}
+          creditsScope={quotaBanner.creditsScope}
+          creditsRolloutEnabled={quotaBanner.creditsRolloutEnabled}
+          canOpenCreditsPurchase={quotaBanner.canOpenCreditsPurchase}
+          creditsPurchaseEligibility={quotaBanner.creditsPurchaseEligibility}
+          onCreditsRefresh={quotaBanner.refreshCredits}
+          billingDiscountActive={billingDiscount.active}
+          billingDiscountConfig={billingDiscount.config}
+          upgradeActionLabelId={quotaBanner.upgradeActionLabelId}
+          onUpgrade={
+            quotaBanner.upgradeProviderId && codingPlanUpgradeDialog
+              ? handleOpenQuotaUpgrade
+              : undefined
+          }
+          onDismiss={quotaBanner.dismiss}
+        />
+      ) : null}
       {runtimeExitBanner}
       {recoverableCommand ? (
         <PendingCommandRecoveryBanner

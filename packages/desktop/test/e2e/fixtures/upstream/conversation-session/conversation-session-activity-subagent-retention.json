@@ -16,9 +16,7 @@
       "match": {
         "method": "POST",
         "pathIncludes": "/messages",
-        "lastUserMessageIncludes": [
-          "E2E_ACTIVITY_AVATAR_BASH"
-        ],
+        "lastUserMessageIncludes": ["E2E_ACTIVITY_AVATAR_BASH"],
         "bodyExcludes": [
           "Generate a concise title",
           "CRITICAL: Respond with TEXT ONLY",
@@ -52,16 +50,9 @@
       "match": {
         "method": "POST",
         "pathIncludes": "/messages",
-        "lastUserMessageIncludes": [
-          "E2E_ACTIVITY_AVATAR_BASH"
-        ],
-        "bodyIncludes": [
-          "toolu_activity_avatar_bash"
-        ],
-        "bodyExcludes": [
-          "Generate a concise title",
-          "CRITICAL: Respond with TEXT ONLY"
-        ]
+        "lastUserMessageIncludes": ["E2E_ACTIVITY_AVATAR_BASH"],
+        "bodyIncludes": ["toolu_activity_avatar_bash"],
+        "bodyExcludes": ["Generate a concise title", "CRITICAL: Respond with TEXT ONLY"]
       },
       "response": {
         "statusCode": 200,

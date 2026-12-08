@@ -273,8 +273,7 @@ export function CodingPlanEmbeddedWebviewDialog({
   }, [oauthService]);
   useEffect(() => {
     if (open && webviewReadyRef.current) void injectAuthRef.current(webviewRef.current);
-    // 用户变化应触发重新注入，放在 effect 依赖而非没有读取 userId 的 callback 中。
-  }, [open, injectAuth, userId]);
+  }, [open, injectAuth]);
 
   const syncNavigationState = useCallback((webview: ElectronWebviewTag | null) => {
     if (!webview) {

@@ -1391,13 +1391,13 @@ MR !2618 CR-01：MP-UI-06 使用真实模型保存成功反馈，分别注入长
 
 ### Case 定义
 
-| 字段     | 内容                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------- |
-| Spec     | [Google Gemini 协议接入](../../apps/zcode-cli/docs/design/v2/model/google-gemini-protocols.md) §4、§7 |
-| 用例文件 | `packages/desktop/test/e2e/conversation-session/models/conversation-session-google-generate-content-signature-replay.test.ts` |
-| Fixture manifest | `packages/desktop/test/e2e/fixtures/cases/conversation-session/conversation-session-google-generate-content-signature-replay.json` |
+| 字段             | 内容                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Spec             | [Google Gemini 协议接入](../../apps/zcode-cli/docs/design/v2/model/google-gemini-protocols.md) §4、§7                                 |
+| 用例文件         | `packages/desktop/test/e2e/conversation-session/models/conversation-session-google-generate-content-signature-replay.test.ts`         |
+| Fixture manifest | `packages/desktop/test/e2e/fixtures/cases/conversation-session/conversation-session-google-generate-content-signature-replay.json`    |
 | Provider fixture | `packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-google-generate-content-signature-replay.json` |
-| 当前状态 | 已转正（2026-12-01 人工评审确认），正式路径 replay case；Docker 未准入 |
+| 当前状态         | 已转正（2026-12-01 人工评审确认），正式路径 replay case；Docker 未准入                                                                |
 
 ### 测试场景
 
@@ -1422,13 +1422,13 @@ replay server 第一轮返回两个 `functionCall`，只有第一个带 `thought
 
 ### Case 定义
 
-| 字段     | 内容                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------- |
-| Spec     | [Google Gemini 协议接入](../../apps/zcode-cli/docs/design/v2/model/google-gemini-protocols.md) §2、§4 |
-| 用例文件 | `packages/desktop/test/e2e/conversation-session/models/conversation-session-google-interactions-signature-replay.test.ts` |
-| Fixture manifest | `packages/desktop/test/e2e/fixtures/cases/conversation-session/conversation-session-google-interactions-signature-replay.json` |
+| 字段             | 内容                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Spec             | [Google Gemini 协议接入](../../apps/zcode-cli/docs/design/v2/model/google-gemini-protocols.md) §2、§4                             |
+| 用例文件         | `packages/desktop/test/e2e/conversation-session/models/conversation-session-google-interactions-signature-replay.test.ts`         |
+| Fixture manifest | `packages/desktop/test/e2e/fixtures/cases/conversation-session/conversation-session-google-interactions-signature-replay.json`    |
 | Provider fixture | `packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-google-interactions-signature-replay.json` |
-| 当前状态 | 已转正（2026-12-01 人工评审确认），正式路径 replay case；Docker 未准入 |
+| 当前状态         | 已转正（2026-12-01 人工评审确认），正式路径 replay case；Docker 未准入                                                            |
 
 ### 测试场景
 
@@ -1438,13 +1438,13 @@ replay server 第一轮返回两个 `functionCall`，只有第一个带 `thought
 
 ### 验证条目
 
-| 编号    | 验证项                                                                                | 有效性说明                         |
-| ------- | ------------------------------------------------------------------------------------- | ---------------------------------- |
-| P0-22-A | 请求路径为 `/interactions`，Body 含 `store: false`，且不含 `previous_interaction_id`  | 证明强制无状态，会话不留在服务端   |
-| P0-22-B | Body 含 `generation_config.thinking_level = "xhigh"` 与 `thinking_summaries = "auto"` | 证明 Interactions 的档位映射正确   |
-| P0-22-C | 思考摘要在 UI 中以推理内容显示                                                        | 证明摘要进入推理链路               |
+| 编号    | 验证项                                                                                | 有效性说明                                                                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0-22-A | 请求路径为 `/interactions`，Body 含 `store: false`，且不含 `previous_interaction_id`  | 证明强制无状态，会话不留在服务端                                                                                                                                 |
+| P0-22-B | Body 含 `generation_config.thinking_level = "xhigh"` 与 `thinking_summaries = "auto"` | 证明 Interactions 的档位映射正确                                                                                                                                 |
+| P0-22-C | 思考摘要在 UI 中以推理内容显示                                                        | 证明摘要进入推理链路                                                                                                                                             |
 | P0-22-D | 第二轮请求的 thought step 带回与首轮相同的 `signature`                                | 证明推理签名经过会话保存后原样回传。抓包产物按密钥规则脱敏 `signature` 字段，真实值由最终轮 fixture 的 matcher 在原始请求体上校验，spec 断言第二轮命中该 fixture |
-| P0-22-E | 回复可见，完成后 `idle && queue=0`                                                    | 证明流被 UI 正确消费               |
+| P0-22-E | 回复可见，完成后 `idle && queue=0`                                                    | 证明流被 UI 正确消费                                                                                                                                             |
 
 ### 剪枝
 

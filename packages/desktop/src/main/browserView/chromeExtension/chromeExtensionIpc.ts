@@ -47,6 +47,10 @@ async function readManifestVersion(directory: string): Promise<string | undefine
   }
 }
 
+export async function hasInstalledChromeExtension(): Promise<boolean> {
+  return Boolean(await readManifestVersion(resolveChromeExtensionInstallDirectory()));
+}
+
 /** 稳定目录的版本与随包版本不同（或不存在）时整体替换，保证用户加载的是当前 App 匹配的扩展。 */
 export async function syncChromeExtensionDirectory(
   options: { onlyIfInstalled?: boolean } = {},
@@ -107,12 +111,25 @@ async function openBrowserExtensionsPage(
 export function registerChromeExtensionIpcHandlers(options: {
   bridge: ChromeExtensionBrowserBridge;
   logger: { warn: (...args: unknown[]) => void };
+  ensureStarted?: () => Promise<unknown>;
 }): void {
-  const { bridge, logger } = options;
-  ipcMain.handle(PlatformChannels.GetChromeExtensionBridgeStatus, () => bridge.status());
+  const { bridge, logger, ensureStarted } = options;
+  const ensureBridgeStarted = async () => {
+    if (!ensureStarted) return;
+    try {
+      await ensureStarted();
+    } catch (error) {
+      logger.warn("[chrome-extension] ensure bridge started failed", error);
+    }
+  };
+  ipcMain.handle(PlatformChannels.GetChromeExtensionBridgeStatus, async () => {
+    await ensureBridgeStarted();
+    return bridge.status();
+  });
   ipcMain.handle(
     PlatformChannels.OpenChromeExtensionDirectory,
     async (): Promise<ChromeExtensionDirectoryOpenResult> => {
+      await ensureBridgeStarted();
       try {
         const directory = await syncChromeExtensionDirectory();
         const error = await shell.openPath(directory);
@@ -123,9 +140,10 @@ export function registerChromeExtensionIpcHandlers(options: {
       }
     },
   );
-  ipcMain.handle(PlatformChannels.OpenBrowserExtensionsPage, (_event, browser: unknown) =>
-    openBrowserExtensionsPage(browser, logger),
-  );
+  ipcMain.handle(PlatformChannels.OpenBrowserExtensionsPage, async (_event, browser: unknown) => {
+    await ensureBridgeStarted();
+    return openBrowserExtensionsPage(browser, logger);
+  });
   bridge.onDescriptorsChanged(() => {
     const status = bridge.status();
     for (const win of BrowserWindow.getAllWindows()) {

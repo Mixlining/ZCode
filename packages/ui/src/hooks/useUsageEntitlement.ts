@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- entitlement hook 集中处理缓存、共享 in-flight、轮询和 Team Plan 上下文，后续拆分需保持刷新策略一致。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  CODING_PLAN_DISABLED,
   isIndividualCodingPlanModelProviderId,
   resolveModelProviderFamilyIdByProviderId,
 } from "@zcode/shared";
@@ -74,7 +75,7 @@ function resolveCreditsPurchaseReason(
 }
 
 /** 加油包独立于持久化权益快照；仅当前账号的内存请求可以更新卡片。 */
-export function useCodingPlanCredits(options: {
+function useCodingPlanCreditsEnabled(options: {
   preferredProviderId: string;
   scopeKey?: string;
   accountAccess?: ZCodeProviderAccountAccess | ZCodeAccountAccess;
@@ -207,6 +208,21 @@ export function useCodingPlanCredits(options: {
     purchaseEligibility,
   };
 }
+
+const noopCodingPlanCreditsRefresh = async (): Promise<void> => {};
+const asyncReturnFalse = async (): Promise<boolean> => false;
+const DISABLED_CODING_PLAN_CREDITS: ReturnType<typeof useCodingPlanCreditsEnabled> = {
+  snapshot: null,
+  loading: false,
+  refresh: noopCodingPlanCreditsRefresh,
+  rolloutEnabled: false,
+  canOpenPurchase: asyncReturnFalse,
+  purchaseEligibility: { canPurchase: false, unavailableReason: null },
+};
+
+export const useCodingPlanCredits: typeof useCodingPlanCreditsEnabled = CODING_PLAN_DISABLED
+  ? () => DISABLED_CODING_PLAN_CREDITS
+  : useCodingPlanCreditsEnabled;
 
 export const USAGE_ENTITLEMENT_REFRESH_TIMEOUT_MS = 20_000;
 

@@ -13,6 +13,7 @@ export type {
   ChromeExtensionExecutionContext,
 } from "./contract.js";
 export {
+  hasInstalledChromeExtension,
   registerChromeExtensionIpcHandlers,
   syncChromeExtensionDirectory,
 } from "./chromeExtensionIpc.js";
@@ -29,11 +30,22 @@ export function createChromeExtensionBrowserBridge(
     logger: options.logger,
     onConnection: (connection) => backend.attachConnection(connection),
   });
+  let lifecycleQueue: Promise<unknown> = Promise.resolve();
+  const runSerialized = <T>(operation: () => Promise<T>): Promise<T> => {
+    const next = lifecycleQueue.then(operation, operation);
+    lifecycleQueue = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
+  };
   return {
-    start: async () => await server.start(),
+    start: async () => await runSerialized(async () => await server.start()),
     close: async () => {
-      backend.close();
-      await server.close();
+      await runSerialized(async () => {
+        backend.close();
+        await server.close();
+      });
     },
     descriptors: () => backend.descriptors(),
     onDescriptorsChanged: (listener) => backend.onDescriptorsChanged(listener),

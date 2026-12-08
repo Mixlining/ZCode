@@ -2888,7 +2888,15 @@ exceptions:
     reason: 模型异常兜底新增单轮重复循环检测（apps/zcode-cli/docs/design/v2/loop/model-anomaly-fallbacks.md §5）：repetition-loop 是纯函数检测器，turn-repetition-guard 把它接到 model step 的流式回调并复用既有 stream recovery 重发；已有的 model-request-headers 只登记一个由调用上下文拥有的 x-zcode-anomaly-guard header 名（model/README.md）。不新增 owner、协议或模块边界，接管整个 zcode-cli 不在本次范围内。
   - id: dwf-world-run-authorization-edit
     rule: unmanaged-new-file
-    paths: [apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-config.ts, apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-holes.ts, apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-state.ts, apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-world.ts, apps/zcode-cli/packages/dynamic-workflow/src/engine/errors.ts, apps/zcode-cli/packages/bootstrap/src/app/dynamic-workflow-run-compile.ts]
+    paths:
+      [
+        apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-config.ts,
+        apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-holes.ts,
+        apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-state.ts,
+        apps/zcode-cli/packages/dynamic-workflow/src/engine/engine-world.ts,
+        apps/zcode-cli/packages/dynamic-workflow/src/engine/errors.ts,
+        apps/zcode-cli/packages/bootstrap/src/app/dynamic-workflow-run-compile.ts,
+      ]
     reason: 已准入的引擎与编译产物只增加 world.run 的执行侧授权：脚本声明的命令集（确认窗展示的那一份）随编译产物进引擎、补全时与 askSpecs 一起换成有效脚本的，readWorld 在落 journal、进 driver 之前核验命令在集合里，不在即 UndeclaredWorldRun（docs/dynamic-workflow/authoring.md「Running commands」）。修的是没被批准的命令可经宿主桥静默执行的问题；不新增 owner、协议或模块边界，接管整个 zcode-cli 未受管模块不在本次范围内。
   - id: linux-window-transform-state-unmanaged-new-file
     rule: unmanaged-new-file

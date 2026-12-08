@@ -128,9 +128,7 @@ import { resolveResumeWorkspaceRef } from "./workspace.js";
 import {
   ProtocolRequestError,
   assertExpectedRevision,
-  createProtocolLogger,
   createProtocolRootTraceContext,
-  protocolTraceFromTraceContext,
   parseParams,
   requireSession,
   type ZCodeProtocolAgentServerContext,

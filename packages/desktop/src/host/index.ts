@@ -4368,6 +4368,10 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                 },
                 // 手机一键更新远端：与设置页「更新远端」同一条 updateSource 链，守卫与状态 owner 不变。
                 updateHost: async (host, input) => {
+                  if (REMOTE_WORKSPACE_DISABLED || PHONE_REMOTE_DISABLED)
+                    throw Object.assign(new Error("remote-project.update-unavailable"), {
+                      code: "remote-project.update-unavailable",
+                    });
                   if (!sourceServerManagementService)
                     throw Object.assign(new Error("remote-project.update-unavailable"), {
                       code: "remote-project.update-unavailable",

@@ -86,6 +86,9 @@ const shouldPackageComputerUseHelper = isRealComputerUseProducerInstalled({ desk
 const HELPER_FILENAME = "zcode-browser-import-helper.exe";
 // 预装工具的 Windows 入口 shim 会被复制到用户的预装 bin 目录，由 Agent 直接运行，必须与 App 同一签名。
 const PREINSTALLED_ENTRY_SHIM = "preinstalled-entry-shim/zcode-preinstalled-entry-shim.exe";
+// 与 packages/desktop/src/main/autoUpdater.ts 的 AUTO_UPDATE_HARD_DISABLED 保持同步：
+// 自动更新链路硬禁用时，不打包、断言或签名 zcode-update-signature.exe。
+const AUTO_UPDATE_HARD_DISABLED = true;
 const WINDOWS_UPDATE_SIGNATURE = `windows-update-signature/${windowsUpdateSignatureFilename}`;
 const BROWSER_IMPORT_HELPER = `browser-import/${HELPER_FILENAME}`;
 const runtimeModuleLookupRoots = [
@@ -832,18 +835,22 @@ export default {
       await runTimedAsync("afterPack:writeWindowsInstallManifest", () =>
         writeWindowsInstallManifest(context),
       );
-      // extraResources 跳过缺失源文件时仍可能打包成功；缺失或架构不符的验签器会阻止所有更新。
-      await runTimedAsync("afterPack:assertWindowsUpdateSignature", async () => {
-        const helperPath = resolve(context.appOutDir, "resources", WINDOWS_UPDATE_SIGNATURE);
-        verifyRuntimeHostPe(await readFile(helperPath), actualWindowsTarget.arch);
-      });
+      if (!AUTO_UPDATE_HARD_DISABLED) {
+        // extraResources 跳过缺失源文件时仍可能打包成功；缺失或架构不符的验签器会阻止所有更新。
+        await runTimedAsync("afterPack:assertWindowsUpdateSignature", async () => {
+          const helperPath = resolve(context.appOutDir, "resources", WINDOWS_UPDATE_SIGNATURE);
+          verifyRuntimeHostPe(await readFile(helperPath), actualWindowsTarget.arch);
+        });
+      }
       // 普通打包没有 APP_DIR_* 宏；makensis 前落盘按架构的 helper define（见函数注释）。
       await writeInstallerProcessHelperDefine(context, actualWindowsTarget.arch);
       signWindowsHelper(context, "tools/runtime-host/zcode-runtime-host.exe");
       signWindowsHelper(context, "tools/runtime-host/zcode-installer-process-helper.exe");
-      runTimedSync("afterPack:signWindowsUpdateSignature", () =>
-        signWindowsHelper(context, WINDOWS_UPDATE_SIGNATURE),
-      );
+      if (!AUTO_UPDATE_HARD_DISABLED) {
+        runTimedSync("afterPack:signWindowsUpdateSignature", () =>
+          signWindowsHelper(context, WINDOWS_UPDATE_SIGNATURE),
+        );
+      }
     }
     if (shouldPackageWindowsBrowserImportHelper) {
       runTimedSync("afterPack:signWindowsBrowserImportHelper", () =>
@@ -865,9 +872,11 @@ export default {
     if (context.electronPlatformName === "win32") {
       assertSignedWindowsHelper(context, "tools/runtime-host/zcode-runtime-host.exe");
       assertSignedWindowsHelper(context, "tools/runtime-host/zcode-installer-process-helper.exe");
-      runTimedSync("afterSign:assertSignedWindowsUpdateSignature", () =>
-        assertSignedWindowsHelper(context, WINDOWS_UPDATE_SIGNATURE),
-      );
+      if (!AUTO_UPDATE_HARD_DISABLED) {
+        runTimedSync("afterSign:assertSignedWindowsUpdateSignature", () =>
+          assertSignedWindowsHelper(context, WINDOWS_UPDATE_SIGNATURE),
+        );
+      }
       runTimedSync("afterSign:assertSignedPreinstalledEntryShim", () =>
         assertSignedWindowsHelper(context, PREINSTALLED_ENTRY_SHIM),
       );
@@ -897,10 +906,14 @@ export default {
             from: `bundled-tools/${targetPlatform.key}/runtime-host/zcode-installer-process-helper.exe`,
             to: "tools/runtime-host/zcode-installer-process-helper.exe",
           },
-          {
-            from: `bundled-tools/${targetPlatform.key}/runtime-host/${windowsUpdateSignatureFilename}`,
-            to: WINDOWS_UPDATE_SIGNATURE,
-          },
+          ...(!AUTO_UPDATE_HARD_DISABLED
+            ? [
+                {
+                  from: `bundled-tools/${targetPlatform.key}/runtime-host/${windowsUpdateSignatureFilename}`,
+                  to: WINDOWS_UPDATE_SIGNATURE,
+                },
+              ]
+            : []),
         ]
       : []),
     { from: resolve(workspaceRoot, noticesFileName), to: noticesFileName },

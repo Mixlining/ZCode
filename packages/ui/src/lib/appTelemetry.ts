@@ -96,6 +96,7 @@ export type OAuthLoginFailureReason =
 let oauthLoginAttemptStartedAt: number | null = null;
 
 export function markOAuthLoginAttemptStarted(now = Date.now()): void {
+  if (!ZCODE_TELEMETRY_ENABLED) return;
   oauthLoginAttemptStartedAt = now;
 }
 
@@ -122,6 +123,7 @@ export function reportOAuthLoginResult(
   scope: string,
   now = Date.now(),
 ): void {
+  if (!ZCODE_TELEMETRY_ENABLED) return;
   const startedAt = oauthLoginAttemptStartedAt;
   if (startedAt === null) return;
   // 结局只报一次：清掉起点后，同一尝试的迟到回调（重复 deep link、取消后到的失败）不会再算。

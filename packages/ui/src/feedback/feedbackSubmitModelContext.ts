@@ -8,6 +8,8 @@
  * 正在用的模型发布到这里，表单在点击提交的那一刻读取。
  */
 
+import { ZCODE_VENDOR_ACTIONS_DISABLED } from "@zcode/shared";
+
 export interface FeedbackModelRef {
   providerId: string;
   modelId: string;
@@ -86,6 +88,7 @@ export function publishFeedbackSessionModel(
   paneKey: string,
   entry: FeedbackSessionModelEntry | null,
 ): void {
+  if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
   if (!entry) {
     const removed = registeredEntries.get(paneKey);
     registeredEntries.delete(paneKey);

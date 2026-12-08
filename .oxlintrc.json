@@ -157,6 +157,7 @@
       // 拆分不属于本次依赖升级范围，先降为告警并保留行数约束。
       "files": [
         "**/packages/desktop/src/main/taskRealtimeBus.ts",
+        "**/packages/services/src/conversation-share/conversationSharePublicProjection.ts",
         "**/packages/services/src/conversation-share/conversationShareService.ts",
         "**/packages/services/src/model-provider/legacyZCodeConfigProviderReader.ts",
         "**/packages/services/src/zcode-agent/zcodeAgentService.ts",

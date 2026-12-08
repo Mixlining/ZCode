@@ -2866,6 +2866,7 @@ export function createZCodeAgentService(
           return;
         }
         if (message.method === V4_NOTIFICATIONS.turnFailureTelemetry) {
+          if (!ZCODE_TELEMETRY_ENABLED) return;
           const parsed = turnFailureTelemetrySchema.safeParse(message.params);
           if (parsed.success) {
             if (!collectRemoteConversationFact(workspace, parsed.data))

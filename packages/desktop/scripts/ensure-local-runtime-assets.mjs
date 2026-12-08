@@ -39,6 +39,9 @@ const shouldRequireWindowsBrowserImportHelper =
 // ENOENT 后 fail-open：浮窗照常显示、只是不再跟随系统设置窗口，且全程无报错，问题只能靠翻日志发现。
 // 缺 Xcode CLT 时 build 脚本自身 warn 后 exit 0，这里仍保持 not ready，至多每次 dev 多跑一次秒级脚本。
 const shouldRequireMacosWindowBounds = target.os === "darwin";
+// 与 packages/desktop/src/main/autoUpdater.ts 的 AUTO_UPDATE_HARD_DISABLED 保持同步：
+// 自动更新链路硬禁用时，本地 dev 不预检/编译 zcode-update-signature.exe。
+const AUTO_UPDATE_HARD_DISABLED = true;
 
 function isNativeSearchReady() {
   if (!nativeSearchBuildPlan) return true;
@@ -80,7 +83,7 @@ const REQUIRED_LOCAL_RUNTIME_ASSETS = [
           script: "prepare:windows-runtime-host",
           isReady: () =>
             isRuntimeHostReady(join(bundledToolsRoot, "runtime-host"), target.arch, {
-              withUpdateSignature: true,
+              withUpdateSignature: !AUTO_UPDATE_HARD_DISABLED,
             }),
         },
       ]

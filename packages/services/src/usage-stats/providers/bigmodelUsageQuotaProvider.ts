@@ -29,6 +29,7 @@ import type {
 import {
   ApiError,
   BUILTIN_MODEL_PROVIDER_IDS,
+  CODING_PLAN_DISABLED,
   isCodingPlanModelProviderId,
   isIndividualCodingPlanModelProviderId,
   resolveModelProviderFamilySpecByProviderId,
@@ -215,6 +216,9 @@ export class BigModelUsageQuotaProvider {
   async getCodingPlanCredits(
     request: CodingPlanCreditsRequest,
   ): Promise<CodingPlanCreditsSnapshot> {
+    if (CODING_PLAN_DISABLED) {
+      return { generatedAt: Date.now(), balance: null, purchase: null };
+    }
     const family = resolveModelProviderFamilySpecByProviderId(request.preferredProviderId)?.id;
     const access = await this.resolveRequestAccountAccess(request.accountAccess);
     if (

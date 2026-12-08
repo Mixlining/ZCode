@@ -1907,8 +1907,10 @@ export function createConversationV4Gateway(
       if (!ZCODE_TELEMETRY_ENABLED) return;
       context.notify({ method: V4_NOTIFICATIONS.turnAdmissionTelemetry, params: fact });
     },
-    emitTurnFailureTelemetry: (fact) =>
-      context.notify({ method: V4_NOTIFICATIONS.turnFailureTelemetry, params: fact }),
+    emitTurnFailureTelemetry: (fact) => {
+      if (!ZCODE_TELEMETRY_ENABLED) return;
+      context.notify({ method: V4_NOTIFICATIONS.turnFailureTelemetry, params: fact });
+    },
     emitModelRequestMetrics: (fact) =>
       context.notify({ method: V4_NOTIFICATIONS.modelRequestMetrics, params: fact }),
     emitPluginUiToolResult: (result) =>

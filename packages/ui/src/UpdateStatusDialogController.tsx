@@ -255,7 +255,6 @@ export function UpdateStatusDialogController({
     }
   }, [displayVersion, onOpenChange, updateState]);
 
-  const updateStateKind = updateState?.kind;
   useEffect(() => {
     if (!updateActionInFlight) {
       return;

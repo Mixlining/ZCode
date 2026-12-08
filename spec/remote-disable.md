@@ -2,6 +2,11 @@
 
 ## 产品规则
 
+v4.2.0 新增的混合 worktree 路由（`createManagedWorktreeRouter`、`syncSources()`、`forgetSource()`）与手机端「一键更新远端」（`remoteProjectConnection.updateHost`）归入远程域硬禁用：
+
+- `REMOTE_WORKSPACE_DISABLED = true`：`packages/desktop/src/host/index.ts` 将 `createManagedWorktreeRouter` 装配及其状态同步/遗忘调用留在 `!REMOTE_WORKSPACE_DISABLED` 守卫内，主机 `IManagedWorktreeService` 直接保留本地 `localManagedWorktrees`，不构造跨 Source 的路由器或状态缓存；`windowHostSessionsIndexObserver.ts` 新增的 `isZBotDispatchClientId` 识别仍在 `notificationRuns !== null`（`!PHONE_REMOTE_DISABLED`）守卫内生效。
+- `REMOTE_WORKSPACE_DISABLED = true || PHONE_REMOTE_DISABLED = true`：`packages/desktop/src/host/index.ts` 的 `remoteProjectConnection.updateHost` 处理器在入口直接拒绝 `remote-project.update-unavailable`。
+
 v4.0.0 新增桌面侧边栏项目顺序向手机远控的同步链路，以及 Composer 连接切换时的远程源服务器供应状态探测，均受对应常量硬禁用：
 
 - `PHONE_REMOTE_DISABLED = true`：`ProjectDirectoryProvider.tsx` 与 `useProjectDisplayOrderSync.ts` 在源头跳过上报；`desktop/src/host/index.ts` 不向 `createAttachmentService` 注入 `onProjectDisplayOrder` 写 `webRemoteProjectTreeActivity`，避免空闲内存投影与无用 IPC。

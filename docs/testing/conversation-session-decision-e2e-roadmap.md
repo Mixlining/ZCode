@@ -186,9 +186,9 @@
 
 ## Composer 编辑态
 
-| ID  | 产品决策入口                                                                       | 建议 E2E spec                                                                                                                  | Fixture / harness                         | 主要验收观察面                                                                                     | 状态           |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------- |
-| D18 | 已确认：编辑态复用普通 composer，长粘贴转文本附件（docs/ui/composer-edit-mode.md） | `packages/desktop/test/e2e/conversation-session/editing/manual-review/pending/conversation-session-composer-edit-mode.test.ts` | provider replay；编辑态内粘贴 15360+ 字符 | composer 出现文本附件 chip，`editUserQuery.attachments` 含该附件，正文不含原文                     | ready-to-write |
+| ID  | 产品决策入口                                                                       | 建议 E2E spec                                                                                                                  | Fixture / harness                         | 主要验收观察面                                                                 | 状态           |
+| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------ | -------------- |
+| D18 | 已确认：编辑态复用普通 composer，长粘贴转文本附件（docs/ui/composer-edit-mode.md） | `packages/desktop/test/e2e/conversation-session/editing/manual-review/pending/conversation-session-composer-edit-mode.test.ts` | provider replay；编辑态内粘贴 15360+ 字符 | composer 出现文本附件 chip，`editUserQuery.attachments` 含该附件，正文不含原文 | ready-to-write |
 
 ## 编辑重发显示交接
 

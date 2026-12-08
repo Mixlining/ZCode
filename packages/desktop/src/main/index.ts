@@ -30,6 +30,7 @@ import { buildBrowserViewCloseTabNotification } from "./browserView/browserClose
 import { BrowserGuestManager } from "./browserView/browserGuestManager.js";
 import {
   createChromeExtensionBrowserBridge,
+  hasInstalledChromeExtension,
   registerChromeExtensionIpcHandlers,
   syncChromeExtensionDirectory,
 } from "./browserView/chromeExtension/index.js";
@@ -1361,17 +1362,43 @@ if (!PHONE_REMOTE_DISABLED && webRemoteControlManager) {
     );
   app.on("will-quit", () => webRemoteControlManager.disposeNotifications());
 }
-registerChromeExtensionIpcHandlers({ bridge: chromeExtensionBrowserBridge, logger });
-// E2E 运行不监听扩展端口：开发者本机 Chrome 若装了扩展，会连进测试实例并改变 browser discovery 结果。
-if (!process.env.ZCODE_E2E_RUN_ID?.trim()) {
-  void app.whenReady().then(async () => {
-    await chromeExtensionBrowserBridge.start();
+let chromeExtensionSettingsGeneration = 0;
+
+async function ensureChromeExtensionBridgeStarted(options?: {
+  syncInstalledDirectory?: boolean;
+}): Promise<number | undefined> {
+  // E2E 运行不监听扩展端口：开发者本机 Chrome 若装了扩展，会连进测试实例并改变 browser discovery 结果。
+  if (process.env.ZCODE_E2E_RUN_ID?.trim()) {
+    return undefined;
+  }
+  const port = await chromeExtensionBrowserBridge.start();
+  if (options?.syncInstalledDirectory) {
     // 用户已加载过扩展时，把稳定目录同步到当前 App 版本；Chrome 下次重启扩展即生效。
     await syncChromeExtensionDirectory({ onlyIfInstalled: true }).catch((error: unknown) =>
       logger.warn("[chrome-extension] sync extension directory failed", error),
     );
-  });
+  }
+  return port;
 }
+
+async function maybeCloseChromeExtensionBridgeIfUnused(generation: number): Promise<void> {
+  if (chromeExtensionBrowserBridge.descriptors().length > 0) {
+    return;
+  }
+  if (await hasInstalledChromeExtension()) {
+    return;
+  }
+  if (generation !== chromeExtensionSettingsGeneration) {
+    return;
+  }
+  await chromeExtensionBrowserBridge.close();
+}
+
+registerChromeExtensionIpcHandlers({
+  bridge: chromeExtensionBrowserBridge,
+  logger,
+  ensureStarted: () => ensureChromeExtensionBridgeStarted(),
+});
 app.on("will-quit", () => void chromeExtensionBrowserBridge.close());
 
 let forceUpdateMainWindowCreationBlocked = false;
@@ -1467,6 +1494,14 @@ function syncImmediateAppSettings(patch: ReturnType<typeof appSettingsPatchSchem
   if (typeof patch.keepAwakeWhileRunning === "boolean") {
     keepAwakeWhileRunning = patch.keepAwakeWhileRunning;
     reconcileKeepAwakeBlocker();
+  }
+
+  if (patch.browserUseDefaultBrowser === "chrome" || patch.browserUseDefaultBrowser === "edge") {
+    chromeExtensionSettingsGeneration += 1;
+    void ensureChromeExtensionBridgeStarted({ syncInstalledDirectory: true });
+  } else if (patch.browserUseDefaultBrowser === "iab") {
+    const generation = ++chromeExtensionSettingsGeneration;
+    void maybeCloseChromeExtensionBridgeIfUnused(generation);
   }
 
   if (typeof patch.receivePreviewUpdates === "boolean") {
@@ -2714,6 +2749,16 @@ app.whenReady().then(async () => {
     reconcileKeepAwakeBlocker();
   } catch {
     // 读取失败不影响启动，使用默认 homedir
+  }
+
+  // Chrome 扩展桥接按需冷启动：仅在用户选择了外部浏览器（非内嵌 iab）或此前已安装过扩展时启动，
+  // 且必须等 setDataBaseDir(...) 生效后再探测扩展安装目录。
+  if (
+    (bootstrapSettings?.browserUseDefaultBrowser &&
+      bootstrapSettings.browserUseDefaultBrowser !== "iab") ||
+    (await hasInstalledChromeExtension())
+  ) {
+    void ensureChromeExtensionBridgeStarted({ syncInstalledDirectory: true });
   }
 
   // 首次启动尚无持久化语言时，先完成同一份系统回退，避免 CDN 误用默认中文。

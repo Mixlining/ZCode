@@ -3,6 +3,7 @@ import { buildStartPlanEntitlementOptions } from "@/lib/startPlanEntitlementOpti
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
+  CODING_PLAN_DISABLED,
   isIndividualCodingPlanModelProviderId,
   isStartPlanModelProviderId,
 } from "@zcode/shared";
@@ -25,6 +26,7 @@ import {
 import {
   buildSessionQuotaBannerDismissKey,
   buildSessionQuotaBannerState,
+  HIDDEN_SESSION_QUOTA_BANNER_STATE,
   resolveQuotaBannerUpgradeProviderId,
   shouldOfferQuotaBannerUpgrade,
 } from "@/v4/sessionQuotaBannerState.js";
@@ -51,7 +53,7 @@ function isRunningPhase(phase: SessionPhase | null): boolean {
  * V4 quota 业务状态：conversation snapshot 只提供当前 provider/model/错误，额度仍由
  * entitlement 服务读取。两者在 renderer 合并，不把购买或额度状态写回 conversation。
  */
-export function useV4SessionQuotaBanner(params: {
+function useV4SessionQuotaBannerEnabled(params: {
   sessionId: string | null;
   error: SessionErrorInfo | null;
   errorKey: string | null;
@@ -329,3 +331,28 @@ export function useV4SessionQuotaBanner(params: {
     upgradeActionLabelId: maxPlan ? "chat.quota.action.renew" : "chat.quota.action.upgrade",
   } as const;
 }
+
+const noopBannerAction = (): void => {};
+const asyncNoopBannerAction = async (): Promise<void> => {};
+const asyncBannerReturnFalse = async (): Promise<boolean> => false;
+
+const DISABLED_SESSION_QUOTA_BANNER: ReturnType<typeof useV4SessionQuotaBannerEnabled> = {
+  state: HIDDEN_SESSION_QUOTA_BANNER_STATE,
+  creditsScope: "",
+  creditsProviderId: null,
+  creditsRolloutEnabled: false,
+  canOpenCreditsPurchase: asyncBannerReturnFalse,
+  creditsPurchaseEligibility: { canPurchase: false, unavailableReason: null },
+  refreshCredits: asyncNoopBannerAction,
+  dismissKey: null,
+  dismissed: false,
+  dismiss: noopBannerAction,
+  markShown: noopBannerAction,
+  takesOverError: false,
+  upgradeProviderId: null,
+  upgradeActionLabelId: "chat.quota.action.upgrade",
+};
+
+export const useV4SessionQuotaBanner: typeof useV4SessionQuotaBannerEnabled = CODING_PLAN_DISABLED
+  ? () => DISABLED_SESSION_QUOTA_BANNER
+  : useV4SessionQuotaBannerEnabled;

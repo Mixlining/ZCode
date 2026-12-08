@@ -40,6 +40,7 @@ export class ChromeExtensionBridgeServer {
   readonly #wss = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
   #server: Server | undefined;
   #port: number | undefined;
+  #lifecycleQueue: Promise<unknown> = Promise.resolve();
 
   constructor(options: ChromeExtensionBridgeServerOptions) {
     this.#options = options;
@@ -54,39 +55,54 @@ export class ChromeExtensionBridgeServer {
     return this.#port;
   }
 
+  #runSerialized<T>(operation: () => Promise<T>): Promise<T> {
+    const next = this.#lifecycleQueue.then(operation, operation);
+    this.#lifecycleQueue = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
+  }
+
   /** 依次尝试候选端口；全部被占用时返回 undefined（例如已有三个以上 ZCode 实例在运行）。 */
   async start(): Promise<number | undefined> {
-    if (this.#server) return this.#port;
-    for (const port of this.#options.ports ?? CHROME_EXTENSION_BRIDGE_PORTS) {
-      const server = createServer((request, response) => this.#handleHttp(request, response));
-      server.on("upgrade", (request, socket, head) => this.#handleUpgrade(request, socket, head));
-      const bound = await new Promise<boolean>((resolve) => {
-        const onError = () => resolve(false);
-        server.once("error", onError);
-        server.listen(port, LOOPBACK_HOST, () => {
-          server.off("error", onError);
-          resolve(true);
+    return await this.#runSerialized(async () => {
+      if (this.#server) return this.#port;
+      for (const port of this.#options.ports ?? CHROME_EXTENSION_BRIDGE_PORTS) {
+        const server = createServer((request, response) => this.#handleHttp(request, response));
+        server.on("upgrade", (request, socket, head) => this.#handleUpgrade(request, socket, head));
+        const bound = await new Promise<boolean>((resolve) => {
+          const onError = () => resolve(false);
+          server.once("error", onError);
+          server.listen(port, LOOPBACK_HOST, () => {
+            server.off("error", onError);
+            resolve(true);
+          });
         });
-      });
-      if (bound) {
-        this.#server = server;
-        this.#port = port;
-        this.#options.logger.info(`[chrome-extension-bridge] listening port=${port}`);
-        return port;
+        if (bound) {
+          this.#server = server;
+          this.#port = port;
+          this.#options.logger.info(`[chrome-extension-bridge] listening port=${port}`);
+          return port;
+        }
+        server.close();
       }
-      server.close();
-    }
-    this.#options.logger.warn("[chrome-extension-bridge] no free bridge port");
-    return undefined;
+      this.#options.logger.warn("[chrome-extension-bridge] no free bridge port");
+      return undefined;
+    });
   }
 
   async close(): Promise<void> {
-    for (const client of this.#wss.clients) client.terminate();
-    const server = this.#server;
-    this.#server = undefined;
-    this.#port = undefined;
-    if (!server) return;
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await this.#runSerialized(async () => {
+      for (const client of this.#wss.clients) client.terminate();
+      const server = this.#server;
+      this.#server = undefined;
+      this.#port = undefined;
+      if (!server) return;
+      server.closeIdleConnections?.();
+      server.closeAllConnections?.();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    });
   }
 
   #isLoopbackHost(request: IncomingMessage): boolean {

@@ -2,6 +2,14 @@
 
 ## 产品规则
 
+### v4.2.0 同步约束
+
+- **Coding Plan Credits / 加油包硬禁用**：`CODING_PLAN_DISABLED = true` 下，服务层 `usageStatsService.getCodingPlanCredits`（及 `BigModelUsageQuotaProvider.getCodingPlanCredits` 纵深防御）直接返回中性空快照 `{ generatedAt: Date.now(), balance: null, purchase: null }`，不发起 `/api/biz/boosterPack/usage/remaining` 与 `/api/biz/boosterPack/products` 请求；Renderer 层 `useCodingPlanCredits`、`useV4SessionQuotaBanner` 通过模块导出期编译常量分派直接返回静态空态（零 hook、零 `clientConfigService.getSnapshot({ forceRefresh: true })`、零 `window.addEventListener("focus")`）；`SessionPane.tsx` 对无条件挂载的 `<ConversationQuotaBanner>` 增加 `!CODING_PLAN_DISABLED` 守卫。
+- **新增遥测入口硬禁用（`ZCODE_TELEMETRY_ENABLED = false`）**：CLI `v4-bridge.ts#emitTurnFailureTelemetry` 与 Host `zcodeAgentService.ts` 的 `V4_NOTIFICATIONS.turnFailureTelemetry` 接收分支均在源头返回；UI `appTelemetry.ts` 的 `markOAuthLoginAttemptStarted` 与 `reportOAuthLoginResult`（`app_login_result`）在源头返回，不记录计时起点也不发送事件。
+- **反馈模型上下文跟踪硬禁用（`ZCODE_VENDOR_ACTIONS_DISABLED = true`）**：`feedbackSubmitModelContext.ts#publishFeedbackSessionModel` 在源头返回；`SessionPane.tsx` 跳过反馈 provider label 派生并在两处上下文同步 `useEffect` 内源头返回，消除无消费者的模块级 Map 更新。
+- **Subagents 模型选择器与迁移边界（`CODING_PLAN_DISABLED = true`）**：保留上游 `packages/shared/src/subagent-state-migration.ts` 的 `BUILT_IN_MODEL_DEFAULTS_REVISION = 1` 一次性迁移；`SubagentsSection.tsx` 对内置子代理隐藏 Coding Plan 专属「跟随主模型（follow-main）」选项及专属提示，回退为 2 态选择器（`Inherit default` + 具体模型）。
+- **构建与打包期跳过 `zcode-update-signature.exe`（多处同名常量核对清单）**：在保留 `packages/desktop/src/main/autoUpdater.ts` `AUTO_UPDATE_HARD_DISABLED = true` 与 `packages/shared/src/env.ts` `ZCODE_AUTO_UPDATE_ENABLED = false` 全盘关闭自动更新（含 v4.2.0 `verifyWindowsUpdateInstaller`）的基础上，以下三处构建/打包脚本须保持与 `AUTO_UPDATE_HARD_DISABLED` 一致的跳过逻辑（`packages/desktop/package.json` 的 `prepare:windows-runtime-host` 不传 `--with-update-signature`；`packages/desktop/scripts/ensure-local-runtime-assets.mjs` 的 `AUTO_UPDATE_HARD_DISABLED = true`；`packages/desktop/electron-builder.config.js` 的 `AUTO_UPDATE_HARD_DISABLED = true`），跳过 `zcode-update-signature.exe` 编译、随包复制与签名校验；保留 `zcode-runtime-host.exe`、`zcode-installer-process-helper.exe` 及已有 updater 验签契约与 `update-signature.cpp` 源码。
+
 ### v4.0.0 同步约束
 
 - 新增 `BUILTIN_PROVIDER_TEMPLATES_DISABLED = true`：添加模型供应商时隐藏全部 34 个内置模板，点击「添加供应商」直接创建自定义 `standard-personal` 供应商；`ProviderTemplatePicker.tsx` 源码保留供同步。底层继续只读随包静态 `config/provider/zcode-builtin.json`（`watch: false`），为自定义 API 模型校验与已保存旧模板配置提供必需的 `modelMatch: ".*"` 规则，但停止所有远端下载与 60s `#checkTimer` 定时器（`ProviderRuntime` 无 `accountSource` 时也不注册 `onDidCheckZCodeBuiltin`）。

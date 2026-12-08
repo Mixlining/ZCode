@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Check, Plus, Trash2 } from "lucide-react";
 import { completeNewModelSelection } from "@zcode/provider";
 import {
+  CODING_PLAN_DISABLED,
   ZCODE_AGENT_PROVIDER,
   type AgentColor,
   type AgentsCapability,
@@ -644,7 +645,7 @@ function SubagentModelOverrideControl({
   const { intl } = useZCodeIntl();
   const [pending, setPending] = useState(false);
   // 只有内置 agent 有「跟随主模型」；插件 agent 的文案与选项保持不变。
-  const isBuiltIn = getBuiltInSubagentName(agent) !== null;
+  const isBuiltIn = !CODING_PLAN_DISABLED && getBuiltInSubagentName(agent) !== null;
   const [config, setConfig] = useState<{
     model?: string;
     thoughtLevel?: string;
@@ -654,7 +655,7 @@ function SubagentModelOverrideControl({
       ? toSubagentModelValue(agent.modelSelectionOverride)
       : undefined,
     thoughtLevel: agent.modelSelectionOverride?.options?.reasoningLevel,
-    inheritParent: agent.inheritParentModel === true,
+    inheritParent: !CODING_PLAN_DISABLED && agent.inheritParentModel === true,
   }));
   const defaultLabel = intl.formatMessage({
     id: isBuiltIn
@@ -702,7 +703,7 @@ function SubagentModelOverrideControl({
         ? toSubagentModelValue(agent.modelSelectionOverride)
         : undefined,
       thoughtLevel: agent.modelSelectionOverride?.options?.reasoningLevel,
-      inheritParent: agent.inheritParentModel === true,
+      inheritParent: !CODING_PLAN_DISABLED && agent.inheritParentModel === true,
     });
   }, [agent.modelSelectionOverride, agent.inheritParentModel]);
 
