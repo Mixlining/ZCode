@@ -2,8 +2,9 @@ import { sanitizeModelNetworkHeaders } from "./runner-network-headers.js";
 
 export function sanitizeModelIODebugRecord(
   record: Record<string, unknown>,
+  configuredHeaders: Readonly<Record<string, string>> | undefined,
 ): Record<string, unknown> {
-  const request = sanitizeModelIOSectionHeaders(asRecord(record.request));
+  const request = sanitizeModelIOSectionHeaders(asRecord(record.request), configuredHeaders);
   const response = sanitizeModelIOSectionHeaders(asRecord(record.response));
   return redactModelIOImageAndVideoData({
     ...record,
@@ -14,13 +15,14 @@ export function sanitizeModelIODebugRecord(
 
 function sanitizeModelIOSectionHeaders(
   section: Record<string, unknown> | undefined,
+  configuredHeaders?: Readonly<Record<string, string>>,
 ): Record<string, unknown> | undefined {
   if (!section || !Object.hasOwn(section, "headers")) {
     return section;
   }
   return {
     ...section,
-    headers: sanitizeModelNetworkHeaders(section.headers),
+    headers: sanitizeModelNetworkHeaders(section.headers, configuredHeaders),
   };
 }
 

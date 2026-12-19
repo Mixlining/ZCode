@@ -11,20 +11,10 @@ import type {
 } from "@zcode/contracts";
 import { ModelApiActorKind, ModelApiOperation, ModelRequestSessionType } from "@zcode/contracts";
 import { isOpenCodeGoBaseUrl } from "./opencode-session.js";
-import {
-  MODEL_ANOMALY_GUARD_HEADER,
-  MODEL_QUERY_SOURCE_HEADER,
-  MODEL_SESSION_FEATURES_HEADER,
-} from "./model-request-headers.js";
+import { MODEL_INTERNAL_HEADERS } from "@zcode/shared";
 import type { ModelStatusContext } from "./runner-status.js";
 
-const MODEL_TRACE_HEADER = "x-zcode-trace-id";
-const MODEL_REQUEST_HEADER = "x-request-id";
 const MODEL_SESSION_HEADER = "x-session-id";
-const MODEL_QUERY_HEADER = "x-query-id";
-// Coding Plan 服务端使用该请求级 Header 区分 main/subagent/side_chat/other 来源。
-// 它不是 Provider 静态能力或鉴权材料，必须由调用上下文生成并覆盖同名静态 Header。
-const MODEL_SESSION_TYPE_HEADER = "x-zcode-session-type";
 const SESSION_ID_INTERNAL_PREFIX = "sess_";
 const SESSION_ID_SUBAGENT_PREFIX = "subagent_agent_";
 const QUERY_ID_INTERNAL_PREFIX = "query_";
@@ -54,19 +44,25 @@ export function createModelRequestAttributionHeaders(
   const openCodeSessionHeaderValue = isOpenCodeGoBaseUrl(statusContext.baseURL)
     ? sessionHeaderValue
     : undefined;
-  // 只把跨 provider 网络边界需要的观测归因字段写入 header，span 等细粒度信息仍留在事件和日志里。
+  // 内部归因头到模型 HTTP 出口为止，兼容会话头继续发给上游。
   return {
-    [MODEL_REQUEST_HEADER]: statusContext.requestId,
-    [MODEL_SESSION_TYPE_HEADER]: isModelRequestSessionType(statusContext.modelRequestSessionType)
+    [MODEL_INTERNAL_HEADERS.requestId]: statusContext.requestId,
+    [MODEL_INTERNAL_HEADERS.sessionType]: isModelRequestSessionType(
+      statusContext.modelRequestSessionType,
+    )
       ? statusContext.modelRequestSessionType
       : ModelRequestSessionType.Other,
-    [MODEL_TRACE_HEADER]: statusContext.traceId,
-    ...(queryHeaderValue ? { [MODEL_QUERY_HEADER]: queryHeaderValue } : {}),
-    ...(querySourceHeaderValue ? { [MODEL_QUERY_SOURCE_HEADER]: querySourceHeaderValue } : {}),
-    ...(sessionFeaturesHeaderValue
-      ? { [MODEL_SESSION_FEATURES_HEADER]: sessionFeaturesHeaderValue }
+    [MODEL_INTERNAL_HEADERS.traceId]: statusContext.traceId,
+    ...(queryHeaderValue ? { [MODEL_INTERNAL_HEADERS.queryId]: queryHeaderValue } : {}),
+    ...(querySourceHeaderValue
+      ? { [MODEL_INTERNAL_HEADERS.querySource]: querySourceHeaderValue }
       : {}),
-    ...(anomalyGuardHeaderValue ? { [MODEL_ANOMALY_GUARD_HEADER]: anomalyGuardHeaderValue } : {}),
+    ...(sessionFeaturesHeaderValue
+      ? { [MODEL_INTERNAL_HEADERS.sessionFeatures]: sessionFeaturesHeaderValue }
+      : {}),
+    ...(anomalyGuardHeaderValue
+      ? { [MODEL_INTERNAL_HEADERS.anomalyGuard]: anomalyGuardHeaderValue }
+      : {}),
     ...(sessionHeaderValue ? { [MODEL_SESSION_HEADER]: sessionHeaderValue } : {}),
     ...(openCodeSessionHeaderValue ? { "x-opencode-session": openCodeSessionHeaderValue } : {}),
   };
@@ -121,7 +117,7 @@ export function normalizeModelSessionIdForAttribution(
 ): string | undefined {
   if (!sessionId) return undefined;
   // 内部 SessionId/QueryId 前缀只服务于 CLI 存储和事件归因；provider header
-  // 是跨网络观测字段，不能把 query_/subagent_agent_ 这类实现前缀暴露给上游。
+  // 中不能把 query_/subagent_agent_ 这类实现前缀暴露给上游。
   return stripHeaderInternalPrefixes(sessionId, [
     SESSION_ID_INTERNAL_PREFIX,
     SESSION_ID_SUBAGENT_PREFIX,

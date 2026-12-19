@@ -30,8 +30,6 @@ function mergeRequestHeaders(
   providerHeaders: Record<string, string> | undefined,
   attributionHeaders: Record<string, string>,
 ): Record<string, string> {
-  // 通用大小写去重会改变旧归因头的 SDK 合并结果；只剔除调用上下文独占的 query-source 与
-  // session-features 静态值。
   return {
     ...withoutContextOwnedModelHeaders(providerHeaders),
     ...attributionHeaders,

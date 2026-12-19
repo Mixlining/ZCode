@@ -4655,6 +4655,19 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "जैसे https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "कोई मेल खाता एंडपॉइंट नहीं मिला",
+  "settings.modelProvider.headers": "कस्टम अनुरोध हेडर (वैकल्पिक)",
+  "settings.modelProvider.addHeader": "हेडर जोड़ें",
+  "settings.modelProvider.headerName": "हेडर का नाम",
+  "settings.modelProvider.headerValue": "हेडर का मान",
+  "settings.modelProvider.showValue": "मान दिखाएँ",
+  "settings.modelProvider.hideValue": "मान छिपाएँ",
+  "settings.modelProvider.headerInvalidName": "मान्य HTTP हेडर नाम दर्ज करें।",
+  "settings.modelProvider.headerDuplicate":
+    "बड़े और छोटे अक्षरों का अंतर अनदेखा करने पर भी हेडर नाम अलग होने चाहिए।",
+  "settings.modelProvider.headerReserved":
+    "यह नाम आंतरिक ट्रेसिंग के लिए आरक्षित है और इसे भेजा नहीं जा सकता।",
+  "settings.modelProvider.headerInvalidValue":
+    "एक ही पंक्ति में HTTP हेडर का मान दर्ज करें। इसे खाली न छोड़ें।",
   "settings.modelProvider.apiKey": "API कुंजी",
   "settings.modelProvider.apiKeyPlaceholder": "API कुंजी दर्ज करें",
   "settings.modelProvider.apiKeyDisabledHint": "इस प्रोवाइडर को चालू करने के लिए API कुंजी सेट करें।",

@@ -361,7 +361,7 @@ OpenAI-compatible 回放一致的契约：
 - 把 AI SDK stream 转回 ZCode model event。
 - 把 tool call 交给 ZCode ToolRuntime，而不是让工具绕过权限系统。
 - 归一化 usage 和错误。
-- 在每次出站模型请求的 HTTP header 中传播当前 `TraceContext.traceId`，保证 provider、gateway、proxy 和本地日志可以用同一个 `traceId` 串联。
+- 使用当前 `TraceContext.traceId` 关联模型请求的本地状态事件和日志，在 HTTP 发送前移除内部归因头。
 
 原则：
 
@@ -370,52 +370,37 @@ OpenAI-compatible 回放一致的契约：
 - 有副作用的工具不依赖 AI SDK 的 approval 作为唯一安全边界。
 - header 注入发生在 adapter per-request 调用层，而不是 provider 静态配置层；同一个 provider factory 会被多个 session/turn 复用，不能把动态 `traceId` 固化在 provider config 中。
 
-出站模型请求由 adapter per-request 层统一发送以下归因 header：
+模型适配器逐请求生成以下归因字段。除会话兼容头外，归因字段只供本地使用。完整规则见[模型请求头规格](../../../../../../spec/model-request-headers.md)。
 
 - `x-request-id`：必填，等于当前物理 model request 的 `requestId`。
 - `x-zcode-trace-id`：必填，等于当前 model request 的 `traceId`。
 - `x-session-id`：存在 session 时发送，使用剥离内部前缀后的 session id。
-- `x-query-id`：存在 query 时发送，使用剥离内部前缀后的 query id。
+- `x-query-id`：存在 query 时生成，使用剥离内部前缀后的 query id。
 - `x-zcode-session-type`：必填，只能为 `main`、`subagent`、`side_chat` 或 `other`。
   `selection_side_chat`（含 `/side`、`/btw`）映射为 `side_chat`。由 runtime 模型句柄
   统一绑定宿主会话类型，标题、Memory 和工具内部请求继承宿主；工作区独立请求为 `other`。
   与下述用途字段独立，不根据用途覆写会话类型。完整语义见
   `docs/superpowers/specs/2026-06-09-agent-model-request-session-header-design.md`。
-- `x-zcode-query-source`：存在合法 `metadata.querySource` 时发送，保留 `compact`、
+- `x-zcode-query-source`：存在合法 `metadata.querySource` 时生成，保留 `compact`、
   `session_title`、`project_memory_extract` 等调用用途。去掉首尾空白后只接受 1–128 个
   ASCII 字母、数字、下划线、点、冒号或短横线；缺失或非法值时省略，不回退到同名静态
   header。generate/stream、重试和跳过 transcript 的请求共用此规则。
 - `x-zcode-session-features`：本会话至今用过的能力标签（如 `workflow_cmd`、`workflow_auto`），
-  逗号分隔、字典序、只增不减。没有标签或值不合法时省略；工作区独立请求不发送；provider 静态
+  逗号分隔、字典序、只增不减。没有标签或值不合法时省略；工作区独立请求不生成；provider 静态
   同名 header 被剔除。owner、继承与冷恢复规则见 [session-features-header.md](session-features-header.md)。
-- `x-zcode-anomaly-guard`：本次请求由模型异常兜底触发时发送，供线上统计识别；其他请求不发送，provider 静态
+- `x-zcode-anomaly-guard`：本次请求由模型异常兜底触发时生成，供本地诊断使用；其他请求省略，provider 静态
   同名 header 被剔除。取值：`repetition_loop_resend`（上一次回复陷入重复循环被丢弃，这是原样重发的请求）、
   `repeated_tool_result_reminder`（本次请求携带「相同调用拿到相同结果」的提醒）。两者同时成立时以逗号分隔、
   字典序拼接。触发规则见 [../loop/model-anomaly-fallbacks.md](../loop/model-anomaly-fallbacks.md) §4.3、§5。
 
-模型请求的来源 header（`buildCliZCodeSourceHeaders`，以及 provider endpoint routing 配置 GET
-复用的共享来源 header）中，`X-Client-Language` 按以下优先级取值：
-
-1. 环境变量 `ZCODE_CLIENT_LANGUAGE`：Desktop 启动 Agent 子进程时写入当前界面语言
-   （BCP-47，如 `zh-CN`、`en-US`、`ja-JP`、`ru-RU`、`ko-KR`）。
-   - 用途：Agent 进程的 `Intl` 只代表系统语言；App 从 Finder/Dock 启动时没有 `LANG`，
-     Node ICU 回退为 `en-US`，界面选了日语/俄语/韩语时模型请求仍发 `en-US`。
-   - 取值去掉首尾空白，必须是可打印 ASCII；空值或非法值视为未设置，回落下一项，不报错、不阻断请求。
-   - 只在 spawn 时读取：界面语言切换后，下一次启动的 Agent 进程生效（已有进程不重启）。
-   - 独立 CLI/TUI 不设置该变量；用户手动设置时同样生效。
-2. 进程 `Intl.DateTimeFormat().resolvedOptions().locale`（原有规则）。
-3. 都没有时为 `unknown`。
-
-注入方：本地 Desktop Host 在 `resolveSpawnEnv` 中写入（`resolveClientLanguage`，即 Main 推送的实时界面语言）；
-desktop-attached 远端 Host（SSH/WSL/Docker Source Server）是多个 Desktop 共享的常驻 daemon，没有
-Desktop→Agent 的语言通道，仍按第 2 项回落，跨环境同步另行设计。测试：`tests/model-config.test.ts`、
-`tests/provider-endpoint-routing-source-headers.test.ts`。
+模型不自动注入 ZCode 来源、客户端版本或系统信息，User-Agent 由 SDK 管理。保留用户配置与 OpenRouter 专属头。
+本地观测后、进入直连或代理前，过滤上述七个内部头，保留 x-session-id 和按地址匹配的 x-opencode-session。
 
 `turnId`、`spanId`、`parentSpanId` 等细粒度诊断信息只进入 model status event、session event、
 trace span 和结构化日志，不进入 provider-visible HTTP header。上述归因 header 只用于统计、
 诊断与审计，不作为鉴权、计费、限流或业务路由依据。
 
-如果 legacy 调用没有传入 `TraceContext` 或 metadata trace，adapter 可以创建 fallback `traceId`，但必须保证 status event、日志和请求 header 使用同一个值。运行时主路径仍必须显式传入 `TraceContext`。
+如果 legacy 调用没有传入 `TraceContext` 或 metadata trace，adapter 可以创建 fallback `traceId`，但必须保证 status event、日志和本地归因使用同一个值。运行时主路径仍必须显式传入 `TraceContext`。
 
 #### 3.3.1 出站文本不含孤立代理项
 

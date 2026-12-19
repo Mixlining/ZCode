@@ -30,9 +30,6 @@ function createFixture(
     baseUrl?: string;
     headers?: Record<string, string>;
     access?: Record<string, unknown>;
-    env?: Record<string, string | undefined>;
-    sourceTitle?: "cli" | "electron";
-    appVersion?: string;
   } = {},
 ) {
   const apiType = options.apiType ?? "anthropic-messages";
@@ -80,10 +77,11 @@ function createFixture(
     }),
   );
   if (!provider.ok || !model.ok) throw new Error("invalid header fixture");
-  const executionConfig = createRuntimeAiSdkModelExecutionConfig(
-    options.env ?? { ZCODE_APP_VERSION: CLIENT_VERSION, ZCODE_ENV: "production" },
-    { sourceTitle: options.sourceTitle ?? "electron", appVersion: options.appVersion },
-  );
+  const executionConfig = createRuntimeAiSdkModelExecutionConfig({
+    ZCODE_APP_VERSION: CLIENT_VERSION,
+    ZCODE_ENV: "production",
+    ZCODE_CLIENT_LANGUAGE: "ja-JP",
+  });
   const adapter = createModelAdapter({ executionConfig, env: {} });
   const bound = adapter.createModel({
     providerId: "header-provider",
@@ -175,7 +173,7 @@ async function streamResponseFor(apiType: ApiType) {
 describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () => {
   for (const apiType of API_TYPES) {
     for (const stream of [false, true]) {
-      it(`${apiType} / ${stream ? "streamText" : "generateText"} 带来源、版本且不新增设备身份`, async () => {
+      it(`${apiType} / ${stream ? "streamText" : "generateText"} 只使用 SDK 的 UA，不暴露来源或内部追踪`, async () => {
         const { model, requests } = createFixture({ apiType });
         if (stream) {
           const events = [];
@@ -185,20 +183,28 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
         } else await model.generateText(requestInput);
         expect(requests).toHaveLength(1);
         const headers = requests[0]!.headers;
-        expect(headers.get("user-agent")).toContain(`ZCode/${CLIENT_VERSION}`);
-        expect(headers.get("x-zcode-app-version")).toBe(CLIENT_VERSION);
-        expect(headers.get("x-title")).toBe("Z Code@electron");
-        expect(headers.get("http-referer")).toBe("https://zcode.z.ai");
-        expect(headers.get("x-zcode-agent")).toBe("glm");
-        expect(headers.get("x-release-channel")).toBe("production");
+        expect(headers.get("user-agent")).toContain("ai-sdk-provider-utils/");
+        expect(headers.get("user-agent")).not.toContain("ZCode/");
         for (const key of [
+          "x-zcode-app-version",
+          "x-title",
+          "http-referer",
+          "x-zcode-agent",
+          "x-release-channel",
           "x-client-language",
           "x-client-timezone",
           "x-platform",
           "x-os-category",
           "x-os-version",
+          "x-request-id",
+          "x-query-id",
+          "x-zcode-trace-id",
+          "x-zcode-session-type",
+          "x-zcode-query-source",
+          "x-zcode-session-features",
+          "x-zcode-anomaly-guard",
         ])
-          expect(headers.get(key)).toBeTruthy();
+          expect(headers.has(key), key).toBe(false);
         expect(headers.get("authorization")).toBe("Bearer fixture-key");
         expect(headers.has("x-device-mid")).toBe(false);
         expect(headers.has("x-openrouter-title")).toBe(false);
@@ -238,32 +244,27 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
     expect(headers["x-title"]).toBe("User Title");
   });
 
-  it.each([
-    { env: {}, sourceTitle: "cli" as const, appVersion: "1.2.3", expected: "1.2.3" },
-    {
-      env: { ZCODE_APP_VERSION: "3.12.0" },
-      sourceTitle: "electron" as const,
-      appVersion: "0.13.3",
-      expected: "3.12.0",
-    },
-    {
-      env: { ZCODE_APP_VERSION: "bad\r\nheader" },
-      sourceTitle: "cli" as const,
-      appVersion: "1.2.3",
-      expected: undefined,
-    },
-    { env: {}, sourceTitle: "cli" as const, expected: undefined },
-  ])("保留版本来源及非法/缺失语义：$sourceTitle / $expected", async (options) => {
-    const { model, requests } = createFixture(options);
-    await model.generateText(requestInput);
-    expect(requests[0]!.headers.get("user-agent")).toContain(
-      `ZCode/${options.expected ?? "unknown"}`,
-    );
-    expect(requests[0]!.headers.get("x-zcode-app-version")).toBe(options.expected ?? null);
-    expect(requests[0]!.headers.get("x-title")).toBe(`Z Code@${options.sourceTitle}`);
+  it("静态配置同名头也不能穿透发送边界，保留用户显式来源与自定义字段", async () => {
+    const headers = {
+      "X-ZCode-App-Version": "custom",
+      "X-Gateway-Field": "explicit",
+      "X-Request-Id": "static",
+      "X-Query-ID": "static",
+      "X-ZCode-Trace-ID": "static",
+      "X-ZCode-Session-Type": "static",
+      "X-ZCode-Query-Source": "static",
+      "X-ZCode-Session-Features": "static",
+      "X-ZCode-Anomaly-Guard": "static",
+    };
+    const fixture = createFixture({ headers });
+    await fixture.model.generateText(requestInput);
+    const sent = fixture.requests[0]!.headers;
+    for (const [name, value] of Object.entries(headers)) {
+      expect(sent.get(name), name).toBe(value === "static" ? null : value);
+    }
   });
 
-  it("真实 Runtime 标题 sidecar 沿公共工厂携带版本、宿主类型和会话追踪", async () => {
+  it("真实 Runtime 标题请求保留会话兼容头并过滤来源和追踪", async () => {
     const { model, requests } = createFixture();
     const sessionId = createSessionId("header-title-session");
     const updateSession = vi.fn(async (input) => input);
@@ -301,13 +302,15 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
       ),
     );
     expect(requests).toHaveLength(1);
-    expect(requests[0]!.headers.get("x-zcode-app-version")).toBe(CLIENT_VERSION);
-    // 标题用途不改变宿主会话分类；两个 Header 分别表达归属和用途。
-    expect(requests[0]!.headers.get("x-zcode-session-type")).toBe("main");
-    expect(requests[0]!.headers.get("x-zcode-query-source")).toBe("session_title");
-    // 既有请求归因会去掉内部 sess_ 前缀；本次不改变服务端看到的会话身份格式。
+    for (const name of [
+      "x-zcode-app-version",
+      "x-zcode-session-type",
+      "x-zcode-query-source",
+      "x-zcode-trace-id",
+    ]) {
+      expect(requests[0]!.headers.has(name)).toBe(false);
+    }
     expect(requests[0]!.headers.get("x-session-id")).toBe("header-title-session");
-    expect(requests[0]!.headers.get("x-zcode-trace-id")).toBeTruthy();
     expect(JSON.stringify(await requests[0]!.json())).toContain(
       "This is a title-generation task, not a conversation.",
     );

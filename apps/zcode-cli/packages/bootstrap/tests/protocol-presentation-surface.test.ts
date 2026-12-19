@@ -12,7 +12,6 @@ describe("protocol presentation surface", () => {
           mode: "plan",
           presentationSurface: "terminal",
         },
-        sourceTitle: "electron",
       },
       "zcode_desktop",
     );
@@ -21,7 +20,6 @@ describe("protocol presentation surface", () => {
       mode: "plan",
       presentationSurface: "zcode_desktop",
     });
-    expect(options.sourceTitle).toBe("electron");
   });
 
   it("keeps manual protocol servers on the terminal surface by default", () => {

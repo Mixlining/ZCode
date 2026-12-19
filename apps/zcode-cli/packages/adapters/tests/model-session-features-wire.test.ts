@@ -1,12 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ModelRequestSessionFeature } from "@zcode/contracts";
-import { TestAiSdkModelAdapter, TestProviderConfigFixture } from "./test-provider-config.js";
+import {
+  captureLocalModelRequests,
+  TestAiSdkModelAdapter,
+  TestProviderConfigFixture,
+} from "./test-provider-config.js";
 import { executeAdapterGenerateText, executeAdapterStreamText } from "./test-adapter-model.js";
 
-// 规格：docs/design/v2/model/session-features-header.md。经正式 SDK 发出的 HTTP 请求验证。
+// 规格：docs/design/v2/model/session-features-header.md。校验 SDK 组装后的本地归因，并在实际出口确认已剔除。
 const SESSION_FEATURES_HEADER = "x-zcode-session-features";
-const CAPTURE_ERROR = "session features captured";
-afterEach(() => vi.unstubAllGlobals());
 const providerKinds = ["anthropic", "openai", "openai-compatible"] as const;
 
 describe.each(providerKinds)("%s session features HTTP header", (providerKind) => {
@@ -57,16 +59,6 @@ describe.each(providerKinds)("%s session features HTTP header", (providerKind) =
 
 function createCapture(providerKind: (typeof providerKinds)[number], retry = false) {
   const requests: Request[] = [];
-  const transport: typeof fetch = async (input, init) => {
-    requests.push(new Request(input, init));
-    // 重试场景：每个调用的第一次返回 503，第二次返回不可重试的 400。
-    const retryable = retry && requests.length % 2 === 1;
-    return Response.json(
-      { type: "error", error: { type: "invalid_request_error", message: CAPTURE_ERROR } },
-      { status: retryable ? 503 : 400 },
-    );
-  };
-  vi.stubGlobal("fetch", transport);
   const registry = new TestProviderConfigFixture({
     env: {},
     defaultHeaders: { "X-ZCode-Session-Features": "stale_default" },
@@ -84,6 +76,7 @@ function createCapture(providerKind: (typeof providerKinds)[number], retry = fal
   });
   const adapter = new TestAiSdkModelAdapter({
     registry,
+    ...captureLocalModelRequests(requests, retry),
     retry: { baseDelayMs: 0, maxDelayMs: 0, jitter: false, maxAttempts: retry ? 2 : 1 },
   });
   return { adapter, requests };

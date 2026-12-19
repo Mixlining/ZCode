@@ -54,6 +54,8 @@
 
 支持的 API 类型为 `openai-chat-completions`、`openai-responses`、`anthropic-messages`、`google-interactions`、`google-generative-ai`。服务必须支持所选协议及任务需要的工具调用。模型能力、推理选项和输出限制还受模型规则约束；不要仅改一个模型名称就假设所有选项兼容。
 
+可在同一供应商的 `config.api` 下添加 `"headers": { "X-Example": "example" }`，默认省略。桌面和 Web 可在供应商的 API Key 下方编辑「自定义请求头」。这些值以明文写入个人配置，对该供应商下的所有模型生效。[七个内部归因头](../../../../spec/model-request-headers.md)只供本地使用。
+
 自定义 API Key 可以由启动器从受控凭据来源写入临时配置。该文件含明文 Key，应限制文件权限，不提交到 Git，不放入评测结果归档。配置读取不承诺对 `apiKey` 字符串做 `${ENV}` 替换。
 
 `providerModelRules` 用于模型规则覆盖；`manualProviderModelRules` 用于完整手动模型定义，同一 provider/model 不能同时出现在两者。精确 schema 见 [provider 文件编解码](../../../../packages/provider-node/src/provider-config-file-codec.ts)及[模型规则](../../../../packages/provider/src/config/rule-data-schema.ts)。默认模型选择的 `options` 可保存模型支持的选项，不能填写该模型不支持的 reasoning 档位。

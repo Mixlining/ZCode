@@ -4965,6 +4965,17 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "e.g. https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "No matching endpoint",
+  "settings.modelProvider.headers": "Custom headers (optional)",
+  "settings.modelProvider.addHeader": "Add header",
+  "settings.modelProvider.headerName": "Header name",
+  "settings.modelProvider.headerValue": "Header value",
+  "settings.modelProvider.showValue": "Show value",
+  "settings.modelProvider.hideValue": "Hide value",
+  "settings.modelProvider.headerInvalidName": "Enter a valid HTTP header name.",
+  "settings.modelProvider.headerDuplicate": "Header names must be unique, ignoring case.",
+  "settings.modelProvider.headerReserved":
+    "This name is reserved for internal tracing and cannot be sent.",
+  "settings.modelProvider.headerInvalidValue": "Enter a nonempty, single-line HTTP header value.",
   "settings.modelProvider.apiKey": "API key",
   "settings.modelProvider.apiKeyPlaceholder": "Enter API key",
   "settings.modelProvider.apiKeyDisabledHint": "Set an API key to enable this provider.",

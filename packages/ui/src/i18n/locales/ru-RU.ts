@@ -4377,6 +4377,19 @@ const ruRU: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "например, https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "Подходящих endpoint нет",
+  "settings.modelProvider.headers": "Свои заголовки запроса (необязательно)",
+  "settings.modelProvider.addHeader": "Добавить заголовок",
+  "settings.modelProvider.headerName": "Имя заголовка",
+  "settings.modelProvider.headerValue": "Значение заголовка",
+  "settings.modelProvider.showValue": "Показать значение",
+  "settings.modelProvider.hideValue": "Скрыть значение",
+  "settings.modelProvider.headerInvalidName": "Введите допустимое имя HTTP-заголовка.",
+  "settings.modelProvider.headerDuplicate":
+    "Имена заголовков должны быть уникальны без учёта регистра.",
+  "settings.modelProvider.headerReserved":
+    "Это имя зарезервировано для внутренней трассировки и не передаётся.",
+  "settings.modelProvider.headerInvalidValue":
+    "Введите непустое значение HTTP-заголовка в одну строку.",
   "settings.modelProvider.apiKey": "API Key",
   "settings.modelProvider.apiKeyPlaceholder": "Введите API Key",
   "settings.modelProvider.apiKeyDisabledHint": "Задайте API Key, чтобы включить этого провайдера.",

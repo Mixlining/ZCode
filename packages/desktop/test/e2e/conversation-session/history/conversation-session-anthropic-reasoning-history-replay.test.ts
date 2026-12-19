@@ -584,9 +584,10 @@ function expectAttemptTrajectory(
 ) {
   expect(records.map((record) => record.replay?.fixtureId)).toEqual(expectedFixtureIds);
   expect(records.map((record) => record.statusCode)).toEqual(expectedStatusCodes);
-  const requestIds = records.map((record) => record.requestHeaders["x-request-id"]);
-  expect(
-    requestIds.every((requestId) => typeof requestId === "string" && requestId.length > 0),
-  ).toBe(true);
-  expect(new Set(requestIds).size).toBe(records.length);
+  // requestId 只留在本地状态事件，抓包用代理自身的记录 ID 区分物理请求。
+  expect(new Set(records.map((record) => record.id)).size).toBe(records.length);
+  for (const { requestHeaders } of records) {
+    expect(requestHeaders).not.toHaveProperty("x-request-id");
+    expect(requestHeaders).not.toHaveProperty("x-zcode-trace-id");
+  }
 }

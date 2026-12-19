@@ -117,7 +117,6 @@ import type {
   WorkspaceHookReviewDecision,
   WorkspaceHookTrustRevokeTarget,
 } from "@zcode/shared/zcode-protocol-v4";
-import type { ModelProviderSourceTitle } from "../model-config.js";
 import type { ZCodeInstalledPluginData } from "../plugins.js";
 import type { SessionTranscriptMessage } from "../session-transcript.js";
 import type { NodeReplBrowserBroker } from "./node-repl-browser-broker.js";
@@ -166,11 +165,6 @@ export interface ZCodeAppOptions {
   version?: string;
   traceContext?: TraceContext;
   runtimeConfig?: ZCodeAppRuntimeConfigInput;
-  /**
-   * stdio 协议模式的 agent 进程由 Electron host 拉起，模型服务需要看到 electron 来源。
-   * 普通 CLI 不传，继续使用 cli 默认值。
-   */
-  sourceTitle?: ModelProviderSourceTitle;
   /** 本地 Host 源文档读取；无此能力时保持启动期配置。 */
   readSubagentRuntimeConfig?: (input: {
     signal: AbortSignal;

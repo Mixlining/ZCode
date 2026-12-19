@@ -4804,6 +4804,19 @@ const idID: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "mis. https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "Tidak ada endpoint yang cocok",
+  "settings.modelProvider.headers": "Header permintaan kustom (opsional)",
+  "settings.modelProvider.addHeader": "Tambahkan header",
+  "settings.modelProvider.headerName": "Nama header",
+  "settings.modelProvider.headerValue": "Nilai header",
+  "settings.modelProvider.showValue": "Tampilkan nilai",
+  "settings.modelProvider.hideValue": "Sembunyikan nilai",
+  "settings.modelProvider.headerInvalidName": "Masukkan nama header HTTP yang valid.",
+  "settings.modelProvider.headerDuplicate":
+    "Nama header harus unik tanpa membedakan huruf besar dan kecil.",
+  "settings.modelProvider.headerReserved":
+    "Nama ini dicadangkan untuk pelacakan internal dan tidak dapat dikirim.",
+  "settings.modelProvider.headerInvalidValue":
+    "Masukkan nilai header HTTP yang tidak kosong dalam satu baris.",
   "settings.modelProvider.apiKey": "Kunci API",
   "settings.modelProvider.apiKeyPlaceholder": "Masukkan kunci API",
   "settings.modelProvider.apiKeyDisabledHint":

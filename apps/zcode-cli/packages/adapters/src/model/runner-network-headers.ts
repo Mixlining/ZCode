@@ -13,7 +13,10 @@ const redactedHeaderNames = new Set([
   "x-off-peak-ticket-id",
 ]);
 
-export function sanitizeModelNetworkHeaders(value: unknown): Record<string, string> {
+export function sanitizeModelNetworkHeaders(
+  value: unknown,
+  configured?: Readonly<Record<string, string>>,
+): Record<string, string> {
   const headers = normalizeModelNetworkHeaders(value);
   const sanitized: Record<string, string> = {};
   for (const [name, headerValue] of Object.entries(headers)) {
@@ -21,6 +24,11 @@ export function sanitizeModelNetworkHeaders(value: unknown): Record<string, stri
     sanitized[normalizedName] = shouldRedactHeader(normalizedName)
       ? HEADER_REDACTION_VALUE
       : headerValue;
+  }
+  // 自定义网关可用任意头名承载凭据。仅靠 token、key 等关键字无法保护这些值。
+  for (const name of Object.keys(configured ?? {})) {
+    const key = name.toLowerCase();
+    if (Object.hasOwn(sanitized, key)) sanitized[key] = HEADER_REDACTION_VALUE;
   }
   return sanitized;
 }

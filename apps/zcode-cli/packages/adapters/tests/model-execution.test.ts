@@ -9,6 +9,7 @@ import {
   createProviderBusinessErrorFetch,
   observeProviderFetch,
 } from "../src/model/model-execution.js";
+import { withoutInternalModelHeaders } from "../src/model/model-request-headers.js";
 import { TestProviderConfigFixture } from "./test-provider-config.js";
 
 describe("AI SDK Provider execution", () => {
@@ -58,9 +59,9 @@ describe("AI SDK Provider execution", () => {
   it("本地 fetch 诊断关联 requestId，只记录响应头边界且不消费正文", async () => {
     const info = vi.fn();
     const response = new Response("private response");
-    const network = vi.fn(async () => response);
+    const network = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => response);
     const fetch = observeProviderFetch(
-      network,
+      withoutInternalModelHeaders(network),
       {
         info,
         debug: vi.fn(),
@@ -69,14 +70,21 @@ describe("AI SDK Provider execution", () => {
         child: vi.fn(),
       },
       "provider",
+      { "X-Session-Id": "gateway-secret" },
     );
     const headers = {
+      "x-session-id": "gateway-secret",
       "x-request-id": "attempt-1",
       "x-query-id": "command",
       "x-zcode-query-source": "main_turn",
       authorization: "secret",
     };
     expect(await fetch("https://example.com/messages", { headers })).toBe(response);
+    const sent = new Headers(network.mock.calls[0]![1]?.headers);
+    expect(sent.get("x-session-id")).toBe("gateway-secret");
+    expect(sent.has("x-request-id")).toBe(false);
+    expect(sent.has("x-query-id")).toBe(false);
+    expect(sent.has("x-zcode-query-source")).toBe(false);
     expect(response.bodyUsed).toBe(false);
     expect(info.mock.calls.map((call) => call[1]?.event)).toEqual([
       "ttft.model.fetch_started",

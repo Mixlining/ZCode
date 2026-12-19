@@ -1,10 +1,31 @@
 import { generateText } from "ai";
 import { describe, expect, it } from "vitest";
-import { mergeModelRequestHeaders } from "../src/model/model-request-headers.js";
+import { mergeModelRequestHeaders, withoutInternalModelHeaders } from "../src/model/model-request-headers.js";
 import { AiSdkModelExecution } from "../src/model/model-execution.js";
 import { createRegistryProviderConfig, parseProviderConfig } from "@zcode/provider";
 
 describe("模型 Header 合并与绑定边界", () => {
+  it("发送时遵循 Request 和 init 的覆盖顺序，保留取消信号且不改动本地请求头", async () => {
+    const request = new Request("https://provider.example.test/v1", {
+      headers: { "X-Request-Id": "local", "X-Session-Id": "session" },
+    });
+    const override = new Headers({ "X-ZCode-Trace-Id": "trace", "X-Other": "custom" });
+    const controller = new AbortController();
+    const sent: Request[] = [];
+    const send = withoutInternalModelHeaders(async (input, init) => {
+      sent.push(new Request(input, init));
+      return new Response();
+    });
+    await send(request);
+    await send(request, { headers: override, signal: controller.signal });
+    controller.abort();
+    expect(Object.fromEntries(sent[0]!.headers)).toEqual({ "x-session-id": "session" });
+    expect(Object.fromEntries(sent[1]!.headers)).toEqual({ "x-other": "custom" });
+    expect(sent[1]!.signal.aborted).toBe(true);
+    expect(request.headers.get("x-request-id")).toBe("local");
+    expect(override.get("x-zcode-trace-id")).toBe("trace");
+  });
+
   it("默认值、用户值、鉴权值依次覆盖，保留其他字段且不改变输入", () => {
     const defaults = { "X-Title": "Z Code@cli", "X-ZCode-App-Version": "3.12.0" };
     const personal = { "x-title": "User", authorization: "old" };

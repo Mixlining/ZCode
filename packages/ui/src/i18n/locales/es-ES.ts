@@ -4892,6 +4892,19 @@ const esES: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "p. ej., https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "No hay endpoints coincidentes",
+  "settings.modelProvider.headers": "Encabezados personalizados (opcional)",
+  "settings.modelProvider.addHeader": "Añadir encabezado",
+  "settings.modelProvider.headerName": "Nombre del encabezado",
+  "settings.modelProvider.headerValue": "Valor del encabezado",
+  "settings.modelProvider.showValue": "Mostrar valor",
+  "settings.modelProvider.hideValue": "Ocultar valor",
+  "settings.modelProvider.headerInvalidName": "Introduce un nombre de encabezado HTTP válido.",
+  "settings.modelProvider.headerDuplicate":
+    "Los nombres no pueden repetirse, sin distinguir mayúsculas y minúsculas.",
+  "settings.modelProvider.headerReserved":
+    "Este nombre está reservado para el seguimiento interno y no se puede enviar.",
+  "settings.modelProvider.headerInvalidValue":
+    "Introduce un valor de encabezado HTTP no vacío en una sola línea.",
   "settings.modelProvider.apiKey": "Clave de API",
   "settings.modelProvider.apiKeyPlaceholder": "Introduce la clave de API",
   "settings.modelProvider.apiKeyDisabledHint":

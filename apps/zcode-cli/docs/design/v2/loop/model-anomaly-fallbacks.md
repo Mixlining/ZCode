@@ -152,7 +152,7 @@ runtime 维护一个按单个 turn 生命周期存在的 repeated-tool-call stre
 - 提醒在工具结果结算之后、下一次模型请求之前，以 `<system-reminder>` 形式注入（与 §4.2 相同的 `model_anomaly` 来源，不持久化）；文案说明「相同参数、相同结果，重复不会改变结果；有意等待状态变化可以继续，否则换思路」，只包含工具名，不回显 input。
 - 与 §4.2 共用 `maxBudgetWarningsPerTurn` 的注入上限；达到上限后仍发事件，`warningInjected=false`。
 - 事件 `category = "repeated_tool_result"`，`observedCount` 为窗口内出现次数，`threshold` 为配置阈值。
-- 携带该提醒的下一次模型请求带 header `x-zcode-anomaly-guard: repeated_tool_result_reminder`，供线上统计识别（见 `../model/README.md`）。
+- 携带该提醒的下一次模型请求在本地生成 `x-zcode-anomaly-guard: repeated_tool_result_reminder`，仅用于本地诊断（见 `../model/README.md`）。
 
 ---
 
@@ -177,7 +177,7 @@ runtime 维护一个按单个 turn 生命周期存在的 repeated-tool-call stre
 - model step 的错误处理把它交给 `streamingToolCoordinator.recoverFromModelFailure`：没有已接受的工具调用时丢弃 partial assistant（reasoning、正文与工具参数增量都计入 discarded 字节）并从上一个 anchor 重开；已有工具调用被接受时按既有规则结算已完成的工具结果，再从最新提交的 tool result anchor 重开。它不参与执行 Selection 的降级判断。
 - 同一个模型请求链最多因重复重发 `repetitionLoopMaxResends`（默认 2）次；用完后不再为该请求启用检测，回复按原样走完（必要时由 output-token continuation 处理）。一次模型请求正常结束后计数清零。该计数与 stream recovery 的 10 次预算相互独立，但每次重发仍占用一次 stream recovery 预算。
 - 每次检测发 `ModelAnomalyWarning` 事件：`category = "repetition_loop"`、`severity = "warning"`、`warningInjected = false`，并记录检测到的输出路（reasoning / text / tool input）、压缩比与已生成字符数到日志（重复片段截断到 80 个字符）。
-- 重发的请求带 header `x-zcode-anomaly-guard: repetition_loop_resend`，并沿用 stream recovery 的 `recoveredFromRequestId`，供线上统计识别。
+- 重发的请求在本地生成 `x-zcode-anomaly-guard: repetition_loop_resend`，并沿用 stream recovery 的 `recoveredFromRequestId`，仅用于本地诊断。
 
 ### 5.4 关闭与未来修改
 

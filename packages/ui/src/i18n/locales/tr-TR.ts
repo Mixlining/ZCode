@@ -4821,6 +4821,18 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "Örn. https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "Eşleşen uç nokta yok",
+  "settings.modelProvider.headers": "Özel istek başlıkları (isteğe bağlı)",
+  "settings.modelProvider.addHeader": "Başlık ekle",
+  "settings.modelProvider.headerName": "Başlık adı",
+  "settings.modelProvider.headerValue": "Başlık değeri",
+  "settings.modelProvider.showValue": "Değeri göster",
+  "settings.modelProvider.hideValue": "Değeri gizle",
+  "settings.modelProvider.headerInvalidName": "Geçerli bir HTTP başlığı adı girin.",
+  "settings.modelProvider.headerDuplicate":
+    "Başlık adları büyük ve küçük harf ayrımı olmadan benzersiz olmalıdır.",
+  "settings.modelProvider.headerReserved": "Bu ad dahili izleme için ayrılmıştır ve gönderilemez.",
+  "settings.modelProvider.headerInvalidValue":
+    "Tek satırlık, boş olmayan bir HTTP başlığı değeri girin.",
   "settings.modelProvider.apiKey": "API anahtarı",
   "settings.modelProvider.apiKeyPlaceholder": "API anahtarını girin",
   "settings.modelProvider.apiKeyDisabledHint":

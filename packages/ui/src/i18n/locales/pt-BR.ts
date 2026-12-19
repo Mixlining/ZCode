@@ -4849,6 +4849,19 @@ const ptBR: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "ex.: https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "Nenhum endpoint correspondente",
+  "settings.modelProvider.headers": "Cabeçalhos personalizados (opcional)",
+  "settings.modelProvider.addHeader": "Adicionar cabeçalho",
+  "settings.modelProvider.headerName": "Nome do cabeçalho",
+  "settings.modelProvider.headerValue": "Valor do cabeçalho",
+  "settings.modelProvider.showValue": "Mostrar valor",
+  "settings.modelProvider.hideValue": "Ocultar valor",
+  "settings.modelProvider.headerInvalidName": "Insira um nome de cabeçalho HTTP válido.",
+  "settings.modelProvider.headerDuplicate":
+    "Os nomes não podem se repetir, mesmo com diferenças entre maiúsculas e minúsculas.",
+  "settings.modelProvider.headerReserved":
+    "Este nome é reservado para rastreamento interno e não pode ser enviado.",
+  "settings.modelProvider.headerInvalidValue":
+    "Insira um valor de cabeçalho HTTP não vazio em uma única linha.",
   "settings.modelProvider.apiKey": "Chave de API",
   "settings.modelProvider.apiKeyPlaceholder": "Insira a chave de API",
   "settings.modelProvider.apiKeyDisabledHint": "Defina uma chave de API para ativar este provedor.",

@@ -22,7 +22,7 @@ import {
   type ProviderEndpointRoutingPort,
 } from "@zcode/contracts";
 import type { RegistryProviderConfig } from "@zcode/provider";
-import { withOpenRouterAttributionHeaders } from "@zcode/shared";
+import { MODEL_INTERNAL_HEADERS, withOpenRouterAttributionHeaders } from "@zcode/shared";
 import { createAnthropicCompatFetch } from "./anthropic-stream-compat.js";
 import { createModelRequestSecurityState } from "./request-security-edition/index.js";
 import type { ModelRequestSecurityState, ModelRequestSecurityPort } from "./request-security.js";
@@ -34,6 +34,7 @@ import { normalizeModelTlsFailure } from "./failure-tls.js";
 import {
   mergeModelRequestHeaders,
   withoutModelAuthHeaders,
+  withoutInternalModelHeaders,
   withoutContextOwnedModelHeaders,
 } from "./model-request-headers.js";
 
@@ -58,7 +59,7 @@ interface AiSdkProviderConfig {
 }
 
 export interface AiSdkModelExecutionConfig {
-  /** 执行环境提供的默认来源信息，不属于 Provider 持久化配置。 */
+  /** 可选的适配器调用方默认值，普通运行时不注入来源信息。 */
   defaultHeaders?: Readonly<Record<string, string>>;
   endpointRoutingPort?: ProviderEndpointRoutingPort;
   env?: EnvRecord;
@@ -232,8 +233,7 @@ export class AiSdkModelExecution {
     readonly supportsJsonSchemaOutput: boolean;
   }): AiSdkModelSnapshot {
     const configuredProvider = toAiSdkProviderConfig(input.providerId, input.providerConfig);
-    // 重构后模型 SDK 曾只接到用户 Header，漏掉版本和站点归因；在公共绑定边界恢复，
-    // 不依赖签名成功，不给各业务重复补头，也不修改 Provider 或已绑定 Model 的配置。
+    // 普通模型沿用 SDK 默认 UA；OpenRouter 按地址单独归因，用户显式配置优先。
     configuredProvider.headers = mergeModelRequestHeaders(
       withOpenRouterAttributionHeaders(this.defaultHeaders, configuredProvider.baseURL),
       configuredProvider.headers,
@@ -306,6 +306,7 @@ export class AiSdkModelExecution {
       this.resolveProviderTransport(providerId),
       this.logger,
       providerId,
+      headers,
     );
     // ID 属于当前 attempt，不能放入按 Provider 缓存的 transport，避免切换账号后串用。
     const providerTransport = this.endpointRoutingPort
@@ -399,13 +400,15 @@ export class AiSdkModelExecution {
     if (current) {
       return current;
     }
-    const networkTransport = createProviderProxyFetch({
-      caCertFile: this.network.caCertFile,
-      env: this.env,
-      fetch: this.baseTransport,
-      httpProxy: this.network.httpProxy,
-      noProxy: this.network.noProxy,
-    });
+    const networkTransport = withoutInternalModelHeaders(
+      createProviderProxyFetch({
+        caCertFile: this.network.caCertFile,
+        env: this.env,
+        fetch: this.baseTransport,
+        httpProxy: this.network.httpProxy,
+        noProxy: this.network.noProxy,
+      }),
+    );
     // 观测若放在底层 fetch 注入点，配置代理或 CA 时会被网络适配器绕过。
     const observedTransport = this.observeTransport?.(networkTransport) ?? networkTransport;
     this.providerTransports.set(providerId, observedTransport);
@@ -609,14 +612,17 @@ export function observeProviderFetch(
   fetch: ProviderFetch,
   logger: Logger | undefined,
   providerId: string,
+  configuredHeaders?: Record<string, string>,
 ): ProviderFetch {
   if (!logger) return fetch;
+  // 用户显式提供的会话头可含网关凭据，不把它作为本地 sessionId 写入首 Token 日志。
+  const customSession = hasHeader(configuredHeaders, "x-session-id");
   return async (input, init) => {
     const headers = new Headers(
       init?.headers ?? (input instanceof Request ? input.headers : undefined),
     );
-    const requestId = headers.get("x-request-id");
-    const querySource = headers.get("x-zcode-query-source");
+    const requestId = headers.get(MODEL_INTERNAL_HEADERS.requestId);
+    const querySource = headers.get(MODEL_INTERNAL_HEADERS.querySource);
     if (!requestId || (querySource !== "main_turn" && querySource !== "compact"))
       return fetch(input, init);
     const start = performance.timeOrigin + performance.now();
@@ -628,9 +634,9 @@ export function observeProviderFetch(
           requestId,
           querySource,
           providerId,
-          queryId: headers.get("x-query-id") ?? undefined,
-          sessionId: headers.get("x-session-id") ?? undefined,
-          traceId: (headers.get("x-zcode-trace-id") ?? undefined) as
+          queryId: headers.get(MODEL_INTERNAL_HEADERS.queryId) ?? undefined,
+          sessionId: customSession ? undefined : (headers.get("x-session-id") ?? undefined),
+          traceId: (headers.get(MODEL_INTERNAL_HEADERS.traceId) ?? undefined) as
             | import("@zcode/contracts").TraceId
             | undefined,
           at,

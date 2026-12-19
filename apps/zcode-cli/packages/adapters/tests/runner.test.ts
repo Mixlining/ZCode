@@ -1009,7 +1009,7 @@ describe("AiSdkModelAdapter", () => {
       expect(record.request.headers).toMatchObject({
         authorization: "[redacted]",
         "x-coding-plan-api-key": "[redacted]",
-        "x-diagnostic-request": "visible",
+        "x-diagnostic-request": "[redacted]",
         "x-off-peak-ticket-id": "[redacted]",
       });
       expect(record.response.body).toEqual({
@@ -1244,7 +1244,7 @@ describe("AiSdkModelAdapter", () => {
       expect(record.request.headers).toMatchObject({
         authorization: "[redacted]",
         "x-coding-plan-api-key": "[redacted]",
-        "x-diagnostic-request": "visible",
+        "x-diagnostic-request": "[redacted]",
         "x-off-peak-ticket-id": "[redacted]",
       });
       expect(record.response.body).toEqual({
@@ -7337,7 +7337,7 @@ function modelIODebugRegistry(): TestProviderConfigFixture {
         headers: {
           Authorization: "Bearer offpeak-jwt-secret",
           "X-Coding-Plan-Api-Key": "coding-plan-secret",
-          "X-Diagnostic-Request": "visible",
+          "X-Diagnostic-Request": "sensitive-user-value",
           "X-Off-Peak-Ticket-ID": "ticket-secret",
         },
       },

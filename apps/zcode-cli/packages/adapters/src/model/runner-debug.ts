@@ -153,6 +153,7 @@ export function recordGenerateTextDebug(input: {
       turnId: stringMetadata(metadata.turnId),
       type: "model_io",
     },
+    input.resolved.headers,
     input.debugDir,
     input.isDev,
     input.modelIoFullRetentionEnabled,
@@ -262,6 +263,7 @@ export async function recordStreamTextDebug(input: {
         turnId: stringMetadata(metadata.turnId),
         type: "model_io",
       },
+      input.resolved.headers,
       input.debugDir,
       input.isDev,
       input.modelIoFullRetentionEnabled,
@@ -481,6 +483,7 @@ function normalizeRuntimeEnv(env: EnvRecord): string | undefined {
 
 function writeModelIODebugRecord(
   record: Record<string, unknown>,
+  configuredHeaders: Readonly<Record<string, string>> | undefined,
   debugDir?: string,
   isDev?: boolean,
   modelIoFullRetentionEnabled = false,
@@ -489,7 +492,7 @@ function writeModelIODebugRecord(
     // model-I/O 诊断直接持久化 AI SDK 的 request/response headers，
     // 闲时 Provider 的 JWT、Coding Plan Key 与 ticket 因此会写入按 session 命名的文件。
     // 在统一落盘边界复用网络遥测脱敏，保证 generate/stream 及后续调用方都不会漏掉。
-    const sanitizedRecord = sanitizeModelIODebugRecord(record);
+    const sanitizedRecord = sanitizeModelIODebugRecord(record, configuredHeaders);
     const development = isDev ?? false;
     const dir = debugDir ?? getModelIOBaseDir(isDev ?? false);
     mkdirSync(dir, { recursive: true });

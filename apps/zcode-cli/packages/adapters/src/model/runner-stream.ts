@@ -351,7 +351,7 @@ export async function* runStreamText(input: {
         resolved,
         statusContext,
       });
-      requestHeaders = sanitizeModelNetworkHeaders(options.headers);
+      requestHeaders = sanitizeModelNetworkHeaders(options.headers, resolved.headers);
       requestHeaderCount = Object.keys(requestHeaders).length;
       await publishModelStatus(
         {

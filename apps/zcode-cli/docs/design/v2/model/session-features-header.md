@@ -2,12 +2,12 @@
 
 ## 背景
 
-线上统计需要按"会话用过哪些能力"筛选模型请求，例如只看用过动态工作流的会话。现有归因头
+本地诊断需要按"会话用过哪些能力"筛选模型请求，例如只看用过动态工作流的会话。现有归因头
 回答的是别的问题：
 
 | Header                 | 回答的问题               | 取值                       |
 | ---------------------- | ------------------------ | -------------------------- |
-| `x-zcode-session-type` | 请求属于哪类会话         | 4 个固定值，服务端已在使用 |
+| `x-zcode-session-type` | 请求属于哪类会话         | 4 个固定值 |
 | `x-zcode-query-source` | 本次请求由哪个调用点发出 | 单值、互斥                 |
 
 "用过哪些能力"是多值的，并且随会话推进而累积，上面两个头都表达不了。没有专门的头时，统计方只能
@@ -15,7 +15,7 @@
 
 ## 目标
 
-- 所有会话内的出站模型请求都发送 `x-zcode-session-features`，值为本会话**至今**用过的能力标签。
+- 所有会话内的模型请求都在本地生成 `x-zcode-session-features`，值为本会话**至今**用过的能力标签。
 - 标签只增不减：compact、rewind、冷恢复都不撤销已有标签。
 - 每个 session 只报自己用过的能力。子 agent、workflow 子 actor 是独立 session，出生时没有标签，
   也不继承父会话的标签。
@@ -28,13 +28,15 @@
 - 不在 header 里放代码、路径、工具参数等内容，只放固定的标签名。
 - 不把子会话的标签上卷到父会话。统计方按 `x-zcode-trace-id` 自行聚合。
 
+此头只在进程内用于归因，HTTP 发送前必须移除，详见 [README](README.md)。
+
 ## Header 格式
 
 - 值是逗号分隔的标签，按字典序排列、去重，例如 `workflow_auto,workflow_cmd`。
 - 每个标签匹配 `^[a-z0-9_]{1,64}$`，整个值不超过 256 个字符。
-- 本会话没有标签时不发送该头。值不合法时整头省略，不回退到 provider 静态配置里的同名 header。
+- 本会话没有标签时不生成该头。值不合法时整头省略，不回退到 provider 静态配置里的同名 header。
 - provider 静态配置里的同名 header（不区分大小写）一律剔除，归因值不能被静态配置覆盖。
-- 工作区独立请求（`scope: "workspace"`，例如 git commit message、连接测试）不发送该头：
+- 工作区独立请求（`scope: "workspace"`，例如 git commit message、连接测试）不生成该头：
   这类请求会借用同一工作区里某个会话的 runtime，带上标签会把那个会话的能力串到无关请求上。
 
 ## 标签词表
@@ -187,11 +189,11 @@ Sites 部署标签的补充规则：
                                               └ 会话已落盘：排队写 session entry
                                                 （串行；先读 entry 合并再写；失败只记 warn）
 
-出站请求：runtime 模型句柄在每次 generate/stream 调用时读取 Set 的快照
-          → 调用上下文 modelRequestSessionFeatures → adapter 写出 header
+本地归因：runtime 模型句柄在每次 generate/stream 调用时读取 Set 的快照
+          → 调用上下文 modelRequestSessionFeatures → adapter 生成归因头 → 本地观测 → HTTP 发送前移除
 ```
 
-- 打点同步更新内存，所以打点之后发出的第一个模型请求一定带着新标签，不依赖落盘结果。
+- 打点同步更新内存，所以下一次模型调用的本地归因包含新标签，不依赖落盘结果。
 - session entry 类型为 `runtime/session_features`，id 固定为 `${sessionId}:runtime-session-features`，
   data 为 `{ features: string[] }`。写入是幂等 upsert，`touchSession: false`。
 - 写入串行执行，并在执行时读取最新集合、与 entry 现有标签合并，所以后完成的写入一定包含先完成的写入的全部标签。
@@ -237,7 +239,7 @@ entry 的读写都是 best-effort，标签只用于统计，不能改变主流�
 
 ## 验证
 
-- adapter：generate/stream 都带头；标签排序去重；空集合、非法标签、超长时整头省略；静态同名 header
+- adapter：generate/stream 本地带头、发出前移除；标签排序去重；空集合、非法标签、超长时整头省略；静态同名 header
   （含大小写变体）被剔除；retry 时值不变。
 - runtime 层：同一模型句柄在会话中途新增标签后，下一次调用带上新值；标题、compact、工具内部请求继承
   宿主会话的标签；workspace scope 不带；subagent 复用父句柄时只带子会话自己的标签。

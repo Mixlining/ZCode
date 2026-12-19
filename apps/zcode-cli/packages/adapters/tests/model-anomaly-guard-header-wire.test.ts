@@ -1,17 +1,19 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ModelAnomalyGuardMarker } from "@zcode/contracts";
-import { TestAiSdkModelAdapter, TestProviderConfigFixture } from "./test-provider-config.js";
+import {
+  captureLocalModelRequests,
+  TestAiSdkModelAdapter,
+  TestProviderConfigFixture,
+} from "./test-provider-config.js";
 import { executeAdapterGenerateText, executeAdapterStreamText } from "./test-adapter-model.js";
 
 // 规格：docs/design/v2/model/README.md「x-zcode-anomaly-guard」与 loop/model-anomaly-fallbacks.md §4.3、§5。
-// 经正式 SDK 发出的 HTTP 请求验证。
+// 校验 SDK 组装后的本地归因，并在实际出口确认已剔除。
 const ANOMALY_GUARD_HEADER = "x-zcode-anomaly-guard";
-const CAPTURE_ERROR = "anomaly guard captured";
-afterEach(() => vi.unstubAllGlobals());
 
 describe("x-zcode-anomaly-guard HTTP header", () => {
   it.each([false, true])(
-    "只在兜底触发的请求上发送，去重排序，静态同名 header 被剔除，streaming=%s",
+    "只在兜底触发的请求上生成，去重排序，静态同名 header 被剔除，streaming=%s",
     async (streaming) => {
       const { adapter, requests } = createCapture();
       await captureCall(adapter, streaming, "sess_resend", ["repetition_loop_resend"]);
@@ -47,14 +49,6 @@ describe("x-zcode-anomaly-guard HTTP header", () => {
 
 function createCapture() {
   const requests: Request[] = [];
-  const transport: typeof fetch = async (input, init) => {
-    requests.push(new Request(input, init));
-    return Response.json(
-      { type: "error", error: { type: "invalid_request_error", message: CAPTURE_ERROR } },
-      { status: 400 },
-    );
-  };
-  vi.stubGlobal("fetch", transport);
   const registry = new TestProviderConfigFixture({
     env: {},
     defaultHeaders: { "X-ZCode-Anomaly-Guard": "stale_default" },
@@ -72,6 +66,7 @@ function createCapture() {
   });
   const adapter = new TestAiSdkModelAdapter({
     registry,
+    ...captureLocalModelRequests(requests),
     retry: { baseDelayMs: 0, maxDelayMs: 0, jitter: false, maxAttempts: 1 },
   });
   return { adapter, requests };

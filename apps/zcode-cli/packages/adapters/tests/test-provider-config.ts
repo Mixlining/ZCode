@@ -1,3 +1,5 @@
+import { expect } from "vitest";
+import { MODEL_INTERNAL_HEADER_NAMES } from "@zcode/shared";
 import type { Model, ModelOptions, ModelProperties, ModelSelection } from "@zcode/contracts";
 import {
   ApiKeyAccessConfig,
@@ -25,6 +27,31 @@ import {
   type AiSdkResolvedModel,
 } from "../src/model/model-execution.js";
 import { createTestModelProperties } from "./test-model-format.js";
+
+/** 同时验证 SDK 合并后的本地归因和交给 HTTP 的请求，两侧不得共用可变头。 */
+export function captureLocalModelRequests(
+  requests: Request[],
+  retry = false,
+): Pick<AiSdkModelExecutionOptions, "observeTransport" | "transport"> {
+  return {
+    observeTransport: (send) => async (input, init) => {
+      requests.push(new Request(input, init));
+      return send(input, init);
+    },
+    transport: async (input, init) => {
+      const sent = new Request(input, init);
+      for (const name of MODEL_INTERNAL_HEADER_NAMES) {
+        expect(sent.headers.has(name), name).toBe(false);
+      }
+      expect(sent.headers.get("x-static-marker")).toBe("preserved");
+      // 重试用例首次返回 503，随后返回不可重试的 400。
+      return Response.json(
+        { type: "error", error: { type: "invalid_request_error", message: "headers captured" } },
+        { status: retry && requests.length % 2 === 1 ? 503 : 400 },
+      );
+    },
+  };
+}
 
 interface LegacyTestProviderConfig {
   readonly apiKey?: string;

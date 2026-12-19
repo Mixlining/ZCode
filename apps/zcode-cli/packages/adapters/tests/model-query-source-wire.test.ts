@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ModelNetworkStatusEvent, ModelRequestSessionType } from "@zcode/contracts";
-import { TestAiSdkModelAdapter, TestProviderConfigFixture } from "./test-provider-config.js";
+import {
+  captureLocalModelRequests,
+  TestAiSdkModelAdapter,
+  TestProviderConfigFixture,
+} from "./test-provider-config.js";
 import { executeAdapterGenerateText, executeAdapterStreamText } from "./test-adapter-model.js";
 
 const QUERY_SOURCE_HEADER = "x-zcode-query-source";
-const CAPTURE_ERROR = "query source captured";
-afterEach(() => vi.unstubAllGlobals());
 const providerKinds = ["anthropic", "openai", "openai-compatible"] as const;
 const querySources = [
   "main_turn",
@@ -70,34 +72,34 @@ describe.each(providerKinds)("%s query source HTTP header", (providerKind) => {
     expect(requests.every((request) => !request.headers.has(QUERY_SOURCE_HEADER))).toBe(true);
   });
 
-  it.each([false, true])("其他归因头保持既有 SDK 合并行为，streaming=%s", async (streaming) => {
-    const staticHeaders = {
-      "X-Request-ID": "static-request",
-      "X-Session-ID": "static-session",
-      "X-ZCode-Session-Type": "other",
-      "X-ZCode-Trace-ID": "static-trace",
-    };
-    const events: ModelNetworkStatusEvent[] = [];
-    const { adapter, requests } = createCapture(providerKind, false, staticHeaders);
-    await captureCall(adapter, "compact", streaming, events);
+  it.each([false, true])(
+    "静态保留名不覆盖本地归因，会话头保持既有 SDK 合并行为，streaming=%s",
+    async (streaming) => {
+      const staticHeaders = {
+        "X-Request-ID": "static-request",
+        "X-Session-ID": "static-session",
+        "X-ZCode-Session-Type": "other",
+        "X-ZCode-Trace-ID": "static-trace",
+      };
+      const events: ModelNetworkStatusEvent[] = [];
+      const { adapter, requests } = createCapture(providerKind, false, staticHeaders);
+      await captureCall(adapter, "compact", streaming, events);
 
-    expect(requests).toHaveLength(1);
-    const started = events.find((event) => event.type === "model_request_started")!;
-    expect(started).toBeDefined();
-    // HEAD 实测：SDK 流式与非流式的大小写冲突结果不同，本功能只收口 query-source。
-    const expectedHeaders = streaming
-      ? staticHeaders
-      : {
-          "X-Request-ID": started.requestId,
-          "X-Session-ID": "compact",
-          "X-ZCode-Session-Type": "main",
-          "X-ZCode-Trace-ID": started.traceId,
-        };
-    for (const [name, value] of Object.entries(expectedHeaders)) {
-      expect(requests[0]!.headers.get(name)).toBe(value);
-    }
-    expect(requests[0]!.headers.get(QUERY_SOURCE_HEADER)).toBe("compact");
-  });
+      expect(requests).toHaveLength(1);
+      const started = events.find((event) => event.type === "model_request_started")!;
+      expect(started).toBeDefined();
+      const expectedHeaders = {
+        "X-Request-ID": started.requestId,
+        "X-Session-ID": streaming ? "static-session" : "compact",
+        "X-ZCode-Session-Type": "main",
+        "X-ZCode-Trace-ID": started.traceId,
+      };
+      for (const [name, value] of Object.entries(expectedHeaders)) {
+        expect(requests[0]!.headers.get(name)).toBe(value);
+      }
+      expect(requests[0]!.headers.get(QUERY_SOURCE_HEADER)).toBe("compact");
+    },
+  );
 
   it.each([false, true])(
     "去掉首尾空白，重试保持来源且 request id 更新，streaming=%s",
@@ -125,14 +127,6 @@ function createCapture(
   headers: Record<string, string> = {},
 ) {
   const requests: Request[] = [];
-  const transport: typeof fetch = async (input, init) => {
-    requests.push(new Request(input, init));
-    return Response.json(
-      { type: "error", error: { type: "invalid_request_error", message: CAPTURE_ERROR } },
-      { status: retry && requests.length === 1 ? 503 : 400 },
-    );
-  };
-  vi.stubGlobal("fetch", transport);
   const registry = new TestProviderConfigFixture({
     env: {},
     defaultHeaders: { "X-ZCode-Query-Source": "stale_default" },
@@ -151,6 +145,7 @@ function createCapture(
   });
   const adapter = new TestAiSdkModelAdapter({
     registry,
+    ...captureLocalModelRequests(requests, retry),
     retry: { baseDelayMs: 0, maxDelayMs: 0, jitter: false, maxAttempts: retry ? 2 : 1 },
   });
   return { adapter, requests };

@@ -781,10 +781,8 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
     };
 
     const modelExecutionConfig = createRuntimeAiSdkModelExecutionConfig(options.env, {
-      appVersion,
       endpointRoutingPort: providerEndpointRoutingPort,
       network: configResult.config.network,
-      sourceTitle: options.sourceTitle,
     });
     const modelAdapter =
       options.modelAdapter ??

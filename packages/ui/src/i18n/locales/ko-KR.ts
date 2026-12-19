@@ -4290,6 +4290,17 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "예: https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "일치하는 엔드포인트가 없습니다",
+  "settings.modelProvider.headers": "사용자 지정 요청 헤더(선택 사항)",
+  "settings.modelProvider.addHeader": "헤더 추가",
+  "settings.modelProvider.headerName": "헤더 이름",
+  "settings.modelProvider.headerValue": "헤더 값",
+  "settings.modelProvider.showValue": "값 표시",
+  "settings.modelProvider.hideValue": "값 숨기기",
+  "settings.modelProvider.headerInvalidName": "올바른 HTTP 헤더 이름을 입력하세요.",
+  "settings.modelProvider.headerDuplicate":
+    "헤더 이름은 대소문자를 구분하지 않으며 중복될 수 없습니다.",
+  "settings.modelProvider.headerReserved": "이 이름은 내부 추적용으로 예약되어 전송할 수 없습니다.",
+  "settings.modelProvider.headerInvalidValue": "비어 있지 않은 HTTP 헤더 값을 한 줄로 입력하세요.",
   "settings.modelProvider.apiKey": "API Key",
   "settings.modelProvider.apiKeyPlaceholder": "API Key 입력",
   "settings.modelProvider.apiKeyDisabledHint": "이 공급자를 사용하려면 API Key를 설정하세요.",

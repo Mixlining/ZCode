@@ -17,7 +17,13 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { Switch } from "@/components/ui/switch.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
-import { resolvePendingProviderDraftSave, type ProviderDraftValues } from "./ProviderDraftSave.js";
+import {
+  providerHeaderRows,
+  providerHeaderError,
+  resolvePendingProviderDraftSave,
+  type ProviderDraftValues,
+} from "./ProviderDraftSave.js";
+import { ProviderHeadersEditor } from "./ApiKeyInput.js";
 import {
   ProviderApiKeySection,
   ProviderCardHeader,
@@ -192,6 +198,7 @@ export function InlineEditableProviderCard({
   );
   const [baseUrlValue, setBaseUrlValue] = useState(provider.config.api?.baseUrl ?? "");
   const [apiKeyValue, setApiKeyValue] = useState(getProviderFormApiKey(provider));
+  const [headerRows, setHeaderRows] = useState(() => providerHeaderRows(provider));
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [savingEnabled, setSavingEnabled] = useState(false);
   const authoritativeModels = useMemo(
@@ -212,7 +219,10 @@ export function InlineEditableProviderCard({
   const providerIdRef = useRef(provider.providerId);
   const dirtyProviderFieldsRef = useRef(new Set<keyof ProviderDraftValues>());
   const draftRevisionRef = useRef(0);
-  const lastSubmittedDraftSignatureRef = useRef<string | null>(null);
+  const pendingDraftSaveRef = useRef<{
+    provider: ProviderSettingsFormProvider;
+    done: Promise<void>;
+  } | null>(null);
   const providerDisplayName = resolveModelProviderDisplayName(provider);
   const saveNotificationRef = useRef({
     providerId: provider.providerId,
@@ -233,6 +243,7 @@ export function InlineEditableProviderCard({
     apiFormat: provider.config.api?.type ?? "anthropic-messages",
     baseUrlValue: provider.config.api?.baseUrl ?? "",
     apiKeyValue: getProviderFormApiKey(provider),
+    headerRows,
   });
 
   useEffect(() => {
@@ -247,7 +258,7 @@ export function InlineEditableProviderCard({
       setEditingName(false);
       draftRevisionRef.current += 1;
       dirtyProviderFieldsRef.current.clear();
-      lastSubmittedDraftSignatureRef.current = null;
+      pendingDraftSaveRef.current = null;
     }
     const syncField = <TKey extends keyof ProviderDraftValues>(
       key: TKey,
@@ -263,6 +274,19 @@ export function InlineEditableProviderCard({
     syncField("apiFormat", resolvedApiFormat, setApiFormat);
     syncField("baseUrlValue", resolvedBaseUrl, setBaseUrlValue);
     syncField("apiKeyValue", resolvedApiKey, setApiKeyValue);
+    // 行 ID 仅用于保持输入焦点。保存回写时只比较内容，不用新快照覆盖尚未保存的输入。
+    const incoming = providerHeaderRows(provider);
+    const current = draftRef.current.headerRows;
+    if (
+      incoming.length === current.length &&
+      incoming.every(
+        ({ name, value }, i) => current[i]?.name === name && current[i]?.value === value,
+      )
+    ) {
+      dirtyProviderFieldsRef.current.delete("headerRows");
+    } else {
+      syncField("headerRows", incoming, setHeaderRows);
+    }
   }, [provider]);
 
   const markDraftDirty = useCallback((field: keyof ProviderDraftValues) => {
@@ -388,43 +412,48 @@ export function InlineEditableProviderCard({
   );
 
   const saveProviderWithCleanupGuard = useCallback(
-    async (nextProvider: ProviderSettingsFormProvider, onFailure?: () => void): Promise<void> => {
+    async (nextProvider: ProviderSettingsFormProvider): Promise<void> => {
       const operation = async () => {
         await onSave(nextProvider);
       };
-      await runSaveOperation(operation).catch((error) => {
+      const done = runSaveOperation(operation);
+      pendingDraftSaveRef.current = { provider: nextProvider, done };
+      try {
+        await done;
+      } catch (error) {
         logger.warn("[ModelProviderSection] 自动保存 Provider 草稿失败", {
           providerId: provider.providerId,
           error,
         });
-        onFailure?.();
         throw error;
-      });
+      } finally {
+        if (pendingDraftSaveRef.current?.done === done) pendingDraftSaveRef.current = null;
+      }
     },
     [onSave, provider.providerId, runSaveOperation],
   );
 
   const cancelIdleDraftSaveRef = useRef<() => void>(() => undefined);
 
+  // 失焦提交后，Host 快照可能尚未回写。此时删除刚加的头必须相对已提交值比较，
+  // 否则会把撤销误判为无变化。名称和启停补丁只属于原提交，不随下一次编辑重放。
+  const draftBase = useCallback(() => {
+    const pending = pendingDraftSaveRef.current?.provider;
+    if (!pending || pending.providerId !== provider.providerId) return provider;
+    return { ...provider, config: pending.config, personalConfig: pending.personalConfig };
+  }, [provider]);
+
   const commitPendingDraft = useCallback(
     async (reason: string, nameConfirmed = false): Promise<void> => {
       cancelIdleDraftSaveRef.current();
       const nextProvider = resolvePendingProviderDraftSave({
-        provider,
+        provider: draftBase(),
         draft: draftRef.current,
         readOnlyEndpoints,
         nameConfirmed,
-        now: Date.now,
       });
-      if (!nextProvider) {
-        return;
-      }
-      const signature = JSON.stringify({
-        ...draftRef.current,
-        nameValue: nameConfirmed ? draftRef.current.nameValue : getProviderFormLabel(provider),
-      });
-      if (lastSubmittedDraftSignatureRef.current === signature) return;
-      lastSubmittedDraftSignatureRef.current = signature;
+      // 连接测试必须等待失焦触发的同一笔保存，失败时不能用旧配置继续测试。
+      if (!nextProvider) return pendingDraftSaveRef.current?.done;
 
       // Linux 下点击左侧供应商切换时，输入框 blur 与 Popover 关闭顺序不稳定，
       // 连接草稿可能在组件卸载前还没走到 blur 保存。这里在切换/卸载前兜底提交，
@@ -433,13 +462,9 @@ export function InlineEditableProviderCard({
         providerId: provider.providerId,
         reason,
       });
-      await saveProviderWithCleanupGuard(nextProvider, () => {
-        if (lastSubmittedDraftSignatureRef.current === signature) {
-          lastSubmittedDraftSignatureRef.current = null;
-        }
-      });
+      await saveProviderWithCleanupGuard(nextProvider);
     },
-    [provider, readOnlyEndpoints, saveProviderWithCleanupGuard],
+    [draftBase, provider.providerId, readOnlyEndpoints, saveProviderWithCleanupGuard],
   );
 
   const idleDraftSave = useIdleTrigger(() => {
@@ -454,13 +479,13 @@ export function InlineEditableProviderCard({
     cancelIdleDraftSave();
     setSavingEnabled(true);
     // 同一次保存带上尚未提交的连接草稿，避免开关保存把刚输入的 Key 覆盖回旧值。
+    const base = draftBase();
     const draft =
       resolvePendingProviderDraftSave({
-        provider,
+        provider: base,
         draft: draftRef.current,
         readOnlyEndpoints,
-        now: Date.now,
-      }) ?? provider;
+      }) ?? base;
     try {
       await saveProviderWithCleanupGuard({ ...draft, enabledUpdate: enabled });
     } catch {
@@ -625,13 +650,16 @@ export function InlineEditableProviderCard({
         });
       }
 
+      const error = providerHeaderError(draftRef.current.headerRows);
+      if (error)
+        return { success: false, error: { message: intl.formatMessage({ id: error.message }) } };
       // 连接测试曾把 Renderer 模型快照交给外层重新保存，绕过了模型草稿的
       // revision 边界。现在只 flush 本卡片唯一的 Provider 草稿；Service 会等待同一 Provider
       // 操作队列和 Registry 刷新完成，再按正式 providerId/modelId 创建 Model。
       await commitPendingDraft("connectivity-test");
       return onTestModel(provider.providerId, model);
     },
-    [commitPendingDraft, onTestModel, provider.providerId],
+    [commitPendingDraft, intl, onTestModel, provider.providerId],
   );
 
   const handleModelCommit = useCallback(
@@ -840,6 +868,28 @@ export function InlineEditableProviderCard({
             onApiKeyCompositionStart={handleTechnicalInputCompositionStart}
             onApiKeyCompositionEnd={handleTechnicalInputCompositionEnd}
             onToggleApiKeyVisibility={() => setApiKeyVisible((value) => !value)}
+          />
+        ) : null}
+
+        {provider.config.access?.type === "api-key" ? (
+          <ProviderHeadersEditor
+            key={provider.providerId}
+            rows={headerRows}
+            onChange={(rows) => {
+              markDraftDirty("headerRows");
+              draftRef.current.headerRows = rows;
+              setHeaderRows(rows);
+              // 删除按钮没有后续的输入框失焦事件，立即提交，避免旧保存回写时取消闲时任务。
+              if (rows.length < headerRows.length) {
+                void commitPendingDraft("remove-header").catch(() => undefined);
+              } else if (rows.length === headerRows.length) {
+                scheduleIdleDraftSave();
+              }
+            }}
+            onBlur={saveConnection}
+            onKeyDown={handleTextCommitKeyDown}
+            onCompositionStart={handleTechnicalInputCompositionStart}
+            onCompositionEnd={handleTechnicalInputCompositionEnd}
           />
         ) : null}
 

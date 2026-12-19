@@ -90,3 +90,18 @@ export type ModelConnectivityResult =
         readonly code?: "provider-unavailable" | "model-unavailable";
       };
     };
+
+/** 只供模型调用上下文和进程内诊断使用，设置页与 HTTP 出口共享同一组保留名。 */
+export const MODEL_INTERNAL_HEADERS = {
+  requestId: "x-request-id",
+  queryId: "x-query-id",
+  traceId: "x-zcode-trace-id",
+  sessionType: "x-zcode-session-type",
+  querySource: "x-zcode-query-source",
+  sessionFeatures: "x-zcode-session-features",
+  anomalyGuard: "x-zcode-anomaly-guard",
+} as const;
+
+export const MODEL_INTERNAL_HEADER_NAMES: readonly string[] = Object.freeze(
+  Object.values(MODEL_INTERNAL_HEADERS),
+);

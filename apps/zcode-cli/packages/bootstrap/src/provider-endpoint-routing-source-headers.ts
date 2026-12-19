@@ -29,7 +29,7 @@ export async function createProviderEndpointRoutingSourceHeaders(
   return buildZCodeSourceHeadersFromContext({
     appVersion: env[ZCODE_APP_VERSION_ENV] ?? options.appVersion,
     arch: readOsArch(),
-    // 与模型请求同一取值规则：先认 Desktop 下发的界面语言，再回落 Intl。
+    // 先认 Desktop 下发的界面语言，再回落 Intl。
     clientLanguage: resolveClientLanguageForHeaders(env) ?? "unknown",
     clientTimezone: resolveClientTimezone(),
     deviceMid,

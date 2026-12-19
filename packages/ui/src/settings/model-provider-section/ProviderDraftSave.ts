@@ -1,3 +1,4 @@
+import { MODEL_INTERNAL_HEADER_NAMES } from "@zcode/shared";
 import { isApiKeyAccess, type ProviderApiType } from "@zcode/provider";
 import {
   getProviderFormLabel,
@@ -9,6 +10,40 @@ export interface ProviderDraftValues {
   apiFormat: ProviderApiType;
   baseUrlValue: string;
   apiKeyValue: string;
+  headerRows: ProviderHeaderRow[];
+}
+
+export interface ProviderHeaderRow {
+  id: number;
+  name: string;
+  value: string;
+}
+
+export function providerHeaderRows(provider: ProviderSettingsFormProvider): ProviderHeaderRow[] {
+  if (provider.config.access?.type !== "api-key") return [];
+  return Object.entries(provider.personalConfig.api?.headers ?? {}).map(([name, value], id) => ({
+    id,
+    name,
+    value,
+  }));
+}
+
+export function providerHeaderError(rows: readonly ProviderHeaderRow[]) {
+  const names = new Set<string>();
+  for (const { id, name, value } of rows) {
+    if (!name && !value) continue;
+    // 代理路径使用 Node HTTP，浏览器 Headers 接受的部分控制字符仍会在发送时失败。
+    if (!/^[!#$%&'*+.^_`|~A-Za-z0-9-]+$/.test(name))
+      return { id, message: "settings.modelProvider.headerInvalidName" };
+    const key = name.toLowerCase();
+    if (MODEL_INTERNAL_HEADER_NAMES.includes(key))
+      return { id, message: "settings.modelProvider.headerReserved" };
+    if (names.has(key)) return { id, message: "settings.modelProvider.headerDuplicate" };
+    if (!value.trim() || /[^\t\x20-\x7e\x80-\xff]/.test(value))
+      return { id, message: "settings.modelProvider.headerInvalidValue" };
+    names.add(key);
+  }
+  return null;
 }
 
 function normalizeConfiguredBaseUrl(value: string): string {
@@ -40,7 +75,6 @@ export function resolvePendingProviderDraftSave({
   draft: ProviderDraftValues;
   readOnlyEndpoints?: boolean;
   nameConfirmed?: boolean;
-  now: () => number;
 }): ProviderSettingsFormProvider | null {
   const label = draft.nameValue.trim();
   const baseURL = normalizeConfiguredBaseUrl(draft.baseUrlValue);
@@ -53,16 +87,23 @@ export function resolvePendingProviderDraftSave({
   const keyChanged =
     isApiKeyAccess(provider.config.access) &&
     draft.apiKeyValue !== (provider.config.access.apiKey ?? "");
-  if (!labelChanged && !typeChanged && !urlChanged && !keyChanged) return null;
+  // 只比较个人层，避免首次编辑地址时把继承的请求头固化。无效行保留在草稿里。
+  const headers = Object.fromEntries(
+    draft.headerRows.filter((row) => row.name).map(({ name, value }) => [name, value]),
+  );
+  const headersChanged =
+    provider.config.access?.type === "api-key" &&
+    !providerHeaderError(draft.headerRows) &&
+    JSON.stringify(headers) !== JSON.stringify(provider.personalConfig.api?.headers ?? {});
+  const apiChanged = typeChanged || urlChanged || headersChanged;
+  if (!labelChanged && !apiChanged && !keyChanged) return null;
 
-  // 表单只拥有名称、连接类型、地址和 Key；重建整个 api 会删除隐藏 headers，
-  // 保存 Effective 对象又会把继承字段物化。分别在各自基线上只应用修改过的叶子。
   const apiChanges = {
+    ...(headersChanged ? { headers: Object.keys(headers).length ? headers : undefined } : {}),
     ...(typeChanged || (urlChanged && !provider.config.api?.type) ? { type: draft.apiFormat } : {}),
     ...(urlChanged ? { baseUrl: baseURL || undefined } : {}),
   };
-  const api =
-    typeChanged || urlChanged ? { ...provider.config.api, ...apiChanges } : provider.config.api;
+  const api = apiChanged ? { ...provider.config.api, ...apiChanges } : provider.config.api;
   const access =
     keyChanged && isApiKeyAccess(provider.config.access)
       ? { ...provider.config.access, apiKey: draft.apiKeyValue }
@@ -84,12 +125,14 @@ export function resolvePendingProviderDraftSave({
           },
         }
       : {}),
-    ...(typeChanged || urlChanged
-      ? { api: { ...provider.personalConfig.api, ...apiChanges } }
-      : {}),
+    ...(apiChanged ? { api: { ...provider.personalConfig.api, ...apiChanges } } : {}),
   };
 
-  if (!labelChanged && JSON.stringify(config) === JSON.stringify(provider.config)) {
+  if (
+    !labelChanged &&
+    !headersChanged &&
+    JSON.stringify(config) === JSON.stringify(provider.config)
+  ) {
     return null;
   }
   return {

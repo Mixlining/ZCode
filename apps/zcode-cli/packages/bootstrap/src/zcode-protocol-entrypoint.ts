@@ -440,7 +440,6 @@ export async function runZCodeProtocolAgent(
             ? (sessionId, workspace, observer) =>
                 activeOfficialCommandEndpoint.envForSession(sessionId, workspace, observer)
             : undefined,
-          sourceTitle: "electron",
           onToolExecResource: (params) =>
             connection.send({ method: zcodeProtocolNotifications.toolExecResource, params }),
         }),

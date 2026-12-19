@@ -56,10 +56,8 @@ export async function runRegression(options: RegressionOptions): Promise<Regress
     sourceTitle: "electron",
   });
   const executionConfig = createRuntimeAiSdkModelExecutionConfig(process.env, {
-    appVersion,
     network,
     endpointRoutingPort,
-    sourceTitle: "electron",
   });
   const startedAt = new Date().toISOString();
   const runId = `${startedAt.replaceAll(":", "-")}-${randomUUID()}`;

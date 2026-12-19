@@ -4401,6 +4401,19 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.geminiEndpointPlaceholder":
     "例: https://generativelanguage.googleapis.com",
   "settings.modelProvider.endpointNoMatch": "一致するエンドポイントはありません",
+  "settings.modelProvider.headers": "カスタムリクエストヘッダー（任意）",
+  "settings.modelProvider.addHeader": "ヘッダーを追加",
+  "settings.modelProvider.headerName": "ヘッダー名",
+  "settings.modelProvider.headerValue": "ヘッダーの値",
+  "settings.modelProvider.showValue": "値を表示",
+  "settings.modelProvider.hideValue": "値を非表示",
+  "settings.modelProvider.headerInvalidName": "有効な HTTP ヘッダー名を入力してください。",
+  "settings.modelProvider.headerDuplicate":
+    "大文字と小文字を区別せず、重複しない名前を指定してください。",
+  "settings.modelProvider.headerReserved":
+    "この名前は内部追跡用に予約されているため送信できません。",
+  "settings.modelProvider.headerInvalidValue":
+    "空でない HTTP ヘッダーの値を 1 行で入力してください。",
   "settings.modelProvider.apiKey": "API Key",
   "settings.modelProvider.apiKeyPlaceholder": "API Key を入力",
   "settings.modelProvider.apiKeyDisabledHint":
