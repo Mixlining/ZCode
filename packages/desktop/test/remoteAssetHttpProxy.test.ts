@@ -13,7 +13,8 @@ it("serves the fake CDN through the CONNECT tunnel used by Host ProxyAgent", asy
     expectedHost: "cdn.e2e.invalid",
     mockCdnRoot: root,
   });
-  const dispatcher = new ProxyAgent(proxy.proxyUrl);
+  // undici@8 对明文 http:// 默认改为绝对 URI 转发，显式开启 CONNECT 隧道以匹配 Host ProxyAgent。
+  const dispatcher = new ProxyAgent({ uri: proxy.proxyUrl, proxyTunnel: true });
   try {
     const response = await fetch("http://cdn.e2e.invalid/test/source-server-release.json", {
       dispatcher,

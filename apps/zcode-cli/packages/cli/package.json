@@ -36,8 +36,8 @@
     "@zcode/shared": "workspace:*",
     "@zcode/shared-types": "workspace:*",
     "@zcode/tui": "workspace:*",
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "playwright-core": "1.59.1",
-    "@napi-rs/keyring": "2.1.2"
+    "@napi-rs/keyring": "2.1.3"
   }
 }

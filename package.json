@@ -95,33 +95,33 @@
     "check:e2e-remote-targets": "node scripts/check-e2e-remote-targets.mjs"
   },
   "dependencies": {
-    "border-beam": "^1.0.1",
-    "d3-path": "^3.1.0",
+    "border-beam": "^1.4.1",
+    "d3-path": "^3.1.1",
     "tailwind-scrollbar-hide": "^4.0.0"
   },
   "devDependencies": {
     "@jridgewell/trace-mapping": "0.3.31",
     "@release-it/conventional-changelog": "^10.0.6",
-    "@tanstack/react-virtual": "^3.13.23",
-    "@types/node": "^25.9.9",
+    "@tanstack/react-virtual": "^3.15.4",
+    "@types/node": "^25.9.13",
     "@zcode/shared": "workspace:*",
     "@zcode/zcode-cua": "workspace:*",
-    "concurrently": "^9.1.2",
+    "concurrently": "^9.2.5",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "conventional-changelog-writer": "^8.4.0",
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "husky": "^9.1.7",
     "istanbul-lib-instrument": "6.0.3",
     "jsdom": "^29.1.1",
-    "knip": "^6.0.6",
+    "knip": "^6.56.2",
     "oxfmt": "^0.41.0",
     "oxlint": "^1.96.0",
     "postject": "1.0.0-alpha.6",
     "release-it": "^19.2.4",
-    "tar-stream": "3.1.8",
+    "tar-stream": "3.3.0",
     "ts-morph": "^28.0.0",
-    "tsx": "^4.19.4",
-    "turbo": "^2.4.0",
+    "tsx": "^4.23.16",
+    "turbo": "2.9.8",
     "typescript": "^6.0.3",
     "unbzip2-stream": "1.4.3",
     "vitest": "^4.1.1",
@@ -130,10 +130,10 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
-    "@tanstack/react-virtual": "^3.13.23"
+    "@tanstack/react-virtual": "^3.15.4"
   },
   "engines": {
-    "node": ">=24.23.0"
+    "node": ">=24.24.0"
   },
   "packageManager": "pnpm@11.27.1"
 }

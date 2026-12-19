@@ -45,21 +45,6 @@
     }
   },
   {
-    "package": "quickjs-wasi@2.2.0",
-    "repo": "vercel-labs/quickjs-wasi",
-    "refs": ["v2.2.0", "quickjs-wasi@2.2.0", "2.2.0"],
-    "file": "third-party/upstream/f29b60ea39a2132e3baa98927c2d473b349a54143da44a0c6762b243e6459452.txt",
-    "sha256": "f29b60ea39a2132e3baa98927c2d473b349a54143da44a0c6762b243e6459452",
-    "source": "https://registry.npmjs.org/quickjs-wasi/2.2.0",
-    "evidenceKind": "publisher-license-identifier-and-standard-terms",
-    "license": "MIT",
-    "reviewEvidence": {
-      "checkedOn": "2026-09-21",
-      "result": "The versioned npm archive contains no standalone complete LICENSE; existing publisher declaration and original README license sections remain preserved. Upstream authorization/copyright material is still required to close this review.",
-      "npmArchiveSha256": "f4dd386c2e705ffb8692a8afdc1e3b8ff09c6b8ef3aee48d0537ff71d8839cd1"
-    }
-  },
-  {
     "package": "yoga-layout@3.2.1",
     "file": "third-party/upstream/52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85.txt",
     "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
@@ -106,24 +91,6 @@
     "file": "third-party/upstream/fc7d762e0ebf8720d0a03cf00058aaa3a198347e9651be2f50a25e3b3ec13985.txt",
     "sha256": "fc7d762e0ebf8720d0a03cf00058aaa3a198347e9651be2f50a25e3b3ec13985",
     "source": "node_modules/omggif/README"
-  },
-  {
-    "package": "@hono/node-ws@1.3.0",
-    "repo": "honojs/middleware",
-    "refs": ["2c026b9d5bfff006dc9abdc1b33c53856d2d784f"],
-    "file": "third-party/upstream/c681d64256e752c1435814cf045f4467720a8473e425ea54103a0f5128bfc817.txt",
-    "sha256": "c681d64256e752c1435814cf045f4467720a8473e425ea54103a0f5128bfc817",
-    "source": "https://registry.npmjs.org/@hono%2fnode-ws/1.3.0",
-    "evidenceKind": "publisher-license-identifier-and-standard-terms",
-    "license": "MIT",
-    "reviewEvidence": {
-      "checkedOn": "2026-09-21",
-      "result": "The versioned npm archive contains no standalone complete LICENSE; existing publisher declaration and original README license sections remain preserved. Upstream authorization/copyright material is still required to close this review.",
-      "npmArchiveSha256": "48b94f87b85ca84428491d7275f0fad16450254bd49d9b2b4f621539fda8a2af",
-      "sourceRevision": "2c026b9d5bfff006dc9abdc1b33c53856d2d784f",
-      "sourceTreeUrl": "https://api.github.com/repos/honojs/middleware/git/trees/2c026b9d5bfff006dc9abdc1b33c53856d2d784f?recursive=1",
-      "upstreamLicenseFiles": []
-    }
   },
   {
     "package": "strict-event-emitter@0.5.1",
@@ -529,5 +496,21 @@
     "file": "third-party/upstream/7b62edc3c9ea67b385d8fba0f9d027ec084c2bc7d6837251c68a2d6daf725287.txt",
     "sha256": "7b62edc3c9ea67b385d8fba0f9d027ec084c2bc7d6837251c68a2d6daf725287",
     "source": "node_modules/strictdom/README.md"
+  },
+  {
+    "package": "proxy-agent-negotiate@1.1.0",
+    "repo": "TooTallNate/proxy-agents",
+    "refs": ["proxy-agent-negotiate@1.1.0"],
+    "file": "third-party/upstream/66222a31a08e47324252400241fac589ae708c2332386f5688623bc3d3b71dbe.txt",
+    "sha256": "66222a31a08e47324252400241fac589ae708c2332386f5688623bc3d3b71dbe",
+    "source": "https://registry.npmjs.org/proxy-agent-negotiate/1.1.0",
+    "evidenceKind": "publisher-license-identifier-and-standard-terms",
+    "license": "MIT",
+    "reviewEvidence": {
+      "checkedOn": "2026-12-19",
+      "result": "The versioned npm archive and packages/negotiate source directory contain no standalone complete LICENSE. The publisher MIT identifier and standard terms are preserved; upstream authorization/copyright material is still required to close this review.",
+      "npmArchiveSha256": "6eec23d5d381a8b0ffafe91c19876d3a052e463618695981a7529f3a8bca1997",
+      "upstreamLicenseFiles": []
+    }
   }
 ]

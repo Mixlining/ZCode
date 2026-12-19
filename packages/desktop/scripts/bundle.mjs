@@ -30,10 +30,12 @@ import { stampMacosUpdateManifests } from "./macos-update-manifest.mjs";
 const desktopRoot = resolve(import.meta.dirname, "..");
 const workspaceRoot = resolve(desktopRoot, "../..");
 const requireFromBundle = createRequire(import.meta.url);
+// @electron/asar@4 的 exports 不再暴露 ./package.json，从入口 ./lib/asar.js 回到包根定位 bin/asar.mjs。
 const asarCliPath = resolve(
-  dirname(requireFromBundle.resolve("@electron/asar/package.json")),
+  dirname(requireFromBundle.resolve("@electron/asar")),
+  "..",
   "bin",
-  "asar.js",
+  "asar.mjs",
 );
 const runtimeModuleLookupRoots = [
   desktopRoot,
@@ -104,6 +106,8 @@ const requiredRuntimeModules = [
   "node-forge",
   // Main 静态依赖 PKIjs；收集其完整闭包并校验产物，避免 pnpm 去重后漏包。
   "pkijs",
+  // pkijs@4 将 asn1js 移入 peerDependencies，显式校验避免 app.asar 漏包。
+  "asn1js",
   // 与 tsup external 对齐，保留 ZIP 解包器的 CommonJS 运行时边界。
   "yauzl",
   // Bugfix: 飞书 SDK 为了避开 Electron ESM 动态 require 崩溃会作为外部依赖保留，

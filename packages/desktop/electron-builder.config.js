@@ -120,10 +120,12 @@ const desktopElectronVersion = desktopPackageJson.devDependencies.electron;
 const workspaceDependencyNames = Object.keys(desktopPackageJson.dependencies ?? {}).filter((name) =>
   name.startsWith("@zcode/"),
 );
+// @electron/asar@4 的 exports 不再暴露 ./package.json，从入口 ./lib/asar.js 回到包根定位 bin/asar.mjs。
 const asarCliPath = resolve(
-  dirname(requireFromConfig.resolve("@electron/asar/package.json")),
+  dirname(requireFromConfig.resolve("@electron/asar")),
+  "..",
   "bin",
-  "asar.js",
+  "asar.mjs",
 );
 const REQUIRED_ASAR_RUNTIME_MODULES = [
   "pngjs",
@@ -141,6 +143,9 @@ const REQUIRED_ASAR_RUNTIME_MODULES = [
   "node-forge",
   // Main 静态依赖 PKIjs；收集其完整闭包并校验产物，避免 pnpm 去重后漏包。
   "pkijs",
+  // pkijs@4 将 asn1js 移入 peerDependencies，而 runtime-dependency-closure.mjs 仅遍历
+  // dependencies/optionalDependencies；显式纳入注入清单避免 app.asar 缺失 asn1js。
+  "asn1js",
   // 2.7.0 起 services 新增反馈日志压缩链路并引入 yazl；2.6.0 没有这条启动期依赖，
   // pnpm hoisted 布局下 yazl 可能进了 app.asar，但子依赖 buffer-crc32 没有稳定随包进入产物；
   // 这里显式以 yazl 作为闭包根注入，让递归依赖收集把 ZIP 打包链路所需依赖一起补齐。

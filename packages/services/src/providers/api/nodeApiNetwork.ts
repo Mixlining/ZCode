@@ -282,6 +282,8 @@ async function createDispatcher(
   if (route.kind === "proxy") {
     return new ProxyAgent({
       uri: route.proxyUrl,
+      // undici@8 对明文 http:// 目标默认改为 RFC 9112 绝对 URI 转发；显式开启以保持 CONNECT 隧道契约。
+      proxyTunnel: true,
       proxyTls: ca ? { ca } : undefined,
       requestTls: ca ? { ca } : undefined,
     });

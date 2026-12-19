@@ -1,7 +1,8 @@
 import { createRequire, isBuiltin } from "node:module";
+import { extractFile, listPackage } from "@electron/asar";
 
 const require = createRequire(import.meta.url);
-const { extractFile, listPackage } = require("@electron/asar");
+// @electron/asar@4 起改为纯 ESM 包，不能再通过 createRequire 加载。
 const ts = require("typescript");
 const packagedRuntimeOutputPattern =
   /^\/out\/(main|host|scheduler|preinstalled-tools|preload)\/.+\.(?:js|cjs)$/;

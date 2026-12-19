@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputHashEncoding": "UTF-8 with CRLF normalized to LF; notice and source snapshot hashes remain byte-exact",
   "scope": "Production dependency union across current workspace projects, copied source/assets and native tools; not a per-installer SBOM or a certification of all licensing obligations.",
-  "noticesSha256": "0690951d74f26fdd8e71dbc5c3034b2147dce1dcfd99b56567af07a37db19997",
+  "noticesSha256": "22ad8bcdee91458402ee026ca3b57d3634895b26566064660272324031845581",
   "inputs": {
     ".agents/skills/agent-browser/references/authentication.md": "e2c3b0f4a1dc1368dee821f03c000d818a48421d09f3872525dddffe73f2112b",
     ".agents/skills/agent-browser/references/commands.md": "17522fc56d742663f47231ff06c4811abc87e12c7f78e11f94d253ddd540a909",
@@ -223,17 +223,17 @@
     ".agents/skills/react-best-practices/rules/server-parallel-nested-fetching.md": "4d9c44e579e1286013acf5cb5f65b04297d2b68909f44f8163804656514a78ff",
     ".agents/skills/react-best-practices/rules/server-serialization.md": "4d025c42043c56e6355196a2e885d168cdb15248d0797146c9db838a57b34946",
     ".agents/skills/react-best-practices/SKILL.md": "8c841f73b4f158d617a58d442d55e347f0f8a3c8a58734ccfdf81ce08e169a58",
-    "apps/dev-docs/package.json": "c58fa7e3859a18e9f0f949dcd302346144322b54263ccb5ac8bc7206af040c7d",
-    "apps/zcode-cli/package.json": "904ab38301ddabf0b0189d24e6324b8fc5af3d0d5b9c166a1f99748c9789c8f7",
-    "apps/zcode-cli/packages/adapters/package.json": "b01c451def8d906c859a480b61eb4f722408697b87e3bd595e9b9e59d2ae4281",
-    "apps/zcode-cli/packages/android-emulator-plugin/package.json": "abadf0eaa08c776d22e930e112052673a7a5d9240c97eab108c6dcd845b04c19",
+    "apps/dev-docs/package.json": "c81c03c3c2b2bb57e9da3f360fc6e8daf175fe3d19e9b961c8a8092e70516fcc",
+    "apps/zcode-cli/package.json": "7889da86b924a340bb0c106bcd09642e6ffeea4f5b5a41ac0509940eea843228",
+    "apps/zcode-cli/packages/adapters/package.json": "4b78d20d60110171f9d1b520ce33254288d12e5d195dddd1a294a260fb4cc23e",
+    "apps/zcode-cli/packages/android-emulator-plugin/package.json": "129871190d5e187fd3a53a5aa199a6f142cfeaebcc3d04d06c3ba9f6b50b89cb",
     "apps/zcode-cli/packages/bootstrap/package.json": "28e4fe3d1b2f771497189533778b4e46c46f6246007cd24fef441a2a141ffb40",
-    "apps/zcode-cli/packages/browser-use-plugin/package.json": "05002c7feae5aaccfbae0221cf0b8059500bca7bd50d324c0ce08cc0a94a654b",
-    "apps/zcode-cli/packages/cli/package.json": "601f1a441be35fee79ae6611c8c76f7d0bce9203e408c23b560ff8b46b8c6e89",
+    "apps/zcode-cli/packages/browser-use-plugin/package.json": "99adc6e15a77dc882019edaa7a76f4133eab35dbd82b26d8b332fc3f15bc1692",
+    "apps/zcode-cli/packages/cli/package.json": "5aea45db4c15a507db041a5a2102eb3647f7cc0cde91b19c7e466ba9b00fe624",
     "apps/zcode-cli/packages/contracts/package.json": "11f6b0cd134eda246c77fdae955d48262ad4010d85a34eb96e095f3a3fc1a31d",
     "apps/zcode-cli/packages/core/package.json": "f97981dfa81ef19d2606dd82f8fd91fa41c997285de0d27946aafe5b0d1bba39",
     "apps/zcode-cli/packages/core/src/tool/handlers/generated/bash-command-registry.ts": "60fa5acd9f5c357f4e51b1d1e944ee39da92680e4bc5e98dd708f1457fcf612b",
-    "apps/zcode-cli/packages/debug/package.json": "329a1ec2fc6764c3779dbfdb4b7ceae3b04f693853095e5224a518e0aaf31b65",
+    "apps/zcode-cli/packages/debug/package.json": "f08eaeb68f19e02de022d69d739a408d36f858ed988b32b4c6e69c020c556a22",
     "apps/zcode-cli/packages/design-plugin/package.json": "335c9f43b812117b964720424883216b85c55b44741e1f6907bce83ca0b01755",
     "apps/zcode-cli/packages/design-plugin/skills/design/design-resources/craft/accessibility-baseline.md": "ef6c5f670d114ceb4c347681bcf3be8637e5d1186165a9c79ca265f316c72d11",
     "apps/zcode-cli/packages/design-plugin/skills/design/design-resources/craft/animation-discipline.md": "075273e8404f7931adfe196d508461efdd303b54e0d9a9ef3f642a682c12a760",
@@ -601,9 +601,9 @@
     "apps/zcode-cli/packages/dynamic-workflow/package.json": "9edb746ae170418d81c4431dc16533e814bf3a97e4693a2a94f06b4516151a95",
     "apps/zcode-cli/packages/i18n/package.json": "cd51fc9cda66d726ab54f9821ff748bc150bf4bd84143bb7c8aa9b712a7e6c61",
     "apps/zcode-cli/packages/image-search-plugin/package.json": "f59cba2c8890624a2f5164c9e2f68f808021d2958a7f088544c268eddc9a26a5",
-    "apps/zcode-cli/packages/ios-simulator-plugin/package.json": "8868d3a9a314d12acdfca02210bb55e4da27f03d58ba3c2382939539d5ed8a11",
-    "apps/zcode-cli/packages/node-repl-host/package.json": "88774e2120dc493a4e9ec77e96c90762a773ae1da0d43a8602020f4f6d88d880",
-    "apps/zcode-cli/packages/office-runtime/package.json": "b5487a2a29d5d377f9d24e2ae7f51d74c49936e386b53e21b0099dfa7bd89445",
+    "apps/zcode-cli/packages/ios-simulator-plugin/package.json": "8c3b76b8618858e9d00114e2baad1e882305ab33f7c17a806a8d45edcd472cc8",
+    "apps/zcode-cli/packages/node-repl-host/package.json": "aad5f94dd316f95c6a8b5a390b03395eee4bb2024446643dea1dbb3952c87a9d",
+    "apps/zcode-cli/packages/office-runtime/package.json": "b3ba256face3d53a8e05ba7444e19d6f7f1df54c83c88bdc04e1602a03ebea35",
     "apps/zcode-cli/packages/pdf-plugin/package.json": "f554a63bf3ca77b560067189d4c89dce1b42213fb9cab3894c31188bf467108d",
     "apps/zcode-cli/packages/plugin-creator-plugin/package.json": "17ab1504c465c165b013f983270f54868aa282538557bf6f935daac153e46ba6",
     "apps/zcode-cli/packages/presentations-plugin/package.json": "f356bc61bc1f155d0062515023d7d45552d77ae05a555c121be6773ab9ef25ff",
@@ -615,13 +615,13 @@
     "apps/zcode-cli/packages/superpowers-plugin/package.json": "003495dd8441f4a9b017931e081770a157fa48b895752d0cfe7487d437507685",
     "apps/zcode-cli/packages/swift-bridge/package.json": "958674fcd44c789564ee672b0e6c687f1f900f4286174280700ddfb442d23906",
     "apps/zcode-cli/packages/telemetry/package.json": "e566184af835d07e3e7d03933aa600057c175fb58fbbd5d42882f22186953459",
-    "apps/zcode-cli/packages/tui/package.json": "ff4f0920d12dc4750906a13b763b207b1f4775260ab382e6273993240aaaddac",
+    "apps/zcode-cli/packages/tui/package.json": "f32d9fd3bf3094992d3cf1f6d77c869abf1d95c721fe7ac5bd8c17ce198e32d9",
     "apps/zcode-cli/packages/visualize-plugin/package.json": "32b89b852c2e0dd9d83cde0f56da71252d1e74df942cd83dbbc28f840e4b1b33",
     "apps/zcode-cli/packages/zcode-cua-plugin/package.json": "bced1ac1f3120aac8c8c5d07a6986917aaf68de6378ad9f483143d43da5611db",
     "apps/zcode-cli/packages/zcode-guide-plugin/package.json": "b6b6c4a0097496f5bf8848ad4fecea1c2e9f8a94d4a3b962217a74a6253deacf",
-    "apps/zcode-cli/packages/zcode-site-plugin/package.json": "bcd9ebfc33404c52a76f9352390956907b9d4b0bd4b2f2df8b5dff5f147ebacd",
-    "apps/zcode-cli/tools/prompt-trajectory/package.json": "a8374fef7b1f1814d91dfe5ef5f3d369de8d12f73601dbed6e026f2b12bcca0d",
-    "apps/zcode-cli/tools/provider-regression/package.json": "6f9463e02a1046db1b0ad82986b793ba65c5b6a9a92288eda181a96505747ffd",
+    "apps/zcode-cli/packages/zcode-site-plugin/package.json": "71f88bb1d219d1707e1cbe700016a75766272e380818a3de1da485ea0206ac46",
+    "apps/zcode-cli/tools/prompt-trajectory/package.json": "a80dbc4cd3543168ce2b52d29727ec26eb59645fb6fc23e465ffd2809292610c",
+    "apps/zcode-cli/tools/provider-regression/package.json": "3732ee6799032f94bee41715f8c21271ce29dacd83ade87b355c9276639f547d",
     "apps/zcode-cli/tools/typescript/package.json": "23d7e50d2089d205ce3022c5bafbb6b3e31d000e41ac678a5934e0b72627cf3a",
     "docs/knip/docs/.gitignore": "ceb40af0a4929eda8eb4d8e9562783000df06dd09ef7a4de9f170b7c1b79aaac",
     "docs/knip/docs/astro.config.ts": "9ab1b35b23dc9e39de4b3da49d5c75d09b00581a239f54853ccaafd681208555",
@@ -796,10 +796,10 @@
     "docs/knip/docs/src/styles/theme-light.css": "e2e85900fd43b5b563f56b9ce7e2a09f07d7420a78e80f0133efffeb8fce2aa0",
     "docs/knip/docs/src/util/post.ts": "2bc4d3c8ac6bb121c200d6bddd81627b64d5fbdbdc76850c2b0304c9a8c0c68b",
     "docs/knip/docs/tsconfig.json": "662b1f10a5e572b49a45669e4be9ee46c22f987dcf277c204948777b367df1cd",
-    "package.json": "78ae10457b981957d05ff8f63c378af778fcb25eacf4108501bca9125f82d436",
+    "package.json": "1b1a5cd8f496048129fda8b3fdd7cc445f922ec9f30cd54fd197687ab7530c15",
     "packages/client/package.json": "097391c21311ea0b7e64207f8e2ea7a47bb35ae6bbbaab023ec9d3b38bb494b6",
     "packages/design-runtime/package.json": "b6dc98000617715d546d33c1c2b349dad61953f81ce81b3e549c6fa9eb632879",
-    "packages/desktop/package.json": "b95f5c527103d93ba0f6eadb8daf3ac1b0cffc2f5b889b78925ff47322739163",
+    "packages/desktop/package.json": "7619e68ea937905b415d3051e923c9d6887016b00557c0c10b0869fe8e088fcc",
     "packages/desktop/src/renderer/public/material-icons/3d.svg": "9527b849f0fba57ca7640e2717b3a19cb5f5e046712cbbd8b75d73af338c68fb",
     "packages/desktop/src/renderer/public/material-icons/abap.svg": "1335bd7eb9a0ed49deb622330d680c2e97731726a7a5eee8e4f46dc1e5db4de4",
     "packages/desktop/src/renderer/public/material-icons/abc.svg": "d1a68020e8f020ef29dca5f94dc8613b7ae8fb5b212d8b1cc23b0f975ac7acda",
@@ -1946,11 +1946,11 @@
     "packages/desktop/src/renderer/public/material-icons/zeabur.svg": "8bb7c84934202e9b24842ddb1ca69d316b9d69f1a4f5ebc9bbcce78eb2cea1a7",
     "packages/desktop/src/renderer/public/material-icons/zig.svg": "37be0ce02cf471b18d86150b3c38e80caa7c16c49a15078e7db6f1f41788d101",
     "packages/desktop/src/renderer/public/material-icons/zip.svg": "dad79a45f756542d37abd422502ecfbea15720b92ea1c9d80ef0439ab6b9448a",
-    "packages/e2e-report/package.json": "1c90b67fc257a10c15d978220ed33d9d496a6826f6d76db2035a597252de0dd3",
-    "packages/formal-proof/package.json": "caf35165ad6c76fc43ba95d61ecdf56b30d7e0c857107de3eff0f560d5d8ab6c",
+    "packages/e2e-report/package.json": "d5f8d22927a883c20d64b0907c8d1dc3396353831c98cd4e4ef3e11eb8aa73a5",
+    "packages/formal-proof/package.json": "ad8c7d97b37965383796ad66ba51121d9dcc22f9d0d56187949c3f2d4bb7a657",
     "packages/model-option-map/package.json": "a31a1001128c8eaff2311a9de09aee3a1a7b7872f1e6365687ee5b62a636b16b",
-    "packages/plugin-api/package.json": "35a4a1ab0d6846ba55a81629c0e083e07c65d9bf4983afeceade59e63b4fcca1",
-    "packages/provider-node/package.json": "113ffc324dcfa9fb09c83d41a797578b351bc0bea0db51316032152535323a74",
+    "packages/plugin-api/package.json": "0de30b9627891f0c41ceec4d85024f018870ea8ef49b6cef8f7865379bc6570e",
+    "packages/provider-node/package.json": "0eeca39d926823bfdc015568d5ce65b995c6a54a154b6c0b5495068dd4afe6ce",
     "packages/provider/package.json": "b3e1256e9bb730a36a0267ecbd5be376f0dbdec77384558afe55ad298e68e78e",
     "packages/rpc/examples/01-basic-ipc.ts": "bb4423c1642918846010f9307262c379536ca9541d79df6ebba120b5cf792f3e",
     "packages/rpc/examples/02-proxy-channel.ts": "66dda9aec12cd46da8a56560cb765a3de590917bbc40f329185e6fd05a388fff",
@@ -1973,14 +1973,14 @@
     "packages/rpc/src/proxy-channel.ts": "3b75f890e4676d21f3b5441828b2b1de9ec61d2416b6e28f6759325a740cc2b4",
     "packages/rpc/src/remote.ts": "a11e072d5df7e1c1ce64814a68f72afc081246b364f0da409b5c9d22bc815957",
     "packages/rpc/src/serialization.ts": "fd41df3ba2c5e88a52c6b8045b9e0a663b8ee27b54c0f1e146f10d03f6f773bd",
-    "packages/server/package.json": "f571d2dabbb8986181d2206e27fa76925c0e3591073b7b8fc009bc8d8fae7499",
-    "packages/services/package.json": "36001de1c9df83411deb135b6beb5d791c29343cbd5d75305c711aa78972a507",
+    "packages/server/package.json": "b4bf469c5943b9c27f0030eb6380ec83679a3afb64450a221395646b6a7dbd99",
+    "packages/services/package.json": "bc5d5113567f4120523a5545434d00414863573f410fb177845a433526d91f6d",
     "packages/session-control/package.json": "cfaf2ccfd6c10154ede9f55b77f3428daf2c34671dd9cc305b9c00927c54f773",
-    "packages/share-ui/package.json": "475198f85505fe64cb3fa7cb010fdd9c6e5e72e2b89b6b39465914bc0f4a03b8",
-    "packages/shared/package.json": "8c1fd6fea7da3754527f336329686a20afffcfbcdfdbf76a7087c23dfd9c3454",
+    "packages/share-ui/package.json": "a05eacb95947051ead7cda9232e0df4f51403594e59a0c1bee16a8c9f23c3382",
+    "packages/shared/package.json": "bf13530af26ec90fa4b375a517e871983fa8ebc71a60c7349d6b82e5e011a777",
     "packages/shared/src/zcode-protocol-v4/wire-codec.ts": "ac2494a3acc795c809c94ee9393f50271a9c2a0fd33813459e5ab93842ceef75",
-    "packages/stream-animate/package.json": "57a9a30674b0e4a1679558cd93f27424399d1af3fb8bc01655a7de04f543c39a",
-    "packages/ui/package.json": "57826903027ec14554422aaf21ae26f95f5c21f58763bedd8d3feb73a1dcd724",
+    "packages/stream-animate/package.json": "b44ab76cbe2c721c3be3a63e6b7f9c22886d22b7c3bbd91d63ac7c324bd1a1d7",
+    "packages/ui/package.json": "fd28e61ed018d977abf9b77cce1d7f0b6a4a5cc3b07a1c9e76fcb0ea19cfdbe7",
     "packages/ui/src/components/ai-elements/agent.tsx": "830e7ea9e927de1524851337f1d35bda0e5690e3e4fa307fff854b60006b16c7",
     "packages/ui/src/components/ai-elements/artifact.tsx": "7d73f08864d6280ac86c77d32e56d0e702f8aa6208e5910820139d0fb08ce64c",
     "packages/ui/src/components/ai-elements/attachments.tsx": "7a847ce6c8ac9dc630481a82dd20a5e9e00949bf710a41fea1d32a18123011d8",
@@ -2095,8 +2095,8 @@
     "packages/ui/src/components/ui/ZCodeAboutLogo.tsx": "1e5b7c2e8a9dc98a3c597cbe34122521319eaeb89825e4c41641e77715d1407a",
     "packages/ui/src/lib/builtinSkillI18n.ts": "a7cf4c090c5de4735c70cb868e2a2bcb87994736e15ed558371c2996b081647a",
     "packages/ui/src/styles.css": "18c40306bb636da6ae155680eb9e005a8bfdd40cb285c42760c9e8f16934a519",
-    "packages/web-share/package.json": "d504d8fe26fae557bee20fcb4bd0995ece426cc0618a3ff0f639c68ed1a4aac5",
-    "packages/web/package.json": "728569f0ada25e4e01da8bbd8cd2f4ec745db2ccbebb615dc1c9c25fdf324bd1",
+    "packages/web-share/package.json": "de3cd977d1749aa626511c93861fa2cd34a70af8fade679b4e3da09e4669335a",
+    "packages/web/package.json": "9645fef3045ef9f8b852d15cc3f9cde926e9a3e3c17fa157d76df941ba436b6e",
     "packages/web/public/material-icons/3d.svg": "9527b849f0fba57ca7640e2717b3a19cb5f5e046712cbbd8b75d73af338c68fb",
     "packages/web/public/material-icons/abap.svg": "1335bd7eb9a0ed49deb622330d680c2e97731726a7a5eee8e4f46dc1e5db4de4",
     "packages/web/public/material-icons/abc.svg": "d1a68020e8f020ef29dca5f94dc8613b7ae8fb5b212d8b1cc23b0f975ac7acda",
@@ -3243,8 +3243,8 @@
     "packages/web/public/material-icons/zeabur.svg": "8bb7c84934202e9b24842ddb1ca69d316b9d69f1a4f5ebc9bbcce78eb2cea1a7",
     "packages/web/public/material-icons/zig.svg": "37be0ce02cf471b18d86150b3c38e80caa7c16c49a15078e7db6f1f41788d101",
     "packages/web/public/material-icons/zip.svg": "dad79a45f756542d37abd422502ecfbea15720b92ea1c9d80ef0439ab6b9448a",
-    "packages/zcode-cua/package.json": "e402c1b292353fff6e6a82feaec916f759da7d26cd6a448194c38f0a69a885bf",
-    "packages/zcode-server-cli/package.json": "cd5739e27afc1baa8ed4814a9af2eb11494154a0ea33bb6ee7eb106bd6c9bcdb",
+    "packages/zcode-cua/package.json": "9c56e7659931b3db95e8e0c5f550a30b34ec17a88e9130ab919263e71ec28340",
+    "packages/zcode-server-cli/package.json": "78ba82d2d707a39f270baa177aba0a429ba2915dc56c39bf7d2236bc56327bcc",
     "patches/@ai-sdk__anthropic@3.0.146.patch": "fcafb486e86b56f19185f6fe1a5ed9640ab4bf6133ffbb0d3a7a4b7bbb4fe30b",
     "patches/@ai-sdk__openai-compatible@2.0.96.patch": "3bf9412eb6d9624b9bf6603f7055a6eec4c586741c7ff7542c8e3e77099606a4",
     "patches/@aiden0z__pptx-renderer@1.2.4.patch": "e1a90a724324c45a2cc90cf84d1ae1f35755b8fc9438a208d610960bd0d5f65a",
@@ -3255,13 +3255,13 @@
     "patches/chokidar@4.0.3.patch": "f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807",
     "patches/vitest@4.1.7.patch": "11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0",
     "patches/wdio-electron-service@9.2.1.patch": "52481dae5e76772fcb8c2a9ff42feb3d0e1478e28815a4b975c81b9287e3385f",
-    "pnpm-lock.yaml": "c5e69bb633fe47b64c5cd0840efb9eaaaa11a779771835575fc326f2ac4ac076",
-    "pnpm-workspace.yaml": "6c7dcb1e70801256e56c110450d15a9a92627ab5407c95a405078c8eec4579f9",
+    "pnpm-lock.yaml": "9e6f438119fabaa5b6b6d843a86a8644b6de94926819273b585b981b589bf0bb",
+    "pnpm-workspace.yaml": "9368f438488e174cf9779c042d5b233df60e9d91b7c460ab7dd31fabc307d361",
     "scripts/license-texts/Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "scripts/native-search-tools-config.mjs": "7cadab538877a3f64a3161f1c64ec50fe06c83aa32dbebef3553941c314a689a",
     "scripts/remote-native-search-tools-config.mjs": "2ddb7054e219ea487596cbdcb83d5c7eac9f239cfe169cfac22e3759d95d7c35",
     "third-party/copied-components.json": "36fa8e443c13e95afe2ead06abf0ff1c9e287c6e12e795433269d140e728f205",
-    "third-party/embedded-components.json": "9586ccca15897f56d4ca1d703dffe9e02880fedd766c1dff93f7ac1f52ea891a",
+    "third-party/embedded-components.json": "fe1f6f2e6153368dfa668dc76c4f5074b4502ef6ea8645735bd4c4afa062e6aa",
     "third-party/native-search/licenses/00373c9bf56a894b2ed67586596bc1e8b0630cabbaf1ab46c75fc754b6bcd1ce.txt": "00373c9bf56a894b2ed67586596bc1e8b0630cabbaf1ab46c75fc754b6bcd1ce",
     "third-party/native-search/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
     "third-party/native-search/licenses/029d615cc92cc216eeefa50fea59bb9838e8e8f22a9f19ec5ee224a31ec9f383.txt": "029d615cc92cc216eeefa50fea59bb9838e8e8f22a9f19ec5ee224a31ec9f383",
@@ -3377,12 +3377,13 @@
     "third-party/native-search/licenses/f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af.txt": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
     "third-party/native-search/licenses/f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505.txt": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505",
     "third-party/native-search/sources.json": "3ed43433e5a4c684c0d751bc03facc3f020d5077d8ffd299156a54b51a1ec6d9",
-    "third-party/npm-overrides.json": "346770e959de8b58ef6cf824955d7c47f18f7787c92817edbdb6426cbef54d26",
+    "third-party/npm-overrides.json": "1d401f14201592cd7bd96b86dcc54fd387b06dd677d1d203fae84e4d7a730575",
     "third-party/runtime/node-22.16.0-LICENSE.txt": "1ae62e2015784ba438db7b04ebd33f3c4ff3efdb824c111c4ececd99945fd52d",
     "third-party/runtime/node-24.21.0-LICENSE.txt": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
     "third-party/runtime/node-24.22.2-LICENSE.txt": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
     "third-party/runtime/node-24.23.0-LICENSE.txt": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b",
-    "third-party/runtime/sources.json": "818668463fb0e3d7b038d8297645329d1acbdf38f911f4a7f7bc0987c59f3047",
+    "third-party/runtime/node-24.24.0-LICENSE.txt": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b",
+    "third-party/runtime/sources.json": "d1e53f480ff187ca06f6da46161444c30171a7c7ca180b6cf1b25c1cf824e53d",
     "third-party/upstream/000ffa2d773c511f4459fb31d89f841806f93bf5caf2050468ab2097c081b443.txt": "000ffa2d773c511f4459fb31d89f841806f93bf5caf2050468ab2097c081b443",
     "third-party/upstream/008e874a2c93aa78c4b68fcf5579e42658d7eb6c1b41bf1b63b82502f68819b7.txt": "008e874a2c93aa78c4b68fcf5579e42658d7eb6c1b41bf1b63b82502f68819b7",
     "third-party/upstream/014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff.txt": "014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff",
@@ -3426,6 +3427,7 @@
     "third-party/upstream/5f745b8244890bde0a2258fe32342d60c577fad043e8601d923690a5bfe1b54f.txt": "5f745b8244890bde0a2258fe32342d60c577fad043e8601d923690a5bfe1b54f",
     "third-party/upstream/5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd.txt": "5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd",
     "third-party/upstream/62928eb197fe4662d1efc3af0735b3ba5df3c0308badd9a2baf2b619009f5366.txt": "62928eb197fe4662d1efc3af0735b3ba5df3c0308badd9a2baf2b619009f5366",
+    "third-party/upstream/66222a31a08e47324252400241fac589ae708c2332386f5688623bc3d3b71dbe.txt": "66222a31a08e47324252400241fac589ae708c2332386f5688623bc3d3b71dbe",
     "third-party/upstream/66aa9feab8bb39aceebd69f2a357015d57ceab486d3c7a19ff8d3d4110a6d101.txt": "66aa9feab8bb39aceebd69f2a357015d57ceab486d3c7a19ff8d3d4110a6d101",
     "third-party/upstream/6ae13df543a24b3fb18c25182cf4f084132f799ea9225410f7037888401b7469.txt": "6ae13df543a24b3fb18c25182cf4f084132f799ea9225410f7037888401b7469",
     "third-party/upstream/6d3011c008b1b4290f4f5713d86550bcc4b57ab477d9ed5eb893c6a7042add57.txt": "6d3011c008b1b4290f4f5713d86550bcc4b57ab477d9ed5eb893c6a7042add57",
@@ -3453,7 +3455,6 @@
     "third-party/upstream/bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
     "third-party/upstream/bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526.txt": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
     "third-party/upstream/c5adaf9051f20a1bbeecfb39de415cac1fef591d4fcda2b55d66b31354fdba1e.txt": "c5adaf9051f20a1bbeecfb39de415cac1fef591d4fcda2b55d66b31354fdba1e",
-    "third-party/upstream/c681d64256e752c1435814cf045f4467720a8473e425ea54103a0f5128bfc817.txt": "c681d64256e752c1435814cf045f4467720a8473e425ea54103a0f5128bfc817",
     "third-party/upstream/c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0.txt": "c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0",
     "third-party/upstream/cb992262f361a5359e6771c28740d33c7041e15332ae8537fae40538992591a9.txt": "cb992262f361a5359e6771c28740d33c7041e15332ae8537fae40538992591a9",
     "third-party/upstream/cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c.txt": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
@@ -3470,7 +3471,6 @@
     "third-party/upstream/ebb2e920800c6353474e3e23d84f714ee8aaecd8f5a71851aa03594a4129d855.txt": "ebb2e920800c6353474e3e23d84f714ee8aaecd8f5a71851aa03594a4129d855",
     "third-party/upstream/f158b3bd10b867740fdbf81447216f1f8685473acf61e6a105ef91ba9fe8ebc3.txt": "f158b3bd10b867740fdbf81447216f1f8685473acf61e6a105ef91ba9fe8ebc3",
     "third-party/upstream/f18c12b8e7daf98d572518b7db133b2dc66a713921dac4825410dd656e0c1a1a.txt": "f18c12b8e7daf98d572518b7db133b2dc66a713921dac4825410dd656e0c1a1a",
-    "third-party/upstream/f29b60ea39a2132e3baa98927c2d473b349a54143da44a0c6762b243e6459452.txt": "f29b60ea39a2132e3baa98927c2d473b349a54143da44a0c6762b243e6459452",
     "third-party/upstream/f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af.txt": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
     "third-party/upstream/fc7d762e0ebf8720d0a03cf00058aaa3a198347e9651be2f50a25e3b3ec13985.txt": "fc7d762e0ebf8720d0a03cf00058aaa3a198347e9651be2f50a25e3b3ec13985"
   },
@@ -3982,7 +3982,7 @@
     },
     {
       "name": "@babel/runtime",
-      "version": "7.29.13",
+      "version": "7.29.20",
       "license": "MIT",
       "repository": "https://github.com/babel/babel.git",
       "notices": [
@@ -4482,22 +4482,6 @@
     },
     {
       "name": "@hono/node-server",
-      "version": "1.19.14",
-      "license": "MIT",
-      "repository": "https://github.com/honojs/node-server.git",
-      "notices": [
-        {
-          "member": "LICENSE",
-          "sha256": "6895190430d809c4c57a7582ecc2f99acbc2ea39a5dfad20262a41d5b3e91733"
-        },
-        {
-          "member": "README.md (license section)",
-          "sha256": "daf005969aac8cb4283b3777361f0244f4cce898b9a983a60b7f0d9e96f559bf"
-        }
-      ]
-    },
-    {
-      "name": "@hono/node-server",
       "version": "1.19.19",
       "license": "MIT",
       "repository": "https://github.com/honojs/node-server.git",
@@ -4513,18 +4497,34 @@
       ]
     },
     {
+      "name": "@hono/node-server",
+      "version": "2.1.13",
+      "license": "MIT",
+      "repository": "git+https://github.com/honojs/node-server.git",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "6895190430d809c4c57a7582ecc2f99acbc2ea39a5dfad20262a41d5b3e91733"
+        },
+        {
+          "member": "README.md (license section)",
+          "sha256": "daf005969aac8cb4283b3777361f0244f4cce898b9a983a60b7f0d9e96f559bf"
+        }
+      ]
+    },
+    {
       "name": "@hono/node-ws",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "license": "MIT",
       "repository": "git+https://github.com/honojs/middleware.git",
       "notices": [
         {
-          "member": "README.md (license section)",
-          "sha256": "daf005969aac8cb4283b3777361f0244f4cce898b9a983a60b7f0d9e96f559bf"
+          "member": "LICENSE",
+          "sha256": "6895190430d809c4c57a7582ecc2f99acbc2ea39a5dfad20262a41d5b3e91733"
         },
         {
-          "member": "https://registry.npmjs.org/@hono%2fnode-ws/1.3.0",
-          "sha256": "c681d64256e752c1435814cf045f4467720a8473e425ea54103a0f5128bfc817"
+          "member": "README.md (license section)",
+          "sha256": "daf005969aac8cb4283b3777361f0244f4cce898b9a983a60b7f0d9e96f559bf"
         }
       ]
     },
@@ -5536,7 +5536,7 @@
     },
     {
       "name": "@modelcontextprotocol/client",
-      "version": "2.4.0",
+      "version": "2.6.0",
       "license": "Apache-2.0",
       "repository": "git+https://github.com/modelcontextprotocol/typescript-sdk.git",
       "notices": [
@@ -5548,7 +5548,7 @@
     },
     {
       "name": "@modelcontextprotocol/core",
-      "version": "2.4.0",
+      "version": "2.6.0",
       "license": "Apache-2.0",
       "repository": "git+https://github.com/modelcontextprotocol/typescript-sdk.git",
       "notices": [
@@ -5560,7 +5560,7 @@
     },
     {
       "name": "@modelcontextprotocol/ext-apps",
-      "version": "2.0.4",
+      "version": "2.2.0",
       "license": "MIT",
       "repository": "git+https://github.com/modelcontextprotocol/ext-apps.git",
       "notices": [
@@ -5572,7 +5572,7 @@
     },
     {
       "name": "@modelcontextprotocol/sdk",
-      "version": "1.32.2",
+      "version": "1.32.3",
       "license": "MIT",
       "repository": "git+https://github.com/modelcontextprotocol/typescript-sdk.git",
       "notices": [
@@ -5588,7 +5588,7 @@
     },
     {
       "name": "@modelcontextprotocol/server",
-      "version": "2.4.0",
+      "version": "2.6.0",
       "license": "Apache-2.0",
       "repository": "git+https://github.com/modelcontextprotocol/typescript-sdk.git",
       "notices": [
@@ -5720,7 +5720,7 @@
     },
     {
       "name": "@napi-rs/keyring-darwin-arm64",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
@@ -5732,7 +5732,7 @@
     },
     {
       "name": "@napi-rs/keyring-darwin-x64",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
@@ -5744,79 +5744,79 @@
     },
     {
       "name": "@napi-rs/keyring-linux-arm64-gnu",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
         {
           "member": "LICENSE.third-party.md",
-          "sha256": "7e31f56ddc47a7e8c30974772c4bfa1562f275c375dd29e783419396065dfa37"
+          "sha256": "2f64b316f7032b1d887dd988044c7f42ddd9687a268d7c7b2e8d8ef4874e1422"
         }
       ]
     },
     {
       "name": "@napi-rs/keyring-linux-arm64-musl",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
         {
           "member": "LICENSE.third-party.md",
-          "sha256": "9b5947802e92241beb5d58f7b1199832cea3bdc94f902fdf1f112d80b34f3fed"
+          "sha256": "5cb6bd1d65bf6c6024a061d1c4d55b5334276f9aeb95ebc8fd515851a7d5047a"
         }
       ]
     },
     {
       "name": "@napi-rs/keyring-linux-x64-gnu",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
         {
           "member": "LICENSE.third-party.md",
-          "sha256": "f5d5938861d065ae52ff874eb7abf43d22b2d2ffa49666dd175c637b8d614a27"
+          "sha256": "140f4c99c136e79bd2374e37031f2b830250f166a84da13826f62e800bf2273b"
         }
       ]
     },
     {
       "name": "@napi-rs/keyring-linux-x64-musl",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
         {
           "member": "LICENSE.third-party.md",
-          "sha256": "79ad91e4c1113391cd0e4adecff775bdcf15f371adb89e7d0faf758393f56817"
+          "sha256": "65c140155a39eabb1600d073ac767926de891895e204ebc72a8cd0db5646f9c6"
         }
       ]
     },
     {
       "name": "@napi-rs/keyring-win32-arm64-msvc",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
         {
           "member": "LICENSE.third-party.md",
-          "sha256": "c3f500ee3f17e44814aa93f80634805b4245533e2831096a9490eb31877ce2e3"
+          "sha256": "ffc708d9c7fae459e8126c2d6f95699a049c4485731004957eacc4049f2a639c"
         }
       ]
     },
     {
       "name": "@napi-rs/keyring-win32-x64-msvc",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
         {
           "member": "LICENSE.third-party.md",
-          "sha256": "7ba6d9c1629dfc7cd6312ea17713214d7a7147f2cb673f6a937588c7d1ec2d93"
+          "sha256": "50e6326dc642c1d8c9b6f6b0dc3ab8649ae28e53b961ddf9592116671225d60f"
         }
       ]
     },
     {
       "name": "@napi-rs/keyring",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "license": "MIT",
       "repository": "https://github.com/Brooooooklyn/keyring-node",
       "notices": [
@@ -5861,6 +5861,22 @@
     {
       "name": "@noble/hashes",
       "version": "1.8.0",
+      "license": "MIT",
+      "repository": "git+https://github.com/paulmillr/noble-hashes.git",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec"
+        },
+        {
+          "member": "README.md (license section)",
+          "sha256": "7b306feca513554815797ea7164cc1eb3657566b50a8d5ff38613dc8196336b3"
+        }
+      ]
+    },
+    {
+      "name": "@noble/hashes",
+      "version": "2.5.1",
       "license": "MIT",
       "repository": "git+https://github.com/paulmillr/noble-hashes.git",
       "notices": [
@@ -5971,6 +5987,18 @@
         {
           "member": "README.md (license section)",
           "sha256": "9cfa86899ccd67b76331431bbff57cbe15ceabb2e393aeb5a56c7a958dabd595"
+        }
+      ]
+    },
+    {
+      "name": "@peculiar/utils",
+      "version": "4.1.1",
+      "license": "MIT",
+      "repository": "https://github.com/PeculiarVentures/pvtsutils",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "ce2ae0f0066d1be56ab4ec851cc611805bb95cdc8dd858b301e22ee54b351d43"
         }
       ]
     },
@@ -7355,7 +7383,7 @@
     },
     {
       "name": "@streamdown/mermaid",
-      "version": "1.0.4",
+      "version": "1.0.6",
       "license": "Apache-2.0",
       "repository": "git+https://github.com/vercel/streamdown.git",
       "notices": [
@@ -8023,7 +8051,7 @@
     },
     {
       "name": "@types/node",
-      "version": "25.9.9",
+      "version": "25.9.13",
       "license": "MIT",
       "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
       "notices": [
@@ -8083,7 +8111,7 @@
     },
     {
       "name": "@types/react",
-      "version": "19.3.3",
+      "version": "19.3.4",
       "license": "MIT",
       "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
       "notices": [
@@ -8563,7 +8591,7 @@
     },
     {
       "name": "asn1js",
-      "version": "3.1.0",
+      "version": "4.1.0",
       "license": "BSD-3-Clause",
       "repository": "https://github.com/PeculiarVentures/ASN1.js",
       "notices": [
@@ -8573,7 +8601,7 @@
         },
         {
           "member": "README.md (license section)",
-          "sha256": "019e9cb79f848d4b3e1beffd88d67b3f6001e1086114aa2e4156f97420f13d29"
+          "sha256": "7ebd16d80c0134881a41d070c882b5b4d0b33aa3fc2595c4a2e8d36545fed46f"
         }
       ]
     },
@@ -8735,7 +8763,7 @@
     },
     {
       "name": "basic-ftp",
-      "version": "5.2.2",
+      "version": "6.2.6",
       "license": "MIT",
       "repository": "https://github.com/patrickjuchli/basic-ftp.git",
       "notices": [
@@ -8803,9 +8831,9 @@
     },
     {
       "name": "border-beam",
-      "version": "1.0.1",
+      "version": "1.4.1",
       "license": "MIT",
-      "repository": "git+https://github.com/Jakubantalik/border-beam.git",
+      "repository": "git+https://github.com/Jakubantalik/Libraries.dev.git",
       "notices": [
         {
           "member": "LICENSE",
@@ -8819,9 +8847,9 @@
     },
     {
       "name": "brace-expansion",
-      "version": "5.0.5",
+      "version": "5.0.12",
       "license": "MIT",
-      "repository": "git+ssh://git@github.com/juliangruber/brace-expansion.git",
+      "repository": "git+https://github.com/juliangruber/brace-expansion.git",
       "notices": [
         {
           "member": "LICENSE",
@@ -8939,17 +8967,17 @@
     },
     {
       "name": "bytestreamjs",
-      "version": "2.0.1",
+      "version": "3.0.0",
       "license": "BSD-3-Clause",
-      "repository": "git://github.com/PeculiarVentures/ByteStream.js.git",
+      "repository": "https://github.com/PeculiarVentures/ByteStream.js",
       "notices": [
         {
           "member": "LICENSE",
           "sha256": "f0fd6a4bf9bf46cfcea2005f800305fbb72cd0152b3c269cf496388258ee08f9"
         },
         {
-          "member": "README.MD (license section)",
-          "sha256": "3c762cc2e0de215fc1f077709f456994a309604c38491050ac7a1e260899ce4b"
+          "member": "README.md (license section)",
+          "sha256": "afaaa861a972f79aef2b01c2c8426243702884cd1ab6b18ca4335712672a55c7"
         }
       ]
     },
@@ -10078,6 +10106,18 @@
       ]
     },
     {
+      "name": "d3-path",
+      "version": "3.1.1",
+      "license": "ISC",
+      "repository": "https://github.com/d3/d3-path.git",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "f5dff44740d51a1849b4d16b657eccf60577fb5d28d8ee46d33dcc780a11f94a"
+        }
+      ]
+    },
+    {
       "name": "d3-polygon",
       "version": "3.0.1",
       "license": "ISC",
@@ -10443,7 +10483,7 @@
     },
     {
       "name": "degenerator",
-      "version": "7.0.1",
+      "version": "7.0.2",
       "license": "MIT",
       "repository": "https://github.com/TooTallNate/proxy-agents.git",
       "notices": [
@@ -10694,6 +10734,18 @@
       ]
     },
     {
+      "name": "dotenv",
+      "version": "18.0.10",
+      "license": "BSD-2-Clause",
+      "repository": "git://github.com/motdotla/dotenv.git",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "74b629b24865e1e83c5277ee84590b7937644d6fd959d0c7bdce758676cd2ced"
+        }
+      ]
+    },
+    {
       "name": "dunder-proto",
       "version": "1.0.1",
       "license": "MIT",
@@ -10755,7 +10807,7 @@
     },
     {
       "name": "electron-to-chromium",
-      "version": "1.5.501",
+      "version": "1.5.513",
       "license": "ISC",
       "repository": "git+https://github.com/Kilian/electron-to-chromium.git",
       "notices": [
@@ -10783,7 +10835,7 @@
     },
     {
       "name": "electron",
-      "version": "44.12.1",
+      "version": "44.13.3",
       "license": "MIT",
       "repository": "https://github.com/electron/electron",
       "notices": [
@@ -11219,22 +11271,6 @@
     },
     {
       "name": "eventsource-parser",
-      "version": "3.1.0",
-      "license": "MIT",
-      "repository": "git+ssh://git@github.com/rexxars/eventsource-parser.git",
-      "notices": [
-        {
-          "member": "LICENSE",
-          "sha256": "835eb611a23301b27115ca1be9f754c876e643ceb7fe63049c6b50609a1cafeb"
-        },
-        {
-          "member": "README.md (license section)",
-          "sha256": "f9393fc579597ec74f5bf505cb3b15a6ce8df99d879fe7429dbad0f988e36182"
-        }
-      ]
-    },
-    {
-      "name": "eventsource-parser",
       "version": "3.1.1",
       "license": "MIT",
       "repository": "git+ssh://git@github.com/rexxars/eventsource-parser.git",
@@ -11587,7 +11623,7 @@
     },
     {
       "name": "form-data",
-      "version": "4.0.5",
+      "version": "4.0.6",
       "license": "MIT",
       "repository": "git://github.com/form-data/form-data.git",
       "notices": [
@@ -11603,7 +11639,7 @@
     },
     {
       "name": "form-data",
-      "version": "4.0.6",
+      "version": "4.0.7",
       "license": "MIT",
       "repository": "git://github.com/form-data/form-data.git",
       "notices": [
@@ -11843,7 +11879,7 @@
     },
     {
       "name": "get-uri",
-      "version": "8.0.0",
+      "version": "8.0.2",
       "license": "MIT",
       "repository": "https://github.com/TooTallNate/proxy-agents.git",
       "notices": [
@@ -12247,7 +12283,7 @@
     },
     {
       "name": "hono",
-      "version": "4.12.12",
+      "version": "4.13.23",
       "license": "MIT",
       "repository": "git+https://github.com/honojs/hono.git",
       "notices": [
@@ -12263,7 +12299,7 @@
     },
     {
       "name": "hono",
-      "version": "4.13.23",
+      "version": "4.13.27",
       "license": "MIT",
       "repository": "git+https://github.com/honojs/hono.git",
       "notices": [
@@ -12355,7 +12391,7 @@
     },
     {
       "name": "http-proxy-agent",
-      "version": "9.0.0",
+      "version": "9.1.0",
       "license": "MIT",
       "repository": "https://github.com/TooTallNate/proxy-agents.git",
       "notices": [
@@ -12395,7 +12431,7 @@
     },
     {
       "name": "https-proxy-agent",
-      "version": "9.0.0",
+      "version": "9.1.0",
       "license": "MIT",
       "repository": "https://github.com/TooTallNate/proxy-agents.git",
       "notices": [
@@ -14787,7 +14823,7 @@
     },
     {
       "name": "minimatch",
-      "version": "10.2.5",
+      "version": "10.2.6",
       "license": "BlueOak-1.0.0",
       "repository": "git@github.com:isaacs/minimatch",
       "notices": [
@@ -15075,7 +15111,7 @@
     },
     {
       "name": "node-forge",
-      "version": "1.4.3",
+      "version": "1.4.4",
       "license": "(BSD-3-Clause OR GPL-2.0)",
       "repository": "https://github.com/digitalbazaar/forge",
       "notices": [
@@ -15087,7 +15123,7 @@
     },
     {
       "name": "node-forge",
-      "version": "1.4.4",
+      "version": "1.4.5",
       "license": "(BSD-3-Clause OR GPL-2.0)",
       "repository": "https://github.com/digitalbazaar/forge",
       "notices": [
@@ -15419,7 +15455,7 @@
     },
     {
       "name": "pac-proxy-agent",
-      "version": "9.0.1",
+      "version": "9.1.1",
       "license": "MIT",
       "repository": "https://github.com/TooTallNate/proxy-agents.git",
       "notices": [
@@ -15431,7 +15467,7 @@
     },
     {
       "name": "pac-resolver",
-      "version": "9.0.1",
+      "version": "9.0.2",
       "license": "MIT",
       "repository": "https://github.com/TooTallNate/proxy-agents.git",
       "notices": [
@@ -15903,7 +15939,7 @@
     },
     {
       "name": "pkijs",
-      "version": "3.4.3",
+      "version": "4.0.1",
       "license": "BSD-3-Clause",
       "repository": "https://github.com/PeculiarVentures/PKI.js",
       "notices": [
@@ -16023,7 +16059,7 @@
     },
     {
       "name": "postcss",
-      "version": "8.5.32",
+      "version": "8.5.34",
       "license": "MIT",
       "repository": "postcss/postcss",
       "notices": [
@@ -16190,8 +16226,20 @@
       ]
     },
     {
+      "name": "proxy-agent-negotiate",
+      "version": "1.1.0",
+      "license": "MIT",
+      "repository": "https://github.com/TooTallNate/proxy-agents.git",
+      "notices": [
+        {
+          "member": "https://registry.npmjs.org/proxy-agent-negotiate/1.1.0",
+          "sha256": "66222a31a08e47324252400241fac589ae708c2332386f5688623bc3d3b71dbe"
+        }
+      ]
+    },
+    {
       "name": "proxy-agent",
-      "version": "8.0.1",
+      "version": "8.0.3",
       "license": "MIT",
       "repository": "https://github.com/TooTallNate/proxy-agents.git",
       "notices": [
@@ -16222,30 +16270,6 @@
         {
           "member": "LICENSE",
           "sha256": "f55828df4b8752c48e765a806465b76a103e3cb363379c569b15a1df2ba2d79e"
-        }
-      ]
-    },
-    {
-      "name": "pvtsutils",
-      "version": "1.3.6",
-      "license": "MIT",
-      "repository": "git+https://github.com/PeculiarVentures/pvtsutils",
-      "notices": [
-        {
-          "member": "LICENSE",
-          "sha256": "c620c1d08a47c93ce242914a4269b86e41df5a97845325725a5f83d5d6f9d7fd"
-        }
-      ]
-    },
-    {
-      "name": "pvutils",
-      "version": "1.2.0",
-      "license": "MIT",
-      "repository": "https://github.com/PeculiarVentures/pvutils",
-      "notices": [
-        {
-          "member": "LICENSE",
-          "sha256": "15c88630f1e778db64a446cb31b67362cc9eb7a048fdf5ac7ab51905b74464cd"
         }
       ]
     },
@@ -16295,13 +16319,17 @@
     },
     {
       "name": "quickjs-wasi",
-      "version": "2.2.0",
+      "version": "3.10.0",
       "license": "MIT",
       "repository": "git://github.com/vercel-labs/quickjs-wasi.git",
       "notices": [
         {
-          "member": "https://registry.npmjs.org/quickjs-wasi/2.2.0",
-          "sha256": "f29b60ea39a2132e3baa98927c2d473b349a54143da44a0c6762b243e6459452"
+          "member": "LICENSE",
+          "sha256": "f7735da3b2531ddf451937117343cfadb853fd8054b499e7a70695dc57ffd184"
+        },
+        {
+          "member": "README.md (license section)",
+          "sha256": "44faefcb5cf66a9e461fded17be0a913e2430665ee1fc0fe659287a382ce20af"
         }
       ]
     },
@@ -17567,7 +17595,7 @@
     },
     {
       "name": "socks-proxy-agent",
-      "version": "10.0.0",
+      "version": "10.1.0",
       "license": "MIT",
       "repository": "https://github.com/TooTallNate/proxy-agents.git",
       "notices": [
@@ -18043,7 +18071,7 @@
     },
     {
       "name": "tar",
-      "version": "8.1.3",
+      "version": "8.1.10",
       "license": "BlueOak-1.0.0",
       "repository": "git+https://github.com/isaacs/node-tar.git",
       "notices": [
@@ -18499,6 +18527,30 @@
       "license": "MIT",
       "repository": "git+https://github.com/nodejs/undici.git",
       "notices": [
+        {
+          "member": "lib/web/fetch/LICENSE",
+          "sha256": "a21d6c8d3fc631198b97e57584697f7f9c37805c71c6cf9a12e4442b40394b88"
+        },
+        {
+          "member": "LICENSE",
+          "sha256": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27"
+        },
+        {
+          "member": "README.md (license section)",
+          "sha256": "daf005969aac8cb4283b3777361f0244f4cce898b9a983a60b7f0d9e96f559bf"
+        }
+      ]
+    },
+    {
+      "name": "undici",
+      "version": "8.14.1",
+      "license": "MIT",
+      "repository": "git+https://github.com/nodejs/undici.git",
+      "notices": [
+        {
+          "member": "lib/milo/LICENSE.md",
+          "sha256": "ca5cc852fbcbe4598fe1f8b04c103c8073a64fa9cbb14b358bfdd87232ae8bd9"
+        },
         {
           "member": "lib/web/fetch/LICENSE",
           "sha256": "a21d6c8d3fc631198b97e57584697f7f9c37805c71c6cf9a12e4442b40394b88"
@@ -19367,7 +19419,7 @@
     },
     {
       "name": "ws",
-      "version": "8.23.1",
+      "version": "8.23.4",
       "license": "MIT",
       "repository": "git+https://github.com/websockets/ws.git",
       "notices": [
@@ -33798,45 +33850,6 @@
       }
     },
     {
-      "package": "quickjs-wasi@2.2.0",
-      "repo": "vercel-labs/quickjs-wasi",
-      "refs": [
-        "v2.2.0",
-        "quickjs-wasi@2.2.0",
-        "2.2.0"
-      ],
-      "file": "third-party/upstream/f29b60ea39a2132e3baa98927c2d473b349a54143da44a0c6762b243e6459452.txt",
-      "sha256": "f29b60ea39a2132e3baa98927c2d473b349a54143da44a0c6762b243e6459452",
-      "source": "https://registry.npmjs.org/quickjs-wasi/2.2.0",
-      "evidenceKind": "publisher-license-identifier-and-standard-terms",
-      "license": "MIT",
-      "reviewEvidence": {
-        "checkedOn": "2026-09-21",
-        "result": "The versioned npm archive contains no standalone complete LICENSE; existing publisher declaration and original README license sections remain preserved. Upstream authorization/copyright material is still required to close this review.",
-        "npmArchiveSha256": "f4dd386c2e705ffb8692a8afdc1e3b8ff09c6b8ef3aee48d0537ff71d8839cd1"
-      }
-    },
-    {
-      "package": "@hono/node-ws@1.3.0",
-      "repo": "honojs/middleware",
-      "refs": [
-        "2c026b9d5bfff006dc9abdc1b33c53856d2d784f"
-      ],
-      "file": "third-party/upstream/c681d64256e752c1435814cf045f4467720a8473e425ea54103a0f5128bfc817.txt",
-      "sha256": "c681d64256e752c1435814cf045f4467720a8473e425ea54103a0f5128bfc817",
-      "source": "https://registry.npmjs.org/@hono%2fnode-ws/1.3.0",
-      "evidenceKind": "publisher-license-identifier-and-standard-terms",
-      "license": "MIT",
-      "reviewEvidence": {
-        "checkedOn": "2026-09-21",
-        "result": "The versioned npm archive contains no standalone complete LICENSE; existing publisher declaration and original README license sections remain preserved. Upstream authorization/copyright material is still required to close this review.",
-        "npmArchiveSha256": "48b94f87b85ca84428491d7275f0fad16450254bd49d9b2b4f621539fda8a2af",
-        "sourceRevision": "2c026b9d5bfff006dc9abdc1b33c53856d2d784f",
-        "sourceTreeUrl": "https://api.github.com/repos/honojs/middleware/git/trees/2c026b9d5bfff006dc9abdc1b33c53856d2d784f?recursive=1",
-        "upstreamLicenseFiles": []
-      }
-    },
-    {
       "package": "strict-event-emitter@0.5.1",
       "repo": "open-draft/strict-event-emitter",
       "refs": [
@@ -34022,6 +34035,24 @@
         "sourceTreeUrl": "https://api.github.com/repos/electron/extract-zip/git/trees/b83e459fd04c53b0a1c8438a6792df8f64be47fc?recursive=1",
         "upstreamLicenseFiles": []
       }
+    },
+    {
+      "package": "proxy-agent-negotiate@1.1.0",
+      "repo": "TooTallNate/proxy-agents",
+      "refs": [
+        "proxy-agent-negotiate@1.1.0"
+      ],
+      "file": "third-party/upstream/66222a31a08e47324252400241fac589ae708c2332386f5688623bc3d3b71dbe.txt",
+      "sha256": "66222a31a08e47324252400241fac589ae708c2332386f5688623bc3d3b71dbe",
+      "source": "https://registry.npmjs.org/proxy-agent-negotiate/1.1.0",
+      "evidenceKind": "publisher-license-identifier-and-standard-terms",
+      "license": "MIT",
+      "reviewEvidence": {
+        "checkedOn": "2026-12-19",
+        "result": "The versioned npm archive and packages/negotiate source directory contain no standalone complete LICENSE. The publisher MIT identifier and standard terms are preserved; upstream authorization/copyright material is still required to close this review.",
+        "npmArchiveSha256": "6eec23d5d381a8b0ffafe91c19876d3a052e463618695981a7529f3a8bca1997",
+        "upstreamLicenseFiles": []
+      }
     }
   ],
   "embedded": [
@@ -34155,10 +34186,10 @@
     },
     {
       "id": "QuickJS-NG",
-      "parentPackage": "quickjs-wasi@2.2.0",
+      "parentPackage": "quickjs-wasi@3.10.0",
       "revision": "dec012362bd93876449f3ecff4f835b2eba89bab",
-      "source": "https://github.com/vercel-labs/quickjs-wasi/tree/cc1fea4a6a4ac1d960e0db68d35e1459064a1a23/quickjs-ng",
-      "reviewRequired": "Engine notice retained. WASI libc and extension link provenance is not fully established by the npm package.",
+      "source": "https://github.com/vercel-labs/quickjs-wasi/tree/09aa987aa1431b65dc03aaaf0e34ec27f6bbe453/quickjs-ng",
+      "reviewRequired": "Engine notice retained from 2.2.0 baseline; 3.10.0 updated quickjs-ng to v0.18.0. Full per-submodule WASI libc and extension link provenance for 3.10.0 still requires re-audit.",
       "notices": [
         {
           "source": "https://raw.githubusercontent.com/quickjs-ng/quickjs/dec012362bd93876449f3ecff4f835b2eba89bab/LICENSE",
@@ -34298,6 +34329,12 @@
         "source": "https://raw.githubusercontent.com/nodejs/node/v24.23.0/LICENSE",
         "file": "third-party/runtime/node-24.23.0-LICENSE.txt",
         "sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"
+      },
+      {
+        "version": "24.24.0",
+        "source": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/LICENSE",
+        "file": "third-party/runtime/node-24.24.0-LICENSE.txt",
+        "sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"
       }
     ]
   },
@@ -34312,14 +34349,6 @@
     },
     {
       "id": "react-remove-scroll-bar@2.3.8",
-      "reason": "Original version-specific publisher copyright/license material remains incomplete."
-    },
-    {
-      "id": "quickjs-wasi@2.2.0",
-      "reason": "Original version-specific publisher copyright/license material remains incomplete."
-    },
-    {
-      "id": "@hono/node-ws@1.3.0",
       "reason": "Original version-specific publisher copyright/license material remains incomplete."
     },
     {
@@ -34367,12 +34396,16 @@
       "reason": "Original version-specific publisher copyright/license material remains incomplete."
     },
     {
+      "id": "proxy-agent-negotiate@1.1.0",
+      "reason": "Original version-specific publisher copyright/license material remains incomplete."
+    },
+    {
       "id": "Skia",
       "reason": "Skia core notice retained. Per-platform linked third-party libraries and their exact build provenance still require a complete audit."
     },
     {
       "id": "QuickJS-NG",
-      "reason": "Engine notice retained. WASI libc and extension link provenance is not fully established by the npm package."
+      "reason": "Engine notice retained from 2.2.0 baseline; 3.10.0 updated quickjs-ng to v0.18.0. Full per-submodule WASI libc and extension link provenance for 3.10.0 still requires re-audit."
     },
     {
       "id": "rust-standard-library@6a6eaca656978778f7c1c750ee0c3db87f8bffb2",

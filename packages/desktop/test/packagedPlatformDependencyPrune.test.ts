@@ -9,11 +9,8 @@ import { pruneIncompatiblePlatformPackages } from "../scripts/packaged-platform-
 import { ASAR_UNPACK_NATIVE_GLOB, replaceAppAsarFromStaging } from "../scripts/app-asar-repack.mjs";
 
 const require = createRequire(import.meta.url);
-const asarCliPath = resolve(
-  dirname(require.resolve("@electron/asar/package.json")),
-  "bin",
-  "asar.js",
-);
+// @electron/asar@4 的 exports 不再暴露 ./package.json，从入口 ./lib/asar.js 回到包根定位 bin/asar.mjs。
+const asarCliPath = resolve(dirname(require.resolve("@electron/asar")), "..", "bin", "asar.mjs");
 
 function runAsar(args: string[]) {
   execFileSync(process.execPath, [asarCliPath, ...args]);

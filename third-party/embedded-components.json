@@ -129,10 +129,10 @@
   },
   {
     "id": "QuickJS-NG",
-    "parentPackage": "quickjs-wasi@2.2.0",
+    "parentPackage": "quickjs-wasi@3.10.0",
     "revision": "dec012362bd93876449f3ecff4f835b2eba89bab",
-    "source": "https://github.com/vercel-labs/quickjs-wasi/tree/cc1fea4a6a4ac1d960e0db68d35e1459064a1a23/quickjs-ng",
-    "reviewRequired": "Engine notice retained. WASI libc and extension link provenance is not fully established by the npm package.",
+    "source": "https://github.com/vercel-labs/quickjs-wasi/tree/09aa987aa1431b65dc03aaaf0e34ec27f6bbe453/quickjs-ng",
+    "reviewRequired": "Engine notice retained from 2.2.0 baseline; 3.10.0 updated quickjs-ng to v0.18.0. Full per-submodule WASI libc and extension link provenance for 3.10.0 still requires re-audit.",
     "notices": [
       {
         "source": "https://raw.githubusercontent.com/quickjs-ng/quickjs/dec012362bd93876449f3ecff4f835b2eba89bab/LICENSE",

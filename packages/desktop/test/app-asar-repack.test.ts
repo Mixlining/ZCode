@@ -8,11 +8,8 @@ import { describe, expect, it } from "vitest";
 import { ASAR_UNPACK_NATIVE_GLOB, replaceAppAsarFromStaging } from "../scripts/app-asar-repack.mjs";
 
 const require = createRequire(import.meta.url);
-const asarCliPath = resolve(
-  dirname(require.resolve("@electron/asar/package.json")),
-  "bin",
-  "asar.js",
-);
+// @electron/asar@4 的 exports 不再暴露 ./package.json，从入口 ./lib/asar.js 回到包根定位 bin/asar.mjs。
+const asarCliPath = resolve(dirname(require.resolve("@electron/asar")), "..", "bin", "asar.mjs");
 
 describe("app asar repack", () => {
   it("TMPDIR 含隐藏目录时仍应 unpack native，并删除旧 sidecar 残留", async () => {
