@@ -140,8 +140,16 @@
    - `runner-diagnostics.ts` / `runner-generate.ts` / `runner-debug.ts`：结果侧优先使用 `usage` 与 `finalStep.{request,response,providerMetadata,reasoning}`（兼容精简 mock 对象）；流式 `finish` chunk 保持 `totalUsage`（`ai@7.1.15` 的 `TextStreamFinishPart` 仍为 `totalUsage`）。
    - `transform.ts` / `tool-result-media-projection.ts`：user 图片与 tool-result 图片/文件统一迁移为 v7 规范 `file` part（tool-result 使用 `{ type: "file", mediaType, data: { type: "data", data }, filename? }`）。
    - `runner-debug-redaction.ts`（安全修复）：补充对 v7 tool-result `file` part 嵌套对象 `{ type: "data", data: "<string>" }` 内层 base64 载荷的脱敏，防止媒体载荷泄漏进 model-io 日志。
-4. **`apps/zcode-cli/packages/cli/tests/tui-console.test.ts`**：
-   - `MockLanguageModelV3` → `MockLanguageModelV4`。
+4. **`apps/zcode-cli/packages/cli/src/runtime-warnings.ts` 与 `tests/tui-console.test.ts`**：
+   - `ai@7` 将警告输出从 `console.warn` 改为 `process.emitWarning`，Node 会在下一 tick 写入带 `(node:<pid>) Warning: ` 前缀及 `--trace-warnings` 提示行的 stderr。
+   - `runtime-warnings.ts` 兼容可选 `(node:<pid>) Warning: ` 前缀并在匹配时置位 `dropNextTraceHint = true`；`tui-console.test.ts` 升级为 `MockLanguageModelV4`，在断言 `tui.bufferedOutput` 前 `await new Promise((r) => setImmediate(r))`，并将测试内的 `process.stderr.write` 定向到测试 `stderr.stream` 以验证真实拦截链路。
+5. **`packages/ui/src/components/ai-elements/agent.tsx` 与 `tool-transform.ts` 类型适配**：
+   - `agent.tsx`：`ai@7` 允许 `tool.description` 为动态函数，静态预览处加 `typeof tool.description === "string"` 守卫。
+   - `tool-transform.ts`：`ai@7` 的 `tool()` 重载改为三泛型 `<INPUT, OUTPUT, CONTEXT>`，移除旧二泛型标注交由 `inputSchema` 推断。
+6. **AI SDK v7 额外运行时变更发现（超出官方迁移指南）**：
+   - `finalStep.reasoning` 携带的是 `providerOptions` 而非 `providerMetadata`（顶层 `result.reasoning` 由 `convertToReasoningOutputs` 映射而来）；`runner-normalization.ts` 已兼容 `part.providerMetadata ?? part.providerOptions`，修复 Anthropic thinking 签名与 Google `thoughtSignature` 丢失。
+   - `@ai-sdk/openai@4.0.141` Responses API 将 `error-text` tool output 包装为 `JSON.stringify({ error: output.value })`。
+   - `ai@7` `generateText` 默认 `include.requestBody` 与 `include.responseBody` 为 `false`，且默认拒绝 `messages` 中包含 `{ role: "system" }`（须显式传 `allowSystemInMessages: true`）。
 
 ## 正反路径与验收场景
 
@@ -157,6 +165,58 @@
 2. 真实打包产物（`app.asar`）检查：`asn1js`、`pkijs`、`undici`、`@electron/asar` 均正确打入且无 `MODULE_NOT_FOUND`。
 3. 桌面端使用自定义代理/CA 与流式模型请求（OpenAI Responses、Anthropic、OpenAI Compatible 视频输入及 `zcode-plan` 流式响应）。
 
-## 验证记录（执行阶段补充）
+## 验证记录
 
-_待 Commit 1 / Commit 2 / Commit 3 完成后填入真实数据（含 `pnpm audit --prod --json` 对比、OTel 依赖树、`oxlint@1.98.0` 规则处置与各门禁真实退出码）。_
+### 1. 三个本地提交
+
+- **Commit 1（`a20db812`）**：`chore(deps): upgrade Electron to 44.13.3, Node to 24.24.0, and desktop/shared dependencies`（65 个文件，Electron `44.13.3`、Node `24.24.0`、`undici@8.14.1`、`@electron/asar@4.3.4`、`pkijs@4.0.1` + `asn1js@^4.1.0`、`tsup@9.0.0`、`esbuild@0.28.2`、MCP `2.6.0`、`turbo` 精确锁定 `2.9.8`、`playwright-core` 5 处 manifest 保持 `1.59.1`）。
+- **Commit 2（`fa9d27e0`）**：`feat(deps): migrate Vercel AI SDK to v7 (7.1.15) and drop AI SDK OTel dependency`（59 个文件，`ai@7.1.15` + 4 个 `@ai-sdk/*`，删除 `openai-compatible` 旧 patch，重写 ESM-only `@ai-sdk/anthropic@4.0.125` patch，同步更新 OTel 例外说明与 `third-party/npm-overrides.json` 中 `@ai-sdk/provider-utils@5.0.96`）。
+- **Commit 3（当前提交）**：`chore(lint): upgrade oxlint to ^1.98.0 and record verification results`（根与 `apps/zcode-cli` 的 `oxlint` `^1.96.0` → `^1.98.0`）。
+
+### 2. OTel 生产依赖树（`pnpm why --prod -r @opentelemetry/api`）
+
+AI SDK v7 已完全从生产依赖图中移除 `@opentelemetry/api`（零 `ai` / `@ai-sdk/*` 节点）；根目录与 `apps/zcode-cli` 仅保留 `@modelcontextprotocol/{client,server}@2.6.0` 引入的单一版本 `@opentelemetry/api@1.9.1`：
+
+- 根目录：`@opentelemetry/api@1.9.1` ← `@modelcontextprotocol/client@2.6.0`（`@modelcontextprotocol/ext-apps@2.2.0`、`@zcode/adapters`、`@zcode/desktop`、`@zcode/ui`）& `@modelcontextprotocol/server@2.6.0`（`@modelcontextprotocol/ext-apps@2.2.0`、`@zcode/android-emulator-plugin`、`@zcode/browser-use-plugin`、`@zcode/desktop`、`@zcode/ios-simulator-plugin`、`@zcode/node-repl-host`）。
+- `apps/zcode-cli`：`@opentelemetry/api@1.9.1` ← `@modelcontextprotocol/client@2.6.0`（`@zcode/adapters`）& `@modelcontextprotocol/server@2.6.0`（`@zcode/android-emulator-plugin`、`@zcode/browser-use-plugin`、`@zcode/ios-simulator-plugin`、`@zcode/node-repl-host`）。
+
+### 3. `pnpm audit --prod --json` 对比
+
+| 作用域             | 生产依赖总数 | critical | high          | moderate      | low          | 合计           |
+| ------------------ | ------------ | -------- | ------------- | ------------- | ------------ | -------------- |
+| 根目录（升级前）   | 1200         | 2        | 70            | 112           | 18           | 202            |
+| 根目录（升级后）   | 1208         | 2        | **60（-10）** | **78（-34）** | **14（-4）** | **154（-48）** |
+| CLI 独立锁（当前） | 410          | 1        | 18            | 30            | 7            | 56             |
+
+### 4. `oxlint@^1.98.0` 升级与静态门禁结果
+
+- 根目录 `pnpm lint`：**0 errors**，32 warnings（较 `1.96.0` 新增 2 项无关既有代码的 `eslint(no-unused-private-class-members)`：`packages/web/src/web-remote-control/adapters/webRemoteControlTransport.ts:56` 与 `packages/desktop/src/main/browserView/browserGuestManager.ts:4120`；未修改 `.oxlintrc.json`）。`packages/ui/src/components/ai-elements/*` 无新增 `react-hooks/*` 告警。
+- CLI `pnpm --dir apps/zcode-cli lint`：**0 errors**，173 warnings，2 项原样上游 `max-lines` 存量。
+- 类型检查：`pnpm typecheck` 退出码 0；`pnpm exec tsc -p packages/desktop/tsconfig.main.json --noEmit --pretty false` 退出码 0；`pnpm --dir apps/zcode-cli typecheck` 45/45 tasks 通过（`turbo 2.9.8`）。
+- 架构 / 格式 / 许可：`pnpm architecture:check --changed`（0 violations）、`pnpm fmt:check`（10275 files）、`git diff --check` 均通过；`node scripts/licenses.mjs notices && node scripts/licenses.mjs check` 通过（`1200 package versions`、`20 copied components`、`18 native archives`、`2408` 个实装包、`10` 项构建依赖复核；Commit 3 后 `THIRD-PARTY-NOTICES.md` 与 `third-party/inventory.json` 同步验证通过）。
+- Pre-push 子检查：`docs:stale-phrases:check`（2376 files 无陈旧词）、`db:schema:check`（8/8 契约测试 + 双 SQLite schema 兼容）、`test:architecture`（61 passed / 1 skipped / 0 failed）全部通过；提交 Commit 3 后执行完整 `pnpm verify:pre-push`。
+
+### 5. 定点测试与构建验证
+
+- **Commit 1 工程测试与构建（全部通过）**：`packaging.test.ts`（35 通过 / 1 skip）、`electronBuilderSecurity.test.ts`（15/15）、`app-asar-repack.test.ts`（1/1）、`packagedPlatformDependencyPrune.test.ts`（1/1）、`desktop-native-package-policy.test.ts`（11/11）、`tsupChunkIsolation.test.ts`（15/15）、`e2eElectronBinary.test.ts`（6/6）、`chromedriverPreflight.test.ts`（9/9）、`remoteAssetHttpProxy.test.ts`（1/1）；`@zcode-dev/plugin-api`（`tsup v9.0.0`）与 `@zcode/{android-emulator-plugin,ios-simulator-plugin}`（`esbuild@0.28.2` + MCP `2.6.0`）构建通过；纯 Node 验证 `pkijs@4.0.1` + `asn1js@4.1.0` 自签 CA 链（有效证书返回 `0`，错误主机返回 `-3`）。
+- **Commit 2 AI SDK v7 测试**：
+  - `apps/zcode-cli/packages/cli/tests/tui-console.test.ts`：**6/6 通过**。
+  - `apps/zcode-cli/packages/adapters` AI SDK v7 目标测试（14 个文件全部通过，并在修复 `runner-diagnostics.ts` / `tool-transform.ts` 类型后重跑 6 个核心文件 199/199 通过）：`runner-options`（41/41）、`video-wire`（5/5）、`runner-debug-media-redaction`（7/7）、`model-transform-tool-media`（17/17）、`model-transform`（32/32）、`empty-tool-name-projection`（11/11）、`openai-responses-json-compat`（6/6）、`runner-provider-business-network`（11/11）、`runner`（131/131）、`runtime-reasoning-provider-replay`（25/25）、`google-signature-replay`（3/3）、`mcp-provider-trajectory`（1/1）、`mcp-server-wait-wire`、`tool-search-wire`（7/7）。
+  - **既有/无关失败（如实记录，未修改）**：
+    - `anthropic-request-metadata.test.ts`（3/9 失败）：fork 已在 `anthropic-request-metadata.ts:10` 刻意移除请求中的 `device_id`。
+    - `attachment-resume-wire.test.ts`（5 项失败）：仅 cold resume 历史多出时间戳字段 `time`，与 AI SDK v7 无关。
+    - `goal-verifier-model-options.test.ts`（1 项失败）：使用 mock `executor`（未引入 `ai`），仅 `retry=true` + `account:bigmodel-start-plan` 返回 4 次而非 3 次。
+    - 早期 `@zcode/adapters` 全量基线在 Windows 下另有多项 POSIX `chmod`/路径断言失败，属于环境基线差异。
+
+### 6. 静态消融实验记录
+
+审视 `a20db812~1..HEAD` 非锁文件变更（含 `node-24.24.0-LICENSE.txt` 2946 行，其余 110 个文件净 `+819/-537`）：
+
+- **已移除的冗余**：删除 2 份旧 AI SDK patch（`openai-compatible@2.0.96`、`anthropic@3.0.146`）；移除 2 条已过时的 `third-party/npm-overrides.json` 覆盖（`quickjs-wasi@2.2.0`、`@hono/node-ws@1.3.0`）；移除 `tool-transform.ts` 中 `ai@7` 不再兼容且可由 `inputSchema` 自动推断的二泛型参数 `<unknown, never>` / `<unknown, unknown>`。
+- **保留项及理由**：
+  - `nodeApiNetwork.ts` `proxyTunnel: true`：`undici@8` 明文 `http://` 默认改为 RFC 9112 绝对 URI，保留以维持 CONNECT 隧道契约。
+  - `resolve(dirname(require.resolve("@electron/asar")), "..", "bin", "asar.mjs")`：根仍解析到 `electron-builder` 传递的 `3.4.1`，desktop 解析到 `4.3.4` 且其 `exports` 不暴露 `./package.json`。
+  - `runner-diagnostics.ts` / `runner-stream.ts` / `runner-debug.ts` 的 `finalStep` → 顶层回退，以及 `runner-normalization.ts` 的 `providerMetadata ?? providerOptions`：分别用于兼容精简 mock 与修复 `ai@7` `finalStep.reasoning` 签名字段名差异。
+  - `runner-options.ts` 的 `allowSystemInMessages: true` 与 `shouldIncludeStreamResponseBody`：`ai@7` 默认拒绝 `messages` 内 system 消息并默认关闭 `responseBody`。
+  - `agent.tsx` 的 `typeof tool.description === "string"`：`ai@7` 将 `tool.description` 放宽为 `string | ((options) => string)`。
+  - `runtime-warnings.ts` 的可选 `(node:<pid>) Warning: ` 前缀与 `dropNextTraceHint`：`ai@7` 改用 `process.emitWarning`。
