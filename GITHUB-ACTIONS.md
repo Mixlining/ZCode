@@ -17,10 +17,10 @@ tag 是 tag 构建的产品版本来源。打包时 workflow 将去掉 `v` 前�
 
 预热工作流 `Warm Windows build caches` 的触发方式：
 
-| 方式         | 行为                                                                                                                                                                                                                                |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 推送到 `dev` | 修改 `pnpm-lock.yaml`、`mise.toml`、`packages/desktop/package.json` 或预热工作流自身时自动运行。前三项是缓存 key 的输入文件；第四项让工作流在首次落地或被改动时自动预热一次，免得依赖没变却因缓存缺失/被清空而让下一个 tag 冷启动。 |
-| 手动触发     | Actions 页面选择 `Warm Windows build caches` → `Run workflow`，**ref 必须选 `dev`**。缓存被清空过、或依赖改完立即要打 tag 时，用它把默认分支条目补上即可。                                                                          |
+| 方式         | 行为                                                                                                                                                                                                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 推送到 `dev` | 修改 `pnpm-lock.yaml`、`mise.toml`、`packages/desktop/package.json`、`packages/desktop/electron-builder.config.js`、Windows C++/native-search/随包 npm 相关脚本或源码，或预热工作流自身时自动运行。其中缓存 key 输入文件变动会补齐对应新缓存；打包配置与原生脚本变动让 warm 同时充当默认分支上的打包链路 canary。 |
+| 手动触发     | Actions 页面选择 `Warm Windows build caches` → `Run workflow`，**ref 必须选 `dev`**。缓存被清空过、或依赖改完立即要打 tag 时，用它把默认分支条目补上即可。                                                                                                                                                        |
 
 它只预热缓存并把打包链路在 `dev` 上提前跑通：产物不上传、不写 `.env`、不创建 Release。运行在默认分支以外的 ref（含 tag）上时整个 job 会跳过，以免把缓存写进没人能复用的作用域。
 
@@ -49,27 +49,43 @@ tag 是 tag 构建的产品版本来源。打包时 workflow 将去掉 `v` 前�
 
 ## 工作流做了什么
 
-| 步骤     | 命令                                                                         | 说明                                                                                                                                                                                                                            |
-| -------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 工具链   | `jdx/mise-action@v4`                                                         | 读 `mise.toml` 安装 node `24.24.0` 与 pnpm `11.27.1`，与项目锁定版本一致（该 action 自 v2.1.0 起支持 Windows runner；如需供应链加固可把 tag 换成 commit SHA）。                                                                 |
-| 缓存     | `actions/cache/restore@v6` / `actions/cache/save@v6`                         | 缓存 pnpm store、Electron 与 electron-builder 二进制；key 跟随根 `pnpm-lock.yaml` / `mise.toml` / `packages/desktop/package.json`。Windows 条目由 `dev` 上的预热工作流写入，本工作流只恢复（Electron 缓存保留冷启动降级保存）。 |
-| 安装依赖 | `pnpm install --frozen-lockfile`                                             | 一次安装即覆盖根 workspace 与 `apps/zcode-cli`；仓库 `patches/*.patch`（见 `pnpm-workspace.yaml` 的 `patchedDependencies`）在此生效。                                                                                           |
-| 门槛     | `pnpm typecheck`、Desktop Main `tsc --noEmit`、`pnpm lint`                   | 根类型检查、Desktop Main 无输出类型检查与仓库 Lint；静态检查工作流另外执行格式和架构检查。                                                                                                                                      |
-| 端点     | 写 `.env`                                                                    | 见上一节的 variable 表。                                                                                                                                                                                                        |
-| 构建     | `pnpm run bundle:desktop -- --os win --arch x64`                             | 唯一入口：内部依次执行 `prepare:runtime-assets` → 生产构建（`tsup` + `vite build`）→ `electron-builder --win --x64` → asar 运行时依赖闭包校验 → 500 MiB 体积审计。                                                              |
-| 包校验   | `node packages/desktop/scripts/bundle.mjs --verify-only --os win --arch x64` | 上传前再次核对最终 `app.asar` 中 Main、Host、scheduler 和 preload 的外置包导入及依赖闭包；缺包时阻止发布。                                                                                                                      |
-| 产物     | `Get-FileHash` + `upload-artifact`                                           | 生成 `SHA256SUMS.txt` 并上传安装包。                                                                                                                                                                                            |
-| 发布     | `gh release create/upload`                                                   | 仅 tag 触发：创建 prerelease（`--generate-notes`）或向已存在的 Release 追加资产。                                                                                                                                               |
+`Build Desktop (Windows)` 拆为两个最小权限 job：`verify`（`ubuntu-latest`，`contents: read`）先复用 `check.yml` 的 Linux pnpm 缓存快速完成静态门禁；通过后再进入 `build`（`windows-latest`，`contents: write`）专职打包与发布。
+
+### 1. 前置检查 job（`verify`，`ubuntu-latest`）
+
+| 步骤     | 命令                                                       | 说明                                                                                                  |
+| -------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 检出     | `actions/checkout@v7`                                      | 拉取当前 ref 源码。                                                                                   |
+| 工具链   | `jdx/mise-action@v5`                                       | 读 `mise.toml` 安装 node `24.24.0` 与 pnpm `11.27.1`。                                                |
+| 缓存     | `actions/cache/restore@v6` / `actions/cache/save@v6`       | 复用与 `check.yml` 逐字符一致的 `pnpm-Linux-*` store 缓存。                                           |
+| 安装依赖 | `pnpm install --frozen-lockfile --ignore-scripts`          | 静态检查不需要 Electron 二进制与原生编译，跳过安装脚本显著缩短耗时。                                  |
+| 门槛     | `pnpm typecheck`、Desktop Main `tsc --noEmit`、`pnpm lint` | 顺序执行根类型检查、Desktop Main 无输出类型检查与仓库 Lint，避免长时间 Windows 打包后才暴露静态错误。 |
+
+### 2. 打包发布 job（`build`，`windows-latest`，`needs: verify`）
+
+| 步骤       | 命令                                                 | 说明                                                                                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 检出       | `actions/checkout@v7`                                | 拉取当前 ref 源码。                                                                                                                                                                                                                                                        |
+| Defender   | `Add-MpPreference -ExclusionPath`（fail-open）       | 把本次临时工作区、`$env:TEMP` 与 `%LOCALAPPDATA%\electron` 加入 Windows Defender 排除列表，降低高频磁盘 IO 扫描开销；无权限时仅告警不中断。                                                                                                                                |
+| 工具链     | `jdx/mise-action@v5`                                 | 读 `mise.toml` 安装 node `24.24.0` 与 pnpm `11.27.1`（如需供应链加固可把 tag 换成 commit SHA）。                                                                                                                                                                           |
+| 缓存       | `actions/cache/restore@v6` / `actions/cache/save@v6` | 恢复 3 组缓存：Windows pnpm store（只读）、Electron + electron-builder（命中跳过；冷启动成功后兜底保存）、Windows 构建工具缓存（只读）。                                                                                                                                   |
+| 安装依赖   | `pnpm install --frozen-lockfile`                     | 一次安装即覆盖根 workspace 与 `apps/zcode-cli`；仓库 `patches/*.patch`（见 `pnpm-workspace.yaml` 的 `patchedDependencies`）在此生效。Electron 通过 `electron_config_cache` 落入 `.electron-cache`。                                                                        |
+| 端点       | 写 `.env`                                            | 见上一节的 variable 表。                                                                                                                                                                                                                                                   |
+| 构建与校验 | `pnpm run bundle:desktop -- --os win --arch x64`     | 唯一入口：内部依次执行 1× `prepare:runtime-assets`（`--cli-only` CLI bundle + 波次并发 1× 官方插件 + `--ensure` 原生工具）→ `build:no-runtime-assets`（`tsup` + `vite build`）→ `electron-builder` → `app.asar` 闭包校验 → 体积审计。不再额外重复跑 `--verify-only` step。 |
+| 产物       | `Get-FileHash` + `actions/upload-artifact@v7`        | 生成 `SHA256SUMS.txt` 并上传安装包（保留 14 天）。                                                                                                                                                                                                                         |
+| 发布       | `gh release create/upload`                           | 仅 tag 触发：创建 prerelease（`--generate-notes`）或向已存在的 Release 追加资产。                                                                                                                                                                                          |
 
 ## 关键环境变量（工作流已设，改动前请先读这里）
 
-| 变量                                        | 取值                                                      | 为什么                                                                                                                                                                              |
-| ------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ZCODE_ENV`                                 | `production`                                              | 只有 `production` 才得到 `ZCode` 身份与不带 `_TEST` 后缀的产物名；不设会退化为 `ZCode Preview` + `dev.zcode.app.preview`。                                                          |
-| `ZCODE_SKIP_REMOTE_ASSETS`                  | `1`                                                       | 打包后的桌面端**不嵌入** `mock-cdn` 远端资产（`electron-builder` 的 `extraResources` 里没有它）：开发态读仓库里的 `mock-cdn`，生产态统一走 CDN + 本地缓存。跳过可显著缩短构建时间。 |
-| `ZCODE_TARGET_OS` / `ZCODE_TARGET_ARCH`     | `win32` / `x64`                                           | 与 `--os win --arch x64` 一致，供各 prepare 脚本解析目标平台。                                                                                                                      |
-| `ELECTRON_MIRROR`                           | `https://github.com/electron/electron/releases/download/` | Electron 平台二进制从官方 GitHub Releases 下载；npm 包仍由项目 `.npmrc` 指向官方 npm。                                                                                              |
-| `ELECTRON_CACHE` / `ELECTRON_BUILDER_CACHE` | 工作区内的 `.electron-cache`、`.electron-builder-cache`   | 收进工作区才能被 `actions/cache` 命中；这两个目录名已在 `.gitignore` 中预留。                                                                                                       |
+| 变量                                       | 取值                                                      | 为什么                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ZCODE_ENV`                                | `production`                                              | 只有 `production` 才得到 `ZCode` 身份与不带 `_TEST` 后缀的产物名；不设会退化为 `ZCode Preview` + `dev.zcode.app.preview`。                                                                                                                                                                             |
+| `ZCODE_SKIP_REMOTE_ASSETS`                 | `1`                                                       | 打包后的桌面端**不嵌入** `mock-cdn` 远端资产（`electron-builder` 的 `extraResources` 里没有它）：开发态读仓库里的 `mock-cdn`，生产态统一走 CDN + 本地缓存。跳过可显著缩短构建时间。                                                                                                                    |
+| `ZCODE_TARGET_OS` / `ZCODE_TARGET_ARCH`    | `win32` / `x64`                                           | 与 `--os win --arch x64` 一致，供各 prepare 脚本解析目标平台。                                                                                                                                                                                                                                         |
+| `ELECTRON_MIRROR`                          | `https://github.com/electron/electron/releases/download/` | Electron 平台二进制从官方 GitHub Releases 下载；npm 包仍由项目 `.npmrc` 指向官方 npm。                                                                                                                                                                                                                 |
+| `ELECTRON_CACHE` / `electron_config_cache` | 工作区内的 `.electron-cache`                              | **两个变量必须同时设置并指向同一目录**：`electron/install.js` 只读 `electron_config_cache`，`electron-builder` 26+ 通过 `electron-builder.config.js` 的 `resolveElectronDownloadCache()` 透传 `ELECTRON_CACHE` 到 `electronDownload.cache`。缺一会导致 `.electron-cache` 为空、每次重下 Electron zip。 |
+| `ELECTRON_BUILDER_CACHE`                   | 工作区内的 `.electron-builder-cache`                      | 缓存 `nsis` / `winCodeSign` 等 builder 工具包。                                                                                                                                                                                                                                                        |
+| `ZCODE_BUNDLED_NPM_CACHE_DIR`              | 工作区内的 `.npm-cache/zcode-bundled-npm`                 | 随包 `npm@12.2.0` tarball 缓存目录；放在 `node_modules` 之外，避免被 `pnpm install` 清理并方便单独缓存。                                                                                                                                                                                               |
 
 ## 本地复现同样的产物
 
@@ -96,31 +112,45 @@ GitHub Actions 的缓存按 ref 隔离：一次运行只能读取**自身 ref** 
 
 所以缓存的写入权收归一处：
 
-| 缓存                        | key                                                                     | 谁写                               | tag 构建                            |
-| --------------------------- | ----------------------------------------------------------------------- | ---------------------------------- | ----------------------------------- |
-| pnpm store（Windows）       | `pnpm-Windows-${hashFiles('pnpm-lock.yaml')}-${hashFiles('mise.toml')}` | `warm-windows-caches.yml`（`dev`） | 只恢复，不保存                      |
-| Electron + electron-builder | `electron-Windows-${hashFiles('packages/desktop/package.json')}`        | `warm-windows-caches.yml`（`dev`） | 恢复；冷启动时保存一份给该 tag 重跑 |
-| pnpm store（Linux）         | 同一公式                                                                | `check.yml` 的矩阵 job             | 不涉及                              |
+| 缓存                            | 路径                                                                       | key                                                                                 | 谁写                                                       | tag / 分支构建                                            |
+| ------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
+| pnpm store（Windows）           | `.pnpm-store`                                                              | `pnpm-Windows-${hashFiles('pnpm-lock.yaml')}-${hashFiles('mise.toml')}`             | `warm-windows-caches.yml`（`dev`）                         | 只恢复，不保存                                            |
+| Electron + electron-builder     | `.electron-cache`、`.electron-builder-cache`                               | `electron-Windows-${hashFiles('packages/desktop/package.json')}`                    | `warm-windows-caches.yml`（`dev`）                         | 恢复；冷启动成功后兜底保存一份                            |
+| Windows 构建工具（~25 MB 轻量） | `packages/desktop/bundled-tools/win32-x64`、`.npm-cache/zcode-bundled-npm` | `win-build-tools-Windows-x64-${hashFiles(<8 个工具/native-search/npm 源码与配置>)}` | `warm-windows-caches.yml`（`dev`）                         | 只恢复，不保存（命中跳过 VS/CMake 编译、解包与 npm 下载） |
+| pnpm store（Linux）             | `.pnpm-store`                                                              | `pnpm-Linux-${hashFiles('pnpm-lock.yaml')}-${hashFiles('mise.toml')}`               | `check.yml` 与 `build-desktop-windows.yml` 的 `verify` job | 共享恢复与保存                                            |
 
 key 里的 `mise.toml` 组件代表 pnpm store 的布局版本（store 按 pnpm 主版本分子目录）。若只对 lockfile 取哈希，工具链升级而 lockfile 未变时会得到「精确命中但布局不兼容」的死缓存，且 `cache-hit == 'true'` 会永久跳过保存。三个工作流的这个公式必须逐字符一致。
 
 ```mermaid
 sequenceDiagram
     participant Dev as dev push（paths 命中）
-    participant Warm as warm-windows-caches.yml
+    participant Warm as warm-windows-caches.yml (windows-latest)
     participant Cache as Actions cache（refs/heads/dev）
-    participant Tag as tag push
-    participant Build as build-desktop-windows.yml
-    Dev->>Warm: 三个 key 输入文件或预热工作流自身变化
-    Warm->>Cache: restore（miss 或前缀兜底）
-    Warm->>Warm: pnpm install + bundle:desktop（真实打包）
-    Warm->>Cache: save pnpm store / electron + electron-builder
-    Tag->>Build: 触发
-    Build->>Cache: restore（与默认分支同 key）
-    Build->>Build: 安装 + 打包，不写 pnpm store
+    participant Tag as vX.Y.Z tag / dispatch
+    participant Verify as build-desktop-windows.yml / verify (ubuntu-latest)
+    participant Build as build-desktop-windows.yml / build (windows-latest)
+
+    Dev->>Warm: 任意缓存 key 输入文件、打包配置或工作流变更
+    Warm->>Warm: Windows Defender 路径排除（fail-open）
+    Warm->>Cache: restore pnpm-Windows / electron-Windows / win-build-tools-Windows-x64
+    Warm->>Warm: pnpm install（electron_config_cache -> .electron-cache）
+    Warm->>Cache: save pnpm-Windows（默认分支独占写入）
+    Warm->>Warm: bundle:desktop（1× CLI + 波次并发 1× 插件 + --ensure 原生工具 + build:no-runtime-assets + 1× verify）
+    Warm->>Cache: save electron-Windows（含真实 Electron zip + builder 工具）
+    Warm->>Cache: save win-build-tools-Windows-x64（bundled-tools + .npm-cache/zcode-bundled-npm）
+
+    Tag->>Verify: 触发（permissions: contents: read）
+    Verify->>Cache: restore/save pnpm-Linux（与 check.yml 同 key）
+    Verify->>Verify: pnpm install --ignore-scripts + typecheck + Desktop Main tsc + lint
+    Verify-->>Build: needs: verify 通过（permissions: contents: write）
+    Build->>Build: Windows Defender 路径排除（fail-open）
+    Build->>Cache: restore pnpm-Windows（只读）
+    Build->>Cache: restore electron-Windows（命中跳过下载；冷启动成功后兜底保存）
+    Build->>Cache: restore win-build-tools-Windows-x64（只读，命中跳过 VS/CMake 编译、解包与 npm 下载）
+    Build->>Build: pnpm install + bundle:desktop + upload-artifact@v7 + prerelease
 ```
 
-命中情况下 tag 构建的日志是 `Cache restored from key: pnpm-Windows-…`；若依赖刚改完、预热还没跑完就打了 tag，该次构建会按 `restore-keys` 前缀恢复旧 store 做增量安装，或直接冷装一次——这是允许的降级路径，手动 dispatch 预热工作流即可回到稳态。
+命中情况下，发布构建日志中三组恢复步骤均打印 `Cache restored from key: ...`，`prepare:preinstalled-entry-shim` 打印 `[preinstalled-entry-shim] ready`，`prepare:native-search` 打印 `[skip]`，且 `Save Electron and electron-builder caches` 步骤被跳过。若依赖刚改完、预热还没跑完就打了 tag，该次构建会按 `restore-keys` 前缀恢复旧缓存做增量构建，或冷装一次——这是允许的降级路径，手动 dispatch 预热工作流即可回到稳态。
 
 ## 故障排查
 
@@ -145,10 +175,10 @@ sequenceDiagram
 | 加 macOS / Linux 产物      | 在工作流里加 `strategy.matrix`（`macos-latest` / `ubuntu-latest`）并把 `--os`/`--arch` 参数化；macOS 还需按 `ZCODE_ENABLE_MAC_SIGN` 与 `APPLE_SIGNING_IDENTITY` 准备证书。 |
 | 与官方安装共存             | 设 `ZCODE_PREVIEW_IDENTITY=1`，产物变成 `ZCode Preview`（appId `dev.zcode.app.preview`）。                                                                                 |
 | 让产物带上你自己的默认端点 | 在仓库 Variables 里配置上一节的四个变量。                                                                                                                                  |
-| 调门槛                     | 增删 `Typecheck (root)` / `Lint (root)` 两个 step，或补上 `pnpm --dir apps/zcode-cli ...` 这类包级检查。                                                                   |
+| 调门槛                     | 增删 `verify` job 中的 `Typecheck (root)` / `Lint (root)` 步骤，或补上 `pnpm --dir apps/zcode-cli ...` 这类包级检查。                                                      |
 | 换 runner 或超时           | 工作流顶部的 `runs-on` / `timeout-minutes`。                                                                                                                               |
 | 依赖改完马上要打 tag       | 先在 `dev` 上手动 dispatch 一次 `Warm Windows build caches`，等它成功后再打 tag，否则该 tag 会冷装。                                                                       |
-| 调整预热的触发范围         | `warm-windows-caches.yml` 的 `on.push.paths`；前三个条目必须与缓存 key 的输入文件保持一致（少列会漏预热），第四项是工作流自身的自预热开关。                                |
+| 调整预热的触发范围         | `warm-windows-caches.yml` 的 `on.push.paths`；必须覆盖三组缓存 key 的全部输入文件（含 8 个 Windows 工具/native-search/npm 脚本与源码）以及工作流自身的自预热开关。         |
 
 ## 相关文件
 

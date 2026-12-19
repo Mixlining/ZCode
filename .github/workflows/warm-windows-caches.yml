@@ -27,6 +27,9 @@ on:
       - scripts/windows-visual-studio.mjs
       - scripts/windows-runtime-host/**
       - packages/desktop/native/windows-preinstalled-entry-shim/**
+      - scripts/native-search-tools-config.mjs
+      - scripts/prepare-native-search-tools.mjs
+      - packages/desktop/scripts/bundled-npm-assets.mjs
       - .github/workflows/warm-windows-caches.yml
 
 permissions:
@@ -51,15 +54,35 @@ jobs:
       ZCODE_TARGET_OS: win32
       ZCODE_TARGET_ARCH: x64
       ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+      # electron/install.js 只读 electron_config_cache，electron-builder 26+ 通过
+      # electronDownload.cache 透传 ELECTRON_CACHE；两个变量必须指向同一目录。
       ELECTRON_CACHE: ${{ github.workspace }}/.electron-cache
+      electron_config_cache: ${{ github.workspace }}/.electron-cache
       ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.electron-builder-cache
+      # 随包 npm tarball 放在 node_modules 之外，避免被 pnpm install 清理并便于单独缓存。
+      ZCODE_BUNDLED_NPM_CACHE_DIR: ${{ github.workspace }}/.npm-cache/zcode-bundled-npm
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
+
+      - name: Exclude workspace and cache paths from Windows Defender (fail-open)
+        shell: pwsh
+        run: |
+          $paths = @(
+            "${{ github.workspace }}",
+            $env:TEMP,
+            (Join-Path $env:LOCALAPPDATA "electron")
+          ) | Where-Object { $_ }
+          try {
+            Add-MpPreference -ExclusionPath $paths -ErrorAction Stop
+            Write-Host "Excluded from Windows Defender: $($paths -join ', ')"
+          } catch {
+            Write-Warning "Skipping Windows Defender exclusion: $($_.Exception.Message)"
+          }
 
       - name: Set up toolchain from mise.toml
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v5
 
       - name: Point pnpm store into the workspace
         run: pnpm config set store-dir "${{ github.workspace }}/.pnpm-store"
@@ -83,8 +106,18 @@ jobs:
           key: electron-${{ runner.os }}-${{ hashFiles('packages/desktop/package.json') }}
           restore-keys: electron-${{ runner.os }}-
 
+      - name: Restore Windows build tools cache
+        id: win-tools-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            packages/desktop/bundled-tools/win32-x64
+            .npm-cache/zcode-bundled-npm
+          key: win-build-tools-${{ runner.os }}-x64-${{ hashFiles('scripts/build-windows-runtime-host.mjs', 'scripts/windows-runtime-host/**', 'packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs', 'packages/desktop/native/windows-preinstalled-entry-shim/**', 'scripts/windows-visual-studio.mjs', 'scripts/native-search-tools-config.mjs', 'scripts/prepare-native-search-tools.mjs', 'packages/desktop/scripts/bundled-npm-assets.mjs') }}
+          restore-keys: win-build-tools-${{ runner.os }}-x64-
+
       # 与发布构建同源的安装：不加 --ignore-scripts，Electron 与 desktop 的安装脚本必须执行，
-      # 二进制才会落进 ELECTRON_CACHE。
+      # 二进制才会通过 electron_config_cache 落进 .electron-cache。
       - name: Install dependencies
         id: install
         run: pnpm install --frozen-lockfile
@@ -97,20 +130,27 @@ jobs:
           path: .pnpm-store
           key: ${{ steps.pnpm-cache.outputs.cache-primary-key }}
 
-      # 真实打包一次，把 electron-builder 的 nsis/winCodeSign 工具也写进缓存；
-      # 顺带在默认分支暴露打包链路是否还能通过。产物不写 .env、不上传、不发布。
+      # 真实打包一次，把 electron-builder 的 nsis/winCodeSign 工具、Electron zip 与 Windows
+      # 构建工具一并写进缓存；bundle.mjs 末尾已内置 verifyPackagedRuntimeDependencies 校验，
+      # 不再额外重复跑 --verify-only。产物不写 .env、不上传、不发布。
       - name: Build Windows desktop installer
         id: desktop-build
         run: pnpm run bundle:desktop -- --os win --arch x64
 
-      - name: Verify packaged Desktop runtime imports
-        run: node packages/desktop/scripts/bundle.mjs --verify-only --os win --arch x64
-
       - name: Save Electron and electron-builder caches
-        if: ${{ !cancelled() && steps.desktop-build.outcome != 'skipped' && steps.electron-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.desktop-build.outcome == 'success' && steps.electron-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: |
             .electron-cache
             .electron-builder-cache
           key: ${{ steps.electron-cache.outputs.cache-primary-key }}
+
+      - name: Save Windows build tools cache
+        if: ${{ !cancelled() && steps.desktop-build.outcome == 'success' && steps.win-tools-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            packages/desktop/bundled-tools/win32-x64
+            .npm-cache/zcode-bundled-npm
+          key: ${{ steps.win-tools-cache.outputs.cache-primary-key }}
