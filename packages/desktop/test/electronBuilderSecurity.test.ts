@@ -273,3 +273,34 @@ it("files 规则裁剪已核实为构建期的依赖，且保留 @babel/runtime"
     files.indexOf("!node_modules/@babel/**"),
   );
 });
+
+it("electronDownload.cache 按优先级透传 Electron 缓存环境变量", async () => {
+  const { resolveElectronDownloadCache } = await import("../electron-builder.config.js");
+
+  expect(resolveElectronDownloadCache({})).toBeUndefined();
+  expect(resolveElectronDownloadCache({ ELECTRON_CACHE: "   " })).toBeUndefined();
+  expect(
+    resolveElectronDownloadCache({
+      ELECTRON_CACHE: "  C:/ci/.electron-cache  ",
+      electron_config_cache: "C:/other",
+    }),
+  ).toBe("C:/ci/.electron-cache");
+  expect(
+    resolveElectronDownloadCache({
+      electron_config_cache: "C:/ci/electron-config-cache",
+    }),
+  ).toBe("C:/ci/electron-config-cache");
+
+  vi.stubEnv("ELECTRON_CACHE", "C:/ci/.electron-cache");
+  vi.resetModules();
+  const { default: config } = await import("../electron-builder.config.js");
+  expect(config.electronDownload?.cache).toBe("C:/ci/.electron-cache");
+});
+
+it("prepare:preinstalled-entry-shim 使用 --ensure 以复用有效的 CMake 产物缓存", async () => {
+  const desktopPackage = JSON.parse(
+    await readFile(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { scripts?: Record<string, string> };
+
+  expect(desktopPackage.scripts?.["prepare:preinstalled-entry-shim"]).toContain("--ensure");
+});

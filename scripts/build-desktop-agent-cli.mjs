@@ -12,6 +12,7 @@ import { resolveBuiltinProviderBuildEnvironment } from "./builtin-provider-confi
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const useTurboBuild = process.env.ZCODE_DESKTOP_AGENT_BUILD_MODE === "turbo";
 const useBootstrapWithRemoteBuild = process.env.ZCODE_BOOTSTRAP_WITH_REMOTE === "1";
+const cliOnly = process.argv.includes("--cli-only");
 const pnpmRunEnv = {
   ...process.env,
   ZCODE_ENV: await resolveBuiltinProviderBuildEnvironment({ root: repoRoot }),
@@ -154,8 +155,10 @@ function runBootstrapWithRemoteBuild() {
 
 if (useBootstrapWithRemoteBuild) {
   runBootstrapWithRemoteBuild();
-  await stageDevAgentBundle();
-  stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
+  if (!cliOnly) {
+    await stageDevAgentBundle();
+    stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
+  }
   process.exit(0);
 }
 
@@ -164,10 +167,14 @@ if (useBootstrapWithRemoteBuild) {
 // 只校验入口产物、照常暂存。Windows 测试机上这一步每次 dev 启动要白跑两分钟以上。
 // 必须显式设置：不能用「dist 存在」推断已构建，见 runBootstrapWithRemoteBuild 的注释。
 if (process.env.ZCODE_DESKTOP_AGENT_PREBUILT === "1") {
-  await verifyRequiredDevPluginRuntimeArtifacts();
-  console.log("[build-desktop-agent-cli] ZCODE_DESKTOP_AGENT_PREBUILT=1：复用已构建的产物，只暂存");
-  await stageDevAgentBundle();
-  stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
+  if (!cliOnly) {
+    await verifyRequiredDevPluginRuntimeArtifacts();
+    console.log(
+      "[build-desktop-agent-cli] ZCODE_DESKTOP_AGENT_PREBUILT=1：复用已构建的产物，只暂存",
+    );
+    await stageDevAgentBundle();
+    stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
+  }
   process.exit(0);
 }
 
@@ -176,20 +183,28 @@ if (!useTurboBuild) {
   // 会把 apps/zcode-cli 当根目录，并拒绝 turbo.json 中指向 ../../packages/shared 的 inputs。
   // 同时 agent 子 workspace 不包含根 packages/shared，但 agent 包依赖 @zcode/shared。
   // 因此默认改用仓库根 workspace 的明确 pnpm 包顺序构建，避免 WDIO 前置构建卡在子 workspace 解析。
-  for (const filter of defaultBuildFilters) {
+  // 打包脚本传 --cli-only 时仅构建 CLI 核心包，插件构建与目标平台 staging 统一由 prepare-agent-node-bundle.mjs 负责。
+  const buildFilters = cliOnly
+    ? cliWorkspaceBuilds.map(({ packageName }) => packageName)
+    : defaultBuildFilters;
+  for (const filter of buildFilters) {
     runCommand("pnpm", ["--filter", filter, "build"], {
       env: pnpmRunEnv,
       stdio: "inherit",
     });
   }
 
-  await verifyRequiredDevPluginRuntimeArtifacts();
+  if (!cliOnly) {
+    await verifyRequiredDevPluginRuntimeArtifacts();
+  }
   runCommand("pnpm", ["--filter", "@zcode/cli", "build:desktop-agent"], {
     env: pnpmRunEnv,
     stdio: "inherit",
   });
-  await stageDevAgentBundle();
-  stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
+  if (!cliOnly) {
+    await stageDevAgentBundle();
+    stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
+  }
   process.exit(0);
 }
 
@@ -210,5 +225,7 @@ runCommand(
     stdio: "inherit",
   },
 );
-await stageDevAgentBundle();
-stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
+if (!cliOnly) {
+  await stageDevAgentBundle();
+  stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
+}

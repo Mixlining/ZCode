@@ -768,6 +768,19 @@ function verifyPackagedRuntimeDependencies(os, arch) {
   }
 }
 
+export function createDesktopBundleBuildSteps({ skipPrepare = false, skipBuild = false } = {}) {
+  const steps = [];
+  if (!skipPrepare) {
+    steps.push(["prepare:runtime-assets"]);
+  }
+  if (!skipBuild) {
+    // bundle.mjs 已按 !skipPrepare 控制是否准备运行时资产；构建阶段调用 build:no-runtime-assets，
+    // 避免 pnpm build 再次完整重跑 prepare:runtime-assets，也修复 --skip-prepare 被绕过的问题。
+    steps.push(["run", "build:no-runtime-assets"]);
+  }
+  return steps;
+}
+
 async function main() {
   const { os, arch, skipPrepare, skipBuild, verifyOnly, dryRun } = parseArgs(process.argv.slice(2));
   const buildArgs = [
@@ -801,12 +814,8 @@ async function main() {
     process.exit(0);
   }
 
-  if (!skipPrepare) {
-    run(pnpmCommand, ["prepare:runtime-assets"], buildEnv);
-  }
-
-  if (!skipBuild) {
-    run(pnpmCommand, ["build"], buildEnv);
+  for (const stepArgs of createDesktopBundleBuildSteps({ skipPrepare, skipBuild })) {
+    run(pnpmCommand, stepArgs, buildEnv);
   }
 
   await runTimedAsync("bundle:electron-builder", () =>

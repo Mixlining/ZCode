@@ -12,11 +12,12 @@
 // 远端（SSH/WSL/Docker）没有 Electron，由 Source Server archive 自带目标 Node，互不影响。
 
 // 修复原因：bootstrap 清理旧插件 dist 时使用 rmSync，漏导入会在构建前抛出 ReferenceError。
+import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
-import { runCommand } from "../../../scripts/spawn-command.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolveSpawnRuntimeOptions, runCommand } from "../../../scripts/spawn-command.mjs";
 import { stageAgentBundle } from "./stage-agent-bundle.mjs";
 import {
   isSharpRequiredByComputerUse,
@@ -212,6 +213,18 @@ const officialPluginPackages = [
     stagedPath: "packages/visualize-plugin",
   },
   {
+    // node_repl 宿主：Browser Use 与 Computer Use 共用的 MCP runtime，本轮抽成独立包。
+    // 它没有 listing（不进插件市场展示面），但生产包首启 seed 必须拿到它的 dist runtime，
+    // 否则 bua/cua 任一开启时都会连不上 node_repl。
+    // 排在 browser-use-plugin 之前：browser-use 依赖 @zcode/node-repl-host，波次构建先建宿主。
+    packageName: "@zcode/node-repl-host",
+    relativePath: "apps/zcode-cli/packages/node-repl-host",
+    requiresRuntime: true,
+    requiredRuntimePaths: ["dist/mcp/server.js"],
+    runtimeBuildScript: "scripts/build.mjs",
+    stagedPath: "packages/node-repl-host",
+  },
+  {
     // browser-use 只携带自己的 client script 与 skill/docs；node_repl MCP runtime 归
     // @zcode/node-repl-host（见上方常量注释）。
     packageName: "@zcode/browser-use-plugin",
@@ -267,17 +280,6 @@ const officialPluginPackages = [
     requiredRuntimePaths: ["dist/server.mjs", "dist/ui/panel.html"],
     runtimeBuildScript: "scripts/build.mjs",
     stagedPath: "packages/zcode-site-plugin",
-  },
-  {
-    // node_repl 宿主：Browser Use 与 Computer Use 共用的 MCP runtime，本轮抽成独立包。
-    // 它没有 listing（不进插件市场展示面），但生产包首启 seed 必须拿到它的 dist runtime，
-    // 否则 bua/cua 任一开启时都会连不上 node_repl。
-    packageName: "@zcode/node-repl-host",
-    relativePath: "apps/zcode-cli/packages/node-repl-host",
-    requiresRuntime: true,
-    requiredRuntimePaths: ["dist/mcp/server.js"],
-    runtimeBuildScript: "scripts/build.mjs",
-    stagedPath: "packages/node-repl-host",
   },
   {
     // CUA 插件只携带 SDK/skill/docs；node_repl MCP runtime 归 @zcode/node-repl-host。
@@ -363,13 +365,70 @@ function shouldCopyOfficialPluginAsset(sourcePath) {
 }
 const isBootstrapWithRemote = process.env.ZCODE_BOOTSTRAP_WITH_REMOTE === "1";
 
+const PLUGIN_BUILD_CONCURRENCY = 4;
+
+export function createOfficialPluginRuntimeBuildWaves(plugins = officialPluginPackages) {
+  const runtimePlugins = plugins.filter((plugin) => plugin.requiresRuntime);
+  // Wave 1 构建所有互不依赖的运行时插件（含 @zcode/node-repl-host），
+  // Wave 2 构建依赖 @zcode/node-repl-host 的 @zcode/browser-use-plugin。
+  const wave1 = runtimePlugins.filter(
+    (plugin) => plugin.packageName !== BROWSER_USE_PLUGIN_PACKAGE_NAME,
+  );
+  const wave2 = runtimePlugins.filter(
+    (plugin) => plugin.packageName === BROWSER_USE_PLUGIN_PACKAGE_NAME,
+  );
+  return [wave1, wave2].filter((wave) => wave.length > 0);
+}
+
+export function resolveBundledNpmCacheDir(env = process.env) {
+  return (
+    env.ZCODE_BUNDLED_NPM_CACHE_DIR?.trim() ||
+    resolve(repoRoot, "node_modules", ".cache", "zcode-bundled-npm")
+  );
+}
+
+function runCommandAsync(command, args, options) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(command, args, {
+      ...options,
+      stdio: "inherit",
+      ...resolveSpawnRuntimeOptions(command),
+    });
+    child.once("error", rejectPromise);
+    child.once("exit", (code, signal) => {
+      if (code === 0) {
+        resolvePromise();
+        return;
+      }
+      const reason = signal ? `signal ${signal}` : `code ${code ?? "unknown"}`;
+      rejectPromise(new Error(`${command} ${args.join(" ")} failed with ${reason}`));
+    });
+  });
+}
+
+async function runWithConcurrency(items, limit, worker) {
+  let nextIndex = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const current = items[nextIndex];
+      nextIndex += 1;
+      await worker(current);
+    }
+  });
+  await Promise.all(runners);
+}
+
 function buildCliBundle() {
   console.log("[prepare:agent-bundle] building zcode-cli app-server bundle ...");
-  // 复用仓库根脚本（turbo build:desktop-agent --filter=@zcode/cli），命中缓存时几乎瞬时。
-  runCommand(process.execPath, [resolve(repoRoot, "scripts/build-desktop-agent-cli.mjs")], {
-    cwd: repoRoot,
-    env: pnpmRunEnv,
-  });
+  // 传 --cli-only：插件 runtime 构建与目标平台 staging 由本脚本唯一负责，避免 9 个插件被重复编译。
+  runCommand(
+    process.execPath,
+    [resolve(repoRoot, "scripts/build-desktop-agent-cli.mjs"), "--cli-only"],
+    {
+      cwd: repoRoot,
+      env: pnpmRunEnv,
+    },
+  );
   if (!existsSync(cliBundlePath)) {
     throw new Error(
       `[prepare:agent-bundle] expected cli bundle missing after build: ${cliBundlePath}`,
@@ -377,25 +436,35 @@ function buildCliBundle() {
   }
 }
 
-function buildOfficialPluginRuntimes() {
-  for (const plugin of officialPluginPackages) {
-    if (!plugin.requiresRuntime) continue;
-    console.log(`[prepare:agent-bundle] building ${plugin.packageName} runtime ...`);
-    if (isBootstrapWithRemote) {
+async function buildOfficialPluginRuntimes() {
+  if (process.env.ZCODE_DESKTOP_AGENT_PREBUILT === "1") {
+    for (const plugin of officialPluginPackages) {
+      if (!plugin.requiresRuntime) continue;
+      assertOfficialPluginRuntime(plugin);
+    }
+    return;
+  }
+
+  if (isBootstrapWithRemote) {
+    for (const plugin of officialPluginPackages) {
+      if (!plugin.requiresRuntime) continue;
+      console.log(`[prepare:agent-bundle] building ${plugin.packageName} runtime ...`);
       buildOfficialPluginRuntimeForBootstrap(plugin);
       assertOfficialPluginRuntime(plugin);
-      continue;
     }
+    return;
+  }
 
-    runCommand(
-      "pnpm",
-      ["--dir", resolve(repoRoot, "apps/zcode-cli"), "--filter", plugin.packageName, "build"],
-      {
+  for (const wave of createOfficialPluginRuntimeBuildWaves()) {
+    await runWithConcurrency(wave, PLUGIN_BUILD_CONCURRENCY, async (plugin) => {
+      console.log(`[prepare:agent-bundle] building ${plugin.packageName} runtime ...`);
+      // 从仓库根按 --filter 执行：apps/zcode-cli 子 workspace 不包含 @zcode/shared。
+      await runCommandAsync("pnpm", ["--filter", plugin.packageName, "build"], {
         cwd: repoRoot,
         env: pnpmRunEnv,
-      },
-    );
-    assertOfficialPluginRuntime(plugin);
+      });
+      assertOfficialPluginRuntime(plugin);
+    });
   }
 }
 
@@ -494,7 +563,7 @@ function stageBundledSkillPack() {
 // tarball 按 sha512 缓存在 node_modules/.cache，重复打包不再下载。
 async function stageBundledNpmRuntime() {
   const stagedRoot = await stageBundledNpm({
-    cacheDir: resolve(repoRoot, "node_modules", ".cache", "zcode-bundled-npm"),
+    cacheDir: resolveBundledNpmCacheDir(),
     glmDir,
   });
   console.log(`[prepare:agent-bundle] staged npm@${BUNDLED_NPM_VERSION} into ${stagedRoot}`);
@@ -556,11 +625,19 @@ function stageKoffiForCuaPlugin() {
 // 让 Electron Node 运行 zcode.cjs 时复用同一套 filesystem seed 逻辑。
 // browser-use runtime 的声明生成依赖 @zcode/core/dist。CI 干净检出没有该产物，
 // 必须先构建 CLI 依赖，再构建官方插件；开发机残留的 dist 曾掩盖这个顺序问题。
-buildCliBundle();
-buildOfficialPluginRuntimes();
-await stageBundle();
-stageOfficialPlugins();
-stageBundledSkillPack();
-await stageBundledNpmRuntime();
-stageKoffiForCuaPlugin();
-stageSharpForNodeReplPlugin();
+async function main() {
+  buildCliBundle();
+  await buildOfficialPluginRuntimes();
+  await stageBundle();
+  stageOfficialPlugins();
+  stageBundledSkillPack();
+  await stageBundledNpmRuntime();
+  stageKoffiForCuaPlugin();
+  stageSharpForNodeReplPlugin();
+}
+
+const isEntrypoint =
+  Boolean(process.argv[1]) && pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
+if (isEntrypoint) {
+  await main();
+}

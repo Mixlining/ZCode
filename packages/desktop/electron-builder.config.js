@@ -227,6 +227,24 @@ function resolveElectronDownloadMirror(env = process.env) {
   return DEFAULT_ELECTRON_MIRROR;
 }
 
+export function resolveElectronDownloadCache(env = process.env) {
+  // electron-builder 26+ 走 @electron/get，不会读取 ELECTRON_CACHE；显式透传缓存目录，
+  // 使其与 electron/install.js（读取 electron_config_cache）共享同一份 Electron zip 缓存。
+  const existingCache =
+    env.ELECTRON_CACHE ||
+    env.electron_config_cache ||
+    env.ELECTRON_CONFIG_CACHE ||
+    env.NPM_CONFIG_ELECTRON_CACHE ||
+    env.npm_config_electron_cache;
+  if (existingCache?.trim()) {
+    return existingCache.trim();
+  }
+
+  return undefined;
+}
+
+const electronDownloadCache = resolveElectronDownloadCache();
+
 function assertPackagedMacElectronLocales(context) {
   if (context.electronPlatformName !== "darwin") return;
   // .app 名以 electron-builder 的 productFilename 为准，和同文件 asar 路径同源。
@@ -721,6 +739,7 @@ export default {
     // generic artifact 自己传入的 mirrorOptions，导致 builder 辅助包被错误拼到 Electron runtime 镜像目录。
     // 这里改用 electron-builder 的专用配置，只影响 Electron runtime zip 下载。
     mirror: resolveElectronDownloadMirror(),
+    ...(electronDownloadCache ? { cache: electronDownloadCache } : {}),
   },
   productName: desktopProductIdentity.productName,
   directories: {
