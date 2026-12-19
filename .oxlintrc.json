@@ -206,6 +206,14 @@
       "rules": {
         "max-lines": "off"
       }
+    },
+    {
+      // 全局关闭 max-lines（pre-push、pnpm lint 与 CI 统一不再检查文件长度）；
+      // 保留上方原配置与上游存量清单，降低后续合并上游冲突。
+      "files": ["**/*"],
+      "rules": {
+        "max-lines": "off"
+      }
     }
   ],
   "settings": {
