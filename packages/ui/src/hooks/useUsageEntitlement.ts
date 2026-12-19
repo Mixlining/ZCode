@@ -584,17 +584,7 @@ export function useUsageEntitlementWithService(
         });
       }
     },
-    [
-      cacheKey,
-      enabled,
-      freshnessKey,
-      requestOptions,
-      usageStatsService,
-      requestScope,
-      preferredProviderId,
-      accountAccess,
-      includeSubscription,
-    ],
+    [cacheKey, enabled, freshnessKey, requestOptions, usageStatsService, requestScope],
   );
 
   useEffect(() => {
