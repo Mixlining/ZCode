@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createServer, loadConfigFromFile } from "vite";
 import { desktopRendererDependencyAliases } from "../vite.config";
@@ -27,6 +28,25 @@ describe("desktop renderer Vite dependency aliases", () => {
       existsSync(resolve(desktopRendererDependencyAliases["react-dom"], "client.js")),
       "react-dom/client should resolve from the React DOM package root",
     ).toBe(true);
+  });
+
+  it("resolves d3-path alias to the root 3.x entry exporting Path", async () => {
+    const d3PathEntry = desktopRendererDependencyAliases["d3-path"];
+    expect(existsSync(d3PathEntry), "d3-path alias target should exist").toBe(true);
+    const d3PathModule = await import(pathToFileURL(d3PathEntry).href);
+    expect(typeof d3PathModule.Path).toBe("function");
+    expect(typeof d3PathModule.path).toBe("function");
+
+    const desktopRoot = resolve(import.meta.dirname, "..");
+    const result = await loadConfigFromFile(
+      { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
+      resolve(desktopRoot, "vite.config.ts"),
+      desktopRoot,
+      "silent",
+    );
+    expect(result?.config.resolve?.alias).toMatchObject({
+      "d3-path": d3PathEntry,
+    });
   });
 
   // Windows 跳过：环境配置差异导致断言失败，需要 CI 环境统一配置

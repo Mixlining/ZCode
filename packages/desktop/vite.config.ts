@@ -21,6 +21,8 @@ const buildTimeConfigDefines = createBuildTimeConfigDefines(
 
 const buildMetadata = getBuildMetadata();
 const desktopRequire = createRequire(import.meta.url);
+// Bugfix：从仓库根 package.json 解析，固定根部 d3-path@3.x 真实入口。
+const rootRequire = createRequire(new URL("../../package.json", import.meta.url));
 
 interface IstanbulInstrumenter {
   instrumentSync(sourceCode: string, filename: string): string;
@@ -54,6 +56,9 @@ export const desktopRendererDependencyAliases = {
   react: resolveInstalledPackageRoot("react"),
   "react-dom": resolveInstalledPackageRoot("react-dom"),
   "lucide-react": resolveInstalledPackageRoot("lucide-react"),
+  // Bugfix：d3-path@3.1.1 起不再发布 src/index.js（仅发布 dist/d3-path.mjs）；
+  // 通过仓库根 package.json 动态解析，既避免命中 hoisted 残留的 d3-path@1.x，也不硬编码包内路径。
+  "d3-path": rootRequire.resolve("d3-path"),
 } as const;
 
 function resolveZCodeEnv(value: string | undefined): "test" | "production" {
@@ -212,10 +217,6 @@ export default defineConfig(({ command, mode }) => {
         // 这里在消费端补齐别名，比逐个改组件导入更稳，也能和 web 端保持一致。
         "@": resolve(__dirname, "../ui/src"),
         ...desktopRendererDependencyAliases,
-        // Recharts 通过 d3-shape 读取 d3-path 的 Path 导出；hoisted node_modules
-        // 里可能残留 d3-shape/node_modules/d3-path@1.x，Vite 预构建会优先命中旧包并报 Missing export。
-        // 这里把 d3-path 固定到根部 3.x 入口，确保桌面端依赖优化和运行时解析一致。
-        "d3-path": resolve(__dirname, "../../node_modules/d3-path/src/index.js"),
       },
       dedupe: ["react", "react-dom", "lucide-react"],
     },

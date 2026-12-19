@@ -122,6 +122,11 @@
    - 显式声明 `asn1js@^4.1.0` 为 `packages/desktop` 生产依赖，并同步加入 `REQUIRED_ASAR_RUNTIME_MODULES` 与 `requiredRuntimeModules`。
 4. **MCP `2.6.0` OTel 传递例外**：
    - `@modelcontextprotocol/{client,server}@2.6.0` 静态引入 `@opentelemetry/api@~1.9.0`；维持 3 条 `zod: 4.6.7` scoped overrides 防止与工作区 zod 产生双重类型。
+5. **`d3-path@3.1.1` Vite alias 修复（Warm Windows build caches 失败补丁）**：
+   - `d3-path@3.1.1` 停止发布 `src/index.js`（仅发布 `dist/**/*.js` 与 `dist/**/*.mjs`，`main`/`exports.default` 指向 `./dist/d3-path.mjs`），导致 `packages/desktop/vite.config.ts` 与 `packages/web/vite.config.ts` 中硬编码的 `../../node_modules/d3-path/src/index.js` 在 `vite build` 阶段报 `[UNLOADABLE_DEPENDENCY]`。
+   - 两份 Vite 配置改为从仓库根 `package.json` 创建 `createRequire` 动态调用 `rootRequire.resolve("d3-path")`，既保持锁定根部 3.x（暴露 `Path` / `path`），又不再依赖包内部源码目录结构。
+   - 将 `packages/desktop/vite.config.ts` 纳入 `.github/workflows/warm-windows-caches.yml` 的 `on.push.paths`，确保桌面渲染层 Vite 配置变更自动触发 Windows 构建 canary。
+   - 在 `packages/desktop/test/viteRendererConfig.test.ts` 与 `packages/web/test/viteConfigLoad.test.ts` 补齐 `d3-path` alias 目标存在性与 `Path` / `path` 导出回归测试。
 
 ### Commit 2 适配
 
@@ -158,6 +163,7 @@
 3. **正路径（`tsup@9` / `esbuild@0.28.2` / MCP `2.6.0`）**：`@zcode/plugin-api`、`@zcode/android-emulator-plugin`、`@zcode/ios-simulator-plugin` 构建通过，`tsupChunkIsolation.test.ts` 与 `packaging.test.ts` 通过。
 4. **正路径（AI SDK v7 与 OTel 清理）**：`@zcode/adapters` 与 `tui-console.test.ts` 测试通过；`pnpm why --prod -r @opentelemetry/api` 不再包含 `ai` 或任何 `@ai-sdk/*`（仅剩余 `@modelcontextprotocol/{client,server}@2.6.0`）。
 5. **反路径（脱敏与受保护边界）**：`runner-debug-media-redaction.test.ts` 确认 v7 嵌套 `data.data` 媒体载荷不泄漏；`playwright-core` 双锁文件保持 `1.59.1`；CLI `typescript`、`tui`、`debug`、`contracts` zod 3 及硬禁用常量未被改动。
+6. **正路径（`d3-path@3.1.1` alias）**：`desktop` 与 `web` Vite 配置的 `d3-path` alias 均解析到真实存在的 `node_modules/d3-path/dist/d3-path.mjs`，动态导入包含 `Path` 与 `path` 函数导出（不命中 1.x 或已移除的 `src/index.js`）。
 
 ## 需要人工验收的运行时项（本次静态阶段未执行）
 
@@ -220,3 +226,6 @@ AI SDK v7 已完全从生产依赖图中移除 `@opentelemetry/api`（零 `ai` /
   - `runner-options.ts` 的 `allowSystemInMessages: true` 与 `shouldIncludeStreamResponseBody`：`ai@7` 默认拒绝 `messages` 内 system 消息并默认关闭 `responseBody`。
   - `agent.tsx` 的 `typeof tool.description === "string"`：`ai@7` 将 `tool.description` 放宽为 `string | ((options) => string)`。
   - `runtime-warnings.ts` 的可选 `(node:<pid>) Warning: ` 前缀与 `dropNextTraceHint`：`ai@7` 改用 `process.emitWarning`。
+  - **补丁回归（`d3-path@3.1.1` Vite alias）**：
+    - 净变更（不含本 spec）：5 个文件（`packages/desktop/vite.config.ts`、`packages/web/vite.config.ts`、`.github/workflows/warm-windows-caches.yml`、`packages/desktop/test/viteRendererConfig.test.ts`、`packages/web/test/viteConfigLoad.test.ts`），`+54 / -10`；消融确认桌面端直接将 `d3-path` 收敛进既有 `desktopRendererDependencyAliases`（删除 `resolve.alias` 中重复的硬编码项），Web 端复用既有 `REPO_ROOT`，未新增依赖或辅助模块。
+    - 实测验证：`pnpm test:engineering packages/desktop/test/viteRendererConfig.test.ts packages/web/test/viteConfigLoad.test.ts`（`24 passed | 2 skipped (26)`，2 个 skipped 为既有 Windows 跳过项）、`pnpm typecheck`、`pnpm exec tsc -p packages/desktop/tsconfig.main.json --noEmit`、`pnpm lint`（0 errors、4 条未改动上游存量 warning）、`pnpm fmt:check`（10276 files）、`pnpm architecture:check --changed`（0 violations）、`pnpm run docs:stale-phrases:check`（2376 files）与 `git diff --check` 均通过。按 `AGENTS.md` 未执行本地完整 `bundle:desktop`、E2E 或应用启动；推送至 `dev` 后由 `warm-windows-caches.yml` 完成 Windows 打包验证。

@@ -9,8 +9,8 @@ on:
   workflow_dispatch:
   push:
     # 按路径收窄：前三个必须与缓存 key 的输入完全一致，key 变了才有必要重跑。
-    # electron-builder.config.js 决定实际打包内容与缓存工具链，变更时同样重跑，
-    # 让 warm 继续充当默认分支上的打包链路 canary。
+    # electron-builder.config.js 与 packages/desktop/vite.config.ts 决定实际打包内容、渲染层解析与缓存工具链，
+    # 变更时同样重跑，让 warm 继续充当默认分支上的打包链路 canary。
     # runtime host、预编译归档解包入口、VS/CMake generator 探测与 C++ 源码直接决定 Windows
     # 打包能否成功，变更时必须重跑同一 canary。
     # 最后一项是工作流自身，使它在首次落地或被修改时自动预热一次——
@@ -21,6 +21,7 @@ on:
       - mise.toml
       - packages/desktop/package.json
       - packages/desktop/electron-builder.config.js
+      - packages/desktop/vite.config.ts
       - scripts/build-windows-runtime-host.mjs
       - scripts/prebuilt-binary-extract.mjs
       - packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs

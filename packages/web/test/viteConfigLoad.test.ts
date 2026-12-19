@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfigFromFile } from "vite";
 
@@ -153,5 +155,24 @@ describe("web Vite config", () => {
       "import.meta.env.VITE_ZCODE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
       "import.meta.env.VITE_ZCODE_ENDPOINT_ORIGIN": JSON.stringify("https://zcode.z.ai"),
     });
+  });
+
+  it("resolves d3-path alias to the root 3.x entry exporting Path", async () => {
+    const webRoot = resolve(import.meta.dirname, "..");
+    const result = await loadConfigFromFile(
+      { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
+      resolve(webRoot, "vite.config.ts"),
+      webRoot,
+      "silent",
+    );
+    const aliases = result?.config.resolve?.alias;
+    const entry = Array.isArray(aliases)
+      ? aliases.find((item) => item.find === "d3-path")
+      : undefined;
+    expect(entry, "web Vite config should declare a d3-path alias").toBeDefined();
+    expect(existsSync(entry!.replacement), "d3-path alias target should exist").toBe(true);
+    const d3PathModule = await import(pathToFileURL(entry!.replacement).href);
+    expect(typeof d3PathModule.Path).toBe("function");
+    expect(typeof d3PathModule.path).toBe("function");
   });
 });

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
@@ -18,6 +19,7 @@ import {
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = resolve(HERE, "../..");
+const rootRequire = createRequire(resolve(REPO_ROOT, "package.json"));
 const { version, zcodeCompatibility } = JSON.parse(
   readFileSync(resolve(REPO_ROOT, "package.json"), "utf-8"),
 ) as { version: string; zcodeCompatibility?: { minCompatibleVersion?: string } };
@@ -53,12 +55,11 @@ export default defineConfig(({ mode }) => {
         // 所以像 "@/components/lib/utils" 这类导入会在运行时构建阶段报找不到模块。
         // 这里把别名补到消费方 Vite 配置里，保持现有组件源码不动，影响面最小。
         { find: "@", replacement: resolve(__dirname, "../ui/src") },
-        // Recharts 依赖 d3-shape@3.x，后者需要 d3-path 的 Path 导出。
-        // hoisted node_modules 可能把 d3-shape 旁边的旧 d3-path@1.x 暴露给 Vite 预构建，
-        // 导致桌面/Web dev 都在依赖优化阶段失败；显式指向根部 3.x 入口以固定解析边界。
+        // Bugfix：d3-path@3.1.1 起不再发布 src/index.js（仅发布 dist/d3-path.mjs）；
+        // 通过仓库根 package.json 动态解析 3.x 入口，避免命中 hoisted 残留的 d3-path@1.x 且不硬编码包内路径。
         {
           find: "d3-path",
-          replacement: resolve(__dirname, "../../node_modules/d3-path/src/index.js"),
+          replacement: rootRequire.resolve("d3-path"),
         },
         // Bugfix：pdf.js 默认构建在主线程和 Worker 里直接调用 URL.parse（Chrome 126）与
         // Promise.withResolvers（Chrome 119）。Chrome/Edge 111–125 打开字符串 URL 的 PDF 时，
