@@ -3,7 +3,7 @@ import { Console } from "node:console";
 import { Writable } from "node:stream";
 import { test } from "node:test";
 import { generateText } from "ai";
-import { MockLanguageModelV3 } from "ai/test";
+import { MockLanguageModelV4 } from "ai/test";
 import { extractDisallowedToolsArgs } from "../src/arguments.js";
 import { installStderrConsoleBoundary } from "../src/protocol-console.js";
 import { interceptKnownRuntimeWarnings } from "../src/runtime-warnings.js";
@@ -25,7 +25,15 @@ test("TUI console captures real AI SDK warnings while preserving model output an
   const stderr = output();
   const previousConsole = globalThis.console;
   const previousWarningLogger = globalThis.AI_SDK_LOG_WARNINGS;
+  const previousStderrWrite = process.stderr.write;
   globalThis.console = new Console({ stdout: stdout.stream, stderr: stderr.stream });
+  // AI SDK v7 改用 process.emitWarning，Node 默认写入 process.stderr；这里将其定向到测试 stderr 以验证真实拦截链路。
+  process.stderr.write = ((chunk: string | Uint8Array, encodingOrCallback?: BufferEncoding | ((err?: Error | null) => void), callback?: (err?: Error | null) => void) => {
+    if (typeof encodingOrCallback === "function") {
+      return stderr.stream.write(chunk, encodingOrCallback);
+    }
+    return stderr.stream.write(chunk, encodingOrCallback, callback);
+  }) as NodeJS.WriteStream["write"];
   const restoreConsole = installStderrConsoleBoundary(stderr.stream);
   const warnings = interceptKnownRuntimeWarnings(stderr.stream);
   const tui = interceptTuiStderr(stderr.stream);
@@ -33,7 +41,7 @@ test("TUI console captures real AI SDK warnings while preserving model output an
   try {
     const result = await generateText({
       prompt: "test",
-      model: new MockLanguageModelV3({
+      model: new MockLanguageModelV4({
         doGenerate: {
           content: [{ type: "text", text: "model response" }],
           finishReason: { unified: "stop", raw: "stop" },
@@ -49,6 +57,8 @@ test("TUI console captures real AI SDK warnings while preserving model output an
     console.debug("dependency debug");
     console.log("dependency log");
     console.error("dependency error");
+    // AI SDK v7 改用 process.emitWarning，Node 在 nextTick 才写入 stderr。
+    await new Promise<void>((resolve) => setImmediate(resolve));
     assert.equal(result.text, "model response");
     assert.equal(stdout.read(), "");
     assert.equal(stderr.read(), "");
@@ -67,6 +77,7 @@ test("TUI console captures real AI SDK warnings while preserving model output an
     tui.restore();
     warnings.restore();
     restoreConsole();
+    process.stderr.write = previousStderrWrite;
     globalThis.console = previousConsole;
     globalThis.AI_SDK_LOG_WARNINGS = previousWarningLogger;
   }

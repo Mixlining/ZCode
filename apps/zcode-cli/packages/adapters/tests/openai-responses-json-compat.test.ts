@@ -247,10 +247,11 @@ describe("OpenAI Responses JSON compatibility", () => {
       const result = await generateText({
         model: registry.resolve("compatible/compat-e2e").model,
         prompt: "chat",
+        include: { responseBody: true },
       });
 
       expect(result.text).toBe("CHAT_COMPLETIONS_MARKER");
-      expect(result.response.body).toEqual(responseBody);
+      expect(result.finalStep.response.body).toEqual(responseBody);
       expect(requests).toEqual([{ method: "POST", url: "/chat/completions" }]);
     } finally {
       await closeServer(server);

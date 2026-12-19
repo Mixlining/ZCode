@@ -85,11 +85,11 @@ describe("AiSdkModelAdapter provider business network retries", () => {
       streamText() {
         attempts += 1;
         if (attempts === 1) {
-          return { fullStream: failingStream(providerNetworkBusinessError()) } as never;
+          return { stream: failingStream(providerNetworkBusinessError()) } as never;
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -147,11 +147,11 @@ describe("AiSdkModelAdapter provider business network retries", () => {
       streamText() {
         attempts += 1;
         if (attempts === 1) {
-          return { fullStream: failingStream(providerFlowLimitBusinessError()) } as never;
+          return { stream: failingStream(providerFlowLimitBusinessError()) } as never;
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -223,7 +223,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
         if (attempts <= 2) {
           const failedAttempt = attempts;
           return {
-            fullStream: failingStreamWithReturn(
+            stream: failingStreamWithReturn(
               providerFlowLimitBusinessError({ "retry-after": "0" }),
               async () => {
                 closeStarted[failedAttempt - 1]?.resolve();
@@ -244,7 +244,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
         expect(attemptSignals.slice(0, 2).every((signal) => signal.aborted)).toBe(true);
         expect(closedAttempts).toEqual([1, 2]);
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -312,7 +312,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
         attemptSignals.push(options.abortSignal);
         if (attempts === 1) {
           return {
-            fullStream: errorChunkStreamWithReturn(
+            stream: errorChunkStreamWithReturn(
               providerFlowLimitBusinessError({ "retry-after": "0" }),
               async () => {
                 closeStarted.resolve();
@@ -330,7 +330,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
 
         nextAttemptStarted.resolve();
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok after error chunk cleanup" },
             {
               type: "finish",
@@ -400,7 +400,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
           attempts += 1;
           if (attempts === 1) {
             return {
-              fullStream: failingStreamWithReturn(
+              stream: failingStreamWithReturn(
                 providerFlowLimitBusinessError({ "retry-after": "0" }),
                 async () => {
                   closeStarted.resolve();
@@ -410,7 +410,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
             } as never;
           }
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "text-delta", id: "1", text: "ok after close timeout" },
               {
                 type: "finish",
@@ -522,7 +522,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
           attempts += 1;
           if (attempts === 1) {
             return {
-              fullStream: stream([
+              stream: stream([
                 {
                   type: "error",
                   error: providerFlowLimitBusinessError({
@@ -535,7 +535,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
           }
 
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "text-delta", id: "1", text: "ok after provider retry-after" },
               {
                 type: "finish",
@@ -644,7 +644,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
         attempts += 1;
         if (attempts === 1) {
           return {
-            fullStream: stream([
+            stream: stream([
               {
                 type: "error",
                 error: new Error(PROVIDER_BRACKET_RATE_LIMIT_MESSAGE),
@@ -654,7 +654,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -714,7 +714,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
         attempts += 1;
         if (attempts === 1) {
           return {
-            fullStream: stream([
+            stream: stream([
               {
                 type: "error",
                 error: providerSocketResetApiCallError(),
@@ -724,7 +724,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",

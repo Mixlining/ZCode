@@ -109,10 +109,10 @@
     "lint:fix": "oxlint --write src"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "3.0.146",
-    "@ai-sdk/google": "3.0.152",
-    "@ai-sdk/openai": "3.0.147",
-    "@ai-sdk/openai-compatible": "2.0.96",
+    "@ai-sdk/anthropic": "4.0.125",
+    "@ai-sdk/google": "4.0.146",
+    "@ai-sdk/openai": "4.0.141",
+    "@ai-sdk/openai-compatible": "3.0.109",
     "@modelcontextprotocol/client": "2.6.0",
     "@zcode/contracts": "workspace:*",
     "@zcode/dynamic-workflow": "workspace:*",
@@ -120,7 +120,7 @@
     "@zcode/provider": "workspace:*",
     "@zcode/shared": "workspace:*",
     "@zcode/zcode-cua": "workspace:*",
-    "ai": "6.0.343",
+    "ai": "7.1.15",
     "cheerio": "^1.0.0",
     "chokidar": "4.0.3",
     "iconv-lite": "0.7.2",

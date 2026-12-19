@@ -6576,7 +6576,7 @@ edges:
     to: "service.cli-agent-telemetry"
     type: "reports-agent-runtime-traces-through"
     rank: "must-inspect"
-    condition: "First-party OTel is removed; CLI only keeps no-op telemetry interfaces and the ai@6 transitive @opentelemetry/api dependency. It remains distinct from product /report, ARMS/RUM, local logs, and local App Usage."
+    condition: "First-party OTel is removed; CLI only keeps no-op telemetry interfaces. ai@7 removed the AI SDK @opentelemetry/api dependency; current production transitive @opentelemetry/api comes only from @modelcontextprotocol/{client,server}@2.6.0. It remains distinct from product /report, ARMS/RUM, local logs, and local App Usage."
   - from: "capability.renderer-user-action-trace"
     to: "capability.data-observability"
     type: "specializes-renderer-observability-within"

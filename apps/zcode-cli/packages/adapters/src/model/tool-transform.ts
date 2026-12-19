@@ -48,13 +48,14 @@ export function toAiSdkTools(
     };
 
     if (!contract.execute) {
-      return [[contract.name, tool<unknown, never>(baseTool)]];
+      // AI SDK v7 的 tool() 改为三泛型 <INPUT, OUTPUT, CONTEXT>；移除旧的二泛型标注交由输入 schema 推断。
+      return [[contract.name, tool(baseTool)]];
     }
 
     return [
       [
         contract.name,
-        tool<unknown, unknown>({
+        tool({
           ...baseTool,
           execute: async (input, options) =>
             contract.execute?.(input, {
@@ -68,7 +69,7 @@ export function toAiSdkTools(
                 sideEffectScope: contract.sideEffectScope,
                 maxOutputBytes: contract.maxOutputBytes,
                 timeoutMs: contract.timeoutMs,
-                experimentalContext: options.experimental_context,
+                experimentalContext: options.context,
               },
             }),
         }),

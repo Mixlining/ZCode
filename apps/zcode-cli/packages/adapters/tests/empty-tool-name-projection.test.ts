@@ -209,9 +209,10 @@ describe("empty tool name provider projection", () => {
       name: "empty_tool_name",
       type: "function_call",
     });
+    // @ai-sdk/openai@4 Responses API 将 error-text 序列化为 {"error": "..."} JSON 字符串。
     expect(functionOutput).toMatchObject({
       call_id: TOOL_CALL_ID,
-      output: MODEL_CONTENT,
+      output: JSON.stringify({ error: MODEL_CONTENT }),
       type: "function_call_output",
     });
     expect(functionOutput).not.toHaveProperty("name");

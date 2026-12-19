@@ -64,7 +64,7 @@ function harness(
     streamText() {
       attempts += 1;
       return {
-        fullStream: (async function* () {
+        stream: (async function* () {
           yield { type: "start" };
           if (generatedText) yield { type: "text-delta", id: "text", text: generatedText };
           for (const chunk of output.chunks ?? []) yield chunk;

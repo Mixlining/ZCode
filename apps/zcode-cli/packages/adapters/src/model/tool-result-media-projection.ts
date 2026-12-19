@@ -39,9 +39,9 @@ export function shouldTextifyStructuredToolResults(
 }
 
 /**
- * tool result 是否含 video 媒体。AI SDK tool result part 没有 video 变体（image-data 之外
- * 只支持 file-data/pdf），所以含 video 的 tool result 在所有 provider kind（含 anthropic）
- * 都必须走 textify + 后置 user part 投影，否则视频内容会在 wire 边界丢失。
+ * tool result 是否含 video 媒体。AI SDK v7 tool result 规范 `file` part 仍未被 Anthropic
+ * 端内嵌支持（openai-compatible@3 原生仅在 user 消息转 video_url），所以含 video 的 tool result
+ * 在所有 provider kind（含 anthropic）都必须走 textify + 后置 user part 投影。
  */
 export function toolResultHasVideoMedia(content: ModelMessageContent): boolean {
   if (typeof content === "string") return false;
@@ -160,7 +160,7 @@ function contentBlockToUserMediaParts(
       }
       const data = dataUrlToDataContent(block.dataUrl);
       if (!data) return [];
-      return [{ type: "image", image: data.data, mediaType: block.mediaType }];
+      return [{ type: "file", data: data.data, mediaType: block.mediaType }];
     }
 
     case "video": {
@@ -169,7 +169,7 @@ function contentBlockToUserMediaParts(
       }
       const data = dataUrlToDataContent(block.dataUrl);
       if (!data) return [];
-      // 与 user 消息侧一致：video/* file part 交给 patch 后的 provider 包转 video_url / video block。
+      // 与 user 消息侧一致：video/* file part 由 @ai-sdk/openai-compatible@3 原生或 patch 后的 @ai-sdk/anthropic@4 转成 video_url / video block。
       return [{ type: "file", data: data.data, mediaType: block.mediaType }];
     }
 

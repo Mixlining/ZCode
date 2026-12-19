@@ -45,7 +45,7 @@ function fixture({
         attempts++;
         seen.push(new Headers(options.headers).get("X-Coding-Plan-Api-Key")!);
         return {
-          fullStream: (async function* () {
+          stream: (async function* () {
             yield { type: "start" };
             if (toolOutput) {
               yield { type: "tool-input-start", id: "call", toolName: "Read" };

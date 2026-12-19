@@ -8,19 +8,19 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - @agentclientprotocol/sdk@0.21.1 — Apache-2.0
 
-- @ai-sdk/anthropic@3.0.146 — Apache-2.0
+- @ai-sdk/anthropic@4.0.125 — Apache-2.0
 
-- @ai-sdk/gateway@3.0.248 — Apache-2.0
+- @ai-sdk/gateway@4.0.176 — Apache-2.0
 
-- @ai-sdk/google@3.0.152 — Apache-2.0
+- @ai-sdk/google@4.0.146 — Apache-2.0
 
-- @ai-sdk/openai-compatible@2.0.96 — Apache-2.0
+- @ai-sdk/openai-compatible@3.0.109 — Apache-2.0
 
-- @ai-sdk/openai@3.0.147 — Apache-2.0
+- @ai-sdk/openai@4.0.141 — Apache-2.0
 
-- @ai-sdk/provider-utils@4.0.69 — Apache-2.0
+- @ai-sdk/provider-utils@5.0.96 — Apache-2.0
 
-- @ai-sdk/provider@3.0.19 — Apache-2.0
+- @ai-sdk/provider@4.0.43 — Apache-2.0
 
 - @aiden0z/pptx-renderer@1.2.4 — Apache-2.0
 
@@ -762,7 +762,13 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - @upsetjs/venn.js@2.0.0 — MIT
 
-- @vercel/oidc@3.2.0 — Apache-2.0
+- @vercel/cli-config@0.6.1 — Apache-2.0
+
+- @vercel/cli-exec@2.0.2 — Apache-2.0
+
+- @vercel/oidc@6.0.4 — Apache-2.0
+
+- @workflow/serde@4.1.0 — Apache-2.0
 
 - @xstate/fsm@1.6.5 — MIT
 
@@ -792,7 +798,7 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - agent-base@9.0.0 — MIT
 
-- ai@6.0.343 — Apache-2.0
+- ai@7.1.15 — Apache-2.0
 
 - ajv-formats@3.0.1 — MIT
 
@@ -1782,6 +1788,8 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - ora@8.2.0 — MIT
 
+- os-paths@4.4.0 — MIT
+
 - outvariant@1.4.3 — MIT
 
 - p-limit@2.3.0 — MIT
@@ -2222,8 +2230,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 
 - undici-types@7.24.6 — MIT
 
-- undici@6.29.1 — MIT
-
 - undici@7.25.0 — MIT
 
 - undici@8.14.1 — MIT
@@ -2341,6 +2347,10 @@ Original copyright, license and NOTICE text is retained below. Identical text is
 - ws@8.23.4 — MIT
 
 - wsl-utils@0.3.1 — MIT
+
+- xdg-app-paths@5.1.0 — MIT
+
+- xdg-portable@7.3.0 — MIT
 
 - xml-parse-from-string@1.0.1 — MIT
 
@@ -2494,9 +2504,7 @@ Electron/Chromium target-specific notices are shipped separately under Resources
 
 - @radix-ui/react-collapsible@1.1.12: modified by ZCode; the changes are recorded in patches/@radix-ui__react-collapsible@1.1.12.patch in the source repository.
 
-- @ai-sdk/openai-compatible@2.0.96: modified by ZCode; the changes are recorded in patches/@ai-sdk__openai-compatible@2.0.96.patch in the source repository.
-
-- @ai-sdk/anthropic@3.0.146: modified by ZCode; the changes are recorded in patches/@ai-sdk__anthropic@3.0.146.patch in the source repository.
+- @ai-sdk/anthropic@4.0.125: modified by ZCode; the changes are recorded in patches/@ai-sdk__anthropic@4.0.125.patch in the source repository.
 
 - vitest@4.1.7: modified by ZCode; the changes are recorded in patches/vitest@4.1.7.patch in the source repository.
 
@@ -2722,19 +2730,19 @@ By contributing, you agree that your contributions will be licensed under the Ap
 
 ### Notice b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529
 
-- @ai-sdk/anthropic@3.0.146: LICENSE
+- @ai-sdk/anthropic@4.0.125: LICENSE
 
-- @ai-sdk/gateway@3.0.248: LICENSE
+- @ai-sdk/gateway@4.0.176: LICENSE
 
-- @ai-sdk/google@3.0.152: LICENSE
+- @ai-sdk/google@4.0.146: LICENSE
 
-- @ai-sdk/openai-compatible@2.0.96: LICENSE
+- @ai-sdk/openai-compatible@3.0.109: LICENSE
 
-- @ai-sdk/openai@3.0.147: LICENSE
+- @ai-sdk/openai@4.0.141: LICENSE
 
-- @ai-sdk/provider-utils@4.0.69: https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.69/LICENSE
+- @ai-sdk/provider-utils@5.0.96: https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@5.0.96/LICENSE
 
-- @ai-sdk/provider@3.0.19: LICENSE
+- @ai-sdk/provider@4.0.43: LICENSE
 
 - @streamdown/cjk@1.0.3: LICENSE
 
@@ -2744,7 +2752,7 @@ By contributing, you agree that your contributions will be licensed under the Ap
 
 - @streamdown/mermaid@1.0.6: LICENSE
 
-- ai@6.0.343: LICENSE
+- ai@7.1.15: LICENSE
 
 - remend@1.3.0: LICENSE
 
@@ -2772,7 +2780,7 @@ limitations under the License.
 
 ### Notice 6dd0d97acd4d13f4608a0f530f0487e0ff20812888bd1803aecfaaa17ff0f849
 
-- @ai-sdk/provider-utils@4.0.69: src/to-json-schema/zod3-to-json-schema/LICENSE
+- @ai-sdk/provider-utils@5.0.96: src/to-json-schema/zod3-to-json-schema/LICENSE
 
 
 
@@ -4178,8 +4186,6 @@ SOFTWARE.
 - strict-event-emitter@0.5.1: README.md (license section)
 
 - ts-dedent@2.2.0: README.md (license section)
-
-- undici@6.29.1: README.md (license section)
 
 - undici@7.25.0: README.md (license section)
 
@@ -28559,7 +28565,11 @@ Released under the MIT License.
 
 ### Notice b070d77bfb2c52a1dd6996de0ce5f64c49a0ca55c889b163a963ddf5cb001ee2
 
-- @vercel/oidc@3.2.0: LICENSE
+- @vercel/cli-config@0.6.1: LICENSE
+
+- @vercel/cli-exec@2.0.2: LICENSE
+
+- @vercel/oidc@6.0.4: LICENSE
 
 
 
@@ -28766,6 +28776,32 @@ Released under the MIT License.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+````
+
+### Notice 39248a57eaac37e120c65bae851c6382bf722fc87c3452bf6a245caef96db739
+
+- @workflow/serde@4.1.0: LICENSE.md
+
+
+
+````text
+Apache License 2.0
+
+See the LICENSE file in the root of this repository.
+
+````
+
+### Notice fcb85657c1c77e519b0e061fff5fc75330f08e3f9c0c12f9d4a25da66831166d
+
+- @workflow/serde@4.1.0: README.md (license section)
+
+
+
+````text
+## License
+
+Apache-2.0
 
 ````
 
@@ -50550,6 +50586,96 @@ SOFTWARE.
 
 ````
 
+### Notice 284ff307d5455fccaa8c79bdf28768934af711ef28bd7774180e906817c71455
+
+- os-paths@4.4.0: LICENSE
+
+- xdg-app-paths@5.1.0: license
+
+- xdg-portable@7.3.0: LICENSE
+
+
+
+````text
+MIT License
+
+Copyright (c) Roy Ivy III <rivy.dev@gmail.com>
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+````
+
+### Notice cd895c3a647c20e42addf33fea971d11f0cfdee50103d6443ededb76885f5514
+
+- os-paths@4.4.0: README.md (license section)
+
+
+
+````text
+## License
+
+[MIT](./LICENSE) © [Roy Ivy III](https://github.com/rivy), [Sindre Sorhus](https://sindresorhus.com)
+
+<!-- badge references -->
+
+<!-- Repository -->
+<!-- Note: for '[repository-image] ...', `%E2%81%A3` == utf-8 sequence of "Unicode Character 'INVISIBLE SEPARATOR' (U+2063)"; ref: <https://codepoints.net/U+2063> -->
+
+[repository-image]: https://img.shields.io/github/v/tag/rivy/js.os-paths?label=%E2%81%A3&logo=github&logoColor=white
+[repository-url]: https://github.com/rivy/js.os-paths
+[license-image]: https://img.shields.io/npm/l/os-paths.svg?color=royalblue&style=flat
+[license-url]: license
+[nodejsv-image]: https://img.shields.io/node/v/os-paths?color=blue
+[style-image]: https://img.shields.io/badge/code_style-prettier-mediumvioletred.svg
+[style-url]: https://prettier.io
+
+<!-- Continuous integration/deployment (CICD) -->
+
+[appveyor-image]: https://img.shields.io/appveyor/ci/rivy/js-os-paths/master.svg?style=flat&logo=AppVeyor&logoColor=deepskyblue
+[appveyor-url]: https://ci.appveyor.com/project/rivy/js-os-paths
+[gha-image]: https://img.shields.io/github/workflow/status/rivy/js.os-paths/CI?label=CI&logo=github
+[gha-url]: https://github.com/rivy/js.os-paths/actions?query=workflow%3ACI
+[travis-image]: https://img.shields.io/travis/rivy/js.os-paths/master.svg?style=flat&logo=travis
+[travis-url]: https://travis-ci.org/rivy/js.os-paths
+
+<!-- Code quality -->
+
+[coverage-image]: https://img.shields.io/codecov/c/github/rivy/js.os-paths/master.svg
+[coverage-url]: https://codecov.io/gh/rivy/js.os-paths
+
+<!-- Distributors/Registries -->
+
+[npm-image]: https://img.shields.io/npm/v/os-paths.svg?style=flat
+[npm-url]: https://npmjs.org/package/os-paths
+[downloads-image]: http://img.shields.io/npm/dm/os-paths.svg?style=flat
+[downloads-url]: https://npmjs.org/package/os-paths
+
+<!-- Alternate/Old image/URL links -->
+
+<!-- [appveyor-image]: https://ci.appveyor.com/api/projects/status/.../branch/master?svg=true -->
+<!-- [coverage-image]: https://img.shields.io/coveralls/github/rivy/os-paths/master.svg -->
+<!-- [coverage-url]: https://coveralls.io/github/rivy/os-paths -->
+<!-- [node-image]: https://img.shields.io/node/v/os-paths.svg?style=flat&color=darkcyan -->
+<!-- [node-url]: https://npmjs.org/package/os-paths -->
+<!-- [npm-image]: https://img.shields.io/npm/v/os-paths.svg?style=flat -->
+<!-- [npm-image]: https://img.shields.io/npm/v/os-paths.svg?style=flat&label=npm&logo=NPM&logoColor=linen -->
+<!-- [npm-url]: https://npmjs.org/package/os-paths -->
+<!-- [repository-image]:https://img.shields.io/badge/%E2%9D%A4-darkcyan?style=flat&logo=github -->
+<!-- [repository-image]:https://img.shields.io/github/v/tag/rivy/js.os-paths?label=%e2%80%8b&logo=github&logoColor=white&colorA=gray&logoWidth=15 -->
+<!-- [style-image]: https://img.shields.io/badge/code_style-XO-darkcyan.svg -->
+<!-- [style-image]: https://img.shields.io/badge/code_style-standard-darkcyan.svg -->
+<!-- [style-url]: https://github.com/xojs/xo -->
+<!-- [style-url]: https://standardjs.com -->
+<!-- [travis-image]: https://img.shields.io/travis/rivy/js.os-paths/master.svg?style=flat&logo=Travis-CI&logoColor=silver -->
+<!-- [travis-image]: https://travis-ci.org/rivy/js.os-paths.svg?branch=master -->
+
+````
+
 ### Notice d06a69cefbdd9135436ff8e36ea5c32f07fc27c629063aa411f811efe7c30359
 
 - outvariant@1.4.3: LICENSE
@@ -57644,8 +57770,6 @@ ISC
 
 - undici-types@7.24.6: LICENSE
 
-- undici@6.29.1: LICENSE
-
 - undici@7.25.0: LICENSE
 
 - undici@8.14.1: LICENSE
@@ -57678,8 +57802,6 @@ SOFTWARE.
 ````
 
 ### Notice a21d6c8d3fc631198b97e57584697f7f9c37805c71c6cf9a12e4442b40394b88
-
-- undici@6.29.1: lib/web/fetch/LICENSE
 
 - undici@7.25.0: lib/web/fetch/LICENSE
 
@@ -60113,6 +60235,101 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 [socks-proxy-agent]: https://github.com/TooTallNate/node-socks-proxy-agent
 [utf-8-validate]: https://github.com/websockets/utf-8-validate
 [ws-server-options]: ./doc/ws.md#new-websocketserveroptions-callback
+
+````
+
+### Notice af4780fbba8906503d1555d48fd69cc3987ad0bc6d6111ce22567ada35432c20
+
+- xdg-app-paths@5.1.0: readme.md (license section)
+
+
+
+````text
+## License
+
+MIT © [Roy Ivy III](https://github.com/rivy), [Sindre Sorhus](https://sindresorhus.com)
+
+<!-- badge references -->
+
+[npm-image]: https://img.shields.io/npm/v/xdg-app-paths.svg?style=flat
+[npm-url]: https://npmjs.org/package/xdg-app-paths
+
+<!-- [appveyor-image]: https://ci.appveyor.com/api/projects/status/.../branch/master?svg=true -->
+[appveyor-image]: https://img.shields.io/appveyor/ci/rivy/js-xdg-app-paths/master.svg?style=flat&logo=AppVeyor&logoColor=silver
+[appveyor-url]: https://ci.appveyor.com/project/rivy/js-xdg-app-paths
+<!-- [travis-image]: https://travis-ci.org/rivy/js.xdg-app-paths.svg?branch=master -->
+<!-- [travis-image]: https://img.shields.io/travis/rivy/js.xdg-app-paths/master.svg?style=flat&logo=Travis-CI&logoColor=silver -->
+[travis-image]: https://img.shields.io/travis/rivy/js.xdg-app-paths/master.svg?style=flat
+[travis-url]: https://travis-ci.org/rivy/js.xdg-app-paths
+
+<!-- [coverage-image]: https://img.shields.io/coveralls/github/rivy/xdg-app-paths/master.svg -->
+<!-- [coverage-url]: https://coveralls.io/github/rivy/xdg-app-paths -->
+[coverage-image]: https://img.shields.io/codecov/c/github/rivy/js.xdg-app-paths/master.svg
+[coverage-url]: https://codecov.io/gh/rivy/js.xdg-app-paths
+[downloads-image]: http://img.shields.io/npm/dm/xdg-app-paths.svg?style=flat
+[downloads-url]: https://npmjs.org/package/xdg-app-paths
+[license-image]: https://img.shields.io/npm/l/xdg-app-paths.svg?style=flat
+[license-url]: license
+<!-- [style-image]: https://img.shields.io/badge/code_style-standard-darkcyan.svg -->
+<!-- [style-url]: https://standardjs.com -->
+[style-image]: https://img.shields.io/badge/code_style-XO-darkcyan.svg
+[style-url]: https://github.com/xojs/xo
+
+````
+
+### Notice 5418d9669f1fb4925ed013d70c3ff13098cfba5004a5468414adc1054d438d2c
+
+- xdg-portable@7.3.0: README.md (license section)
+
+
+
+````text
+## License
+
+[MIT](./LICENSE) © [Roy Ivy III](https://github.com/rivy), [Sindre Sorhus](https://sindresorhus.com)
+
+<!-- badge references -->
+
+[repository-image]: https://img.shields.io/github/v/tag/rivy/js.xdg-portable?label=%E2%81%A3&logo=github&logoColor=white
+[repository-url]: https://github.com/rivy/js.xdg-portable
+[license-image]: https://img.shields.io/npm/l/xdg-portable.svg?color=royalblue&style=flat
+[license-url]: license
+[nodejsv-image]: https://img.shields.io/node/v/xdg-portable?color=blue
+[style-image]: https://img.shields.io/badge/code_style-prettier-mediumvioletred.svg
+[style-url]: https://prettier.io
+
+<!-- Continuous integration/deployment (CICD) -->
+
+[appveyor-image]: https://img.shields.io/appveyor/ci/rivy/js-xdg-portable/master.svg?style=flat&logo=AppVeyor&logoColor=deepskyblue
+[appveyor-url]: https://ci.appveyor.com/project/rivy/js-xdg-portable
+[gha-image]: https://img.shields.io/github/workflow/status/rivy/js.xdg-portable/CI?label=CI&logo=github
+[gha-url]: https://github.com/rivy/js.xdg-portable/actions?query=workflow%3ACI
+[travis-image]: https://img.shields.io/travis/rivy/js.xdg-portable/master.svg?style=flat&logo=travis
+[travis-url]: https://travis-ci.org/rivy/js.xdg-portable
+
+<!-- Code quality -->
+
+[coverage-image]: https://img.shields.io/codecov/c/github/rivy/js.xdg-portable/master.svg
+[coverage-url]: https://codecov.io/gh/rivy/js.xdg-portable
+
+<!-- Distributors/Registries -->
+
+[npm-image]: https://img.shields.io/npm/v/xdg-portable.svg?style=flat
+[npm-url]: https://npmjs.org/package/xdg-portable
+[downloads-image]: http://img.shields.io/npm/dm/xdg-portable.svg?style=flat
+[downloads-url]: https://npmjs.org/package/xdg-portable
+
+<!-- Alternate/Old image/URL links -->
+
+<!-- [appveyor-image]: https://ci.appveyor.com/api/projects/status/.../branch/master?svg=true -->
+<!-- [coverage-image]: https://img.shields.io/coveralls/github/rivy/xdg-portable/master.svg -->
+<!-- [coverage-url]: https://coveralls.io/github/rivy/xdg-portable -->
+<!-- [npm-image]: https://img.shields.io/npm/v/xdg-portable.svg?style=flat&label=npm&logo=NPM&logoColor=linen -->
+<!-- [repository-image]:https://img.shields.io/badge/%E2%9D%A4-darkcyan?style=flat&logo=github -->
+<!-- [style-image]: https://img.shields.io/badge/code_style-standard-darkcyan.svg -->
+<!-- [style-url]: https://standardjs.com -->
+<!-- [travis-image]: https://img.shields.io/travis/rivy/js.xdg-portable/master.svg?style=flat&logo=Travis-CI&logoColor=silver -->
+<!-- [travis-image]: https://travis-ci.org/rivy/js.xdg-portable.svg?branch=master -->
 
 ````
 

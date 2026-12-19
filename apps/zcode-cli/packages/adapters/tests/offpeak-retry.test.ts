@@ -202,13 +202,13 @@ describe("off-peak 排队重试（stream 路径）", () => {
         if (calls <= 3) {
           return {
             // eslint-disable-next-line require-yield -- 模拟流启动即抛错
-            fullStream: (async function* () {
+            stream: (async function* () {
               throw queue429(0);
             })(),
           } as never;
         }
         return {
-          fullStream: (async function* () {
+          stream: (async function* () {
             yield { type: "text-delta", id: "t1", text: "done" };
             yield { type: "finish", finishReason: "stop", totalUsage: usage(1, 1) };
           })(),
@@ -237,7 +237,7 @@ describe("off-peak 排队重试（stream 路径）", () => {
       streamText() {
         return {
           // eslint-disable-next-line require-yield -- 模拟流启动即抛错
-          fullStream: (async function* () {
+          stream: (async function* () {
             throw ticketUnavailable(code);
           })(),
         } as never;
@@ -319,13 +319,13 @@ describe("off-peak 排队等待不叠加准入冷却（主代理重试参考冷�
         if (calls <= 2) {
           return {
             // eslint-disable-next-line require-yield -- 模拟流启动即抛错
-            fullStream: (async function* () {
+            stream: (async function* () {
               throw queue429(0);
             })(),
           } as never;
         }
         return {
-          fullStream: (async function* () {
+          stream: (async function* () {
             yield { type: "text-delta", id: "t1", text: "done" };
             yield { type: "finish", finishReason: "stop", totalUsage: usage(1, 1) };
           })(),

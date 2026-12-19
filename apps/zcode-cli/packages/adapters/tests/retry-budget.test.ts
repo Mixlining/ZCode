@@ -117,7 +117,7 @@ describe("AiSdkModelAdapter with modelRetryBudget = single-attempt", () => {
         streamText() {
           attempts += 1;
           return {
-            fullStream: failingStream(apiError("overloaded", { isRetryable: true, statusCode: 529 })),
+            stream: failingStream(apiError("overloaded", { isRetryable: true, statusCode: 529 })),
           } as never;
         },
       },
@@ -314,13 +314,13 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
           attempts += 1;
           if (attempts <= 5) {
             return {
-              fullStream: failingStream(
+              stream: failingStream(
                 startPlanBusinessError("3008", "user concurrency limit exceeded"),
               ),
             } as never;
           }
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "text-delta", id: "text-1", text: "done" },
               { type: "finish", finishReason: "stop", totalUsage: usage(1, 1) },
             ]),
@@ -388,11 +388,11 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
           attempts += 1;
           if (attempts <= TRANSIENT_FAILURES_BEYOND_BUDGET) {
             return {
-              fullStream: failingStream(apiError("overloaded", { isRetryable: true, statusCode: 503 })),
+              stream: failingStream(apiError("overloaded", { isRetryable: true, statusCode: 503 })),
             } as never;
           }
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "text-delta", id: "text-1", text: "done" },
               { type: "finish", finishReason: "stop", totalUsage: usage(1, 1) },
             ]),
@@ -429,7 +429,7 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
         streamText() {
           attempts += 1;
           return {
-            fullStream: streamThenFail(
+            stream: streamThenFail(
               [{ type: "text-delta", id: "text-1", text: "partial" }],
               apiError("connection reset", { isRetryable: true, statusCode: 503 }),
             ),

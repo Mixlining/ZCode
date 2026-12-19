@@ -29,7 +29,7 @@ describe("Anthropic request metadata wire shape", () => {
     const capture = createRequestCapture();
     const result = streamText(createOptions(capture.fetch, "stream"));
 
-    await drain(result.fullStream);
+    await drain(result.stream);
 
     expect(capture.body()).toMatchObject({
       metadata: {

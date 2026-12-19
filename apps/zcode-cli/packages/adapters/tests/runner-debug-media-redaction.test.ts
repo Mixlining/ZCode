@@ -213,4 +213,44 @@ describe("model-io media dataUrl redaction", () => {
     expect(fileText).not.toContain(dataUrlPayload);
     expect(fileText).not.toContain(rawPayload);
   });
+
+  it("redacts nested AI SDK v7 tool-result file data objects from model-io", async () => {
+    const imagePayload = "ai-sdk-v7-tool-image-sentinel";
+    const videoPayload = "ai-sdk-v7-tool-video-sentinel";
+    const fileText = await writeAndReadMessage("tool-media", {
+      isDev: true,
+      sdkMessages: [
+        {
+          role: "tool",
+          content: [
+            {
+              type: "tool-result",
+              toolCallId: "call_1",
+              toolName: "Read",
+              output: {
+                type: "content",
+                value: [
+                  {
+                    type: "file",
+                    mediaType: "image/png",
+                    data: { type: "data", data: imagePayload },
+                  },
+                  {
+                    type: "file",
+                    mediaType: "video/mp4",
+                    data: { type: "data", data: videoPayload },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(fileText).toContain("[data omitted from model-io: image/png");
+    expect(fileText).toContain("[data omitted from model-io: video/mp4");
+    expect(fileText).not.toContain(imagePayload);
+    expect(fileText).not.toContain(videoPayload);
+  });
 });

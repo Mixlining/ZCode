@@ -311,7 +311,7 @@ describe("createStreamTextOptions", () => {
     },
   );
 
-  it("passes experimental_include.responseBody for zcode-plan streams", () => {
+  it("passes include.responseBody for zcode-plan streams", () => {
     const options = createStreamTextOptions({
       includeModelIO: false,
       request: {
@@ -334,7 +334,7 @@ describe("createStreamTextOptions", () => {
       } as never,
     });
 
-    expect(options.experimental_include).toEqual({ responseBody: true });
+    expect(options.include).toEqual({ responseBody: true });
   });
 
   it("uses merged Responses provider options while transforming history", () => {

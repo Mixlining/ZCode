@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "inputHashEncoding": "UTF-8 with CRLF normalized to LF; notice and source snapshot hashes remain byte-exact",
   "scope": "Production dependency union across current workspace projects, copied source/assets and native tools; not a per-installer SBOM or a certification of all licensing obligations.",
-  "noticesSha256": "22ad8bcdee91458402ee026ca3b57d3634895b26566064660272324031845581",
+  "noticesSha256": "ba099efe4b343fb9caaa4c67982970b1b338424f7905ca6648b025357890803e",
   "inputs": {
     ".agents/skills/agent-browser/references/authentication.md": "e2c3b0f4a1dc1368dee821f03c000d818a48421d09f3872525dddffe73f2112b",
     ".agents/skills/agent-browser/references/commands.md": "17522fc56d742663f47231ff06c4811abc87e12c7f78e11f94d253ddd540a909",
@@ -225,7 +225,7 @@
     ".agents/skills/react-best-practices/SKILL.md": "8c841f73b4f158d617a58d442d55e347f0f8a3c8a58734ccfdf81ce08e169a58",
     "apps/dev-docs/package.json": "c81c03c3c2b2bb57e9da3f360fc6e8daf175fe3d19e9b961c8a8092e70516fcc",
     "apps/zcode-cli/package.json": "7889da86b924a340bb0c106bcd09642e6ffeea4f5b5a41ac0509940eea843228",
-    "apps/zcode-cli/packages/adapters/package.json": "4b78d20d60110171f9d1b520ce33254288d12e5d195dddd1a294a260fb4cc23e",
+    "apps/zcode-cli/packages/adapters/package.json": "3ec66e34f00ed5357155c04ad0819511b3b4bef6b1fa6e5f93e204ba05ab1546",
     "apps/zcode-cli/packages/android-emulator-plugin/package.json": "129871190d5e187fd3a53a5aa199a6f142cfeaebcc3d04d06c3ba9f6b50b89cb",
     "apps/zcode-cli/packages/bootstrap/package.json": "28e4fe3d1b2f771497189533778b4e46c46f6246007cd24fef441a2a141ffb40",
     "apps/zcode-cli/packages/browser-use-plugin/package.json": "99adc6e15a77dc882019edaa7a76f4133eab35dbd82b26d8b332fc3f15bc1692",
@@ -1980,11 +1980,11 @@
     "packages/shared/package.json": "bf13530af26ec90fa4b375a517e871983fa8ebc71a60c7349d6b82e5e011a777",
     "packages/shared/src/zcode-protocol-v4/wire-codec.ts": "ac2494a3acc795c809c94ee9393f50271a9c2a0fd33813459e5ab93842ceef75",
     "packages/stream-animate/package.json": "b44ab76cbe2c721c3be3a63e6b7f9c22886d22b7c3bbd91d63ac7c324bd1a1d7",
-    "packages/ui/package.json": "fd28e61ed018d977abf9b77cce1d7f0b6a4a5cc3b07a1c9e76fcb0ea19cfdbe7",
-    "packages/ui/src/components/ai-elements/agent.tsx": "830e7ea9e927de1524851337f1d35bda0e5690e3e4fa307fff854b60006b16c7",
+    "packages/ui/package.json": "28dec8eff7124fe2ebf1f722747c31217fc5c8396eb6cc07b7f4787773b4599d",
+    "packages/ui/src/components/ai-elements/agent.tsx": "f6965dea7acb6f7b1d7a822847d5510d939f49a5bb5e874a601361e962393674",
     "packages/ui/src/components/ai-elements/artifact.tsx": "7d73f08864d6280ac86c77d32e56d0e702f8aa6208e5910820139d0fb08ce64c",
     "packages/ui/src/components/ai-elements/attachments.tsx": "7a847ce6c8ac9dc630481a82dd20a5e9e00949bf710a41fea1d32a18123011d8",
-    "packages/ui/src/components/ai-elements/audio-player.tsx": "bc11411beec1c7bcff1f001aff2b73ed5be9fe5b63214cd6bcee703db60df67a",
+    "packages/ui/src/components/ai-elements/audio-player.tsx": "a2fc190d49639269450d743fb8275b2898d93f7f5da24e23fd709cc60b4d08b1",
     "packages/ui/src/components/ai-elements/canvas.tsx": "7bc92905e97c182c9a2f52b421a4d70414c8700a66039af9a4466587f74d2687",
     "packages/ui/src/components/ai-elements/chain-of-thought.tsx": "c6333b6dcfde5a79e9c12bee55412e1f9fd60dd3e440002a2c976147461b321e",
     "packages/ui/src/components/ai-elements/chat-loading.tsx": "21a495a53ccb0d7c1db1d2b62c41e8b6274bc582a2e88ed54d6be3e3338d3f82",
@@ -1993,7 +1993,7 @@
     "packages/ui/src/components/ai-elements/commit.tsx": "e9f5dcffac4ec7702b6d77b41cfc28fab54f0595375dd2c992dc972c0a9e74d2",
     "packages/ui/src/components/ai-elements/confirmation.tsx": "bb39ae89d5550f4ffcbb36e73dc8b75d1c9930f0fdba28cc8ff135d753b65a9b",
     "packages/ui/src/components/ai-elements/connection.tsx": "6e6cf65efcef612a3d14f5fda69e27009bc06046d1f7aa842a1a93b9142a7f81",
-    "packages/ui/src/components/ai-elements/context.tsx": "3e8b2d9b8db1c44bf9ad91159e1e74cced6d1f2113f9e0e316b8dad8d758fac0",
+    "packages/ui/src/components/ai-elements/context.tsx": "a89d1c1ec3015557fa746a8e979c4d2813618e5fe1378028aaedffaad0746156",
     "packages/ui/src/components/ai-elements/controls.tsx": "3123e9cb668171780944fb91632c68977617ae4ef46312540c1f7ddecc3fc568",
     "packages/ui/src/components/ai-elements/conversation.tsx": "1fda6a3c198ae104e8736b70992e9ce8549f667a942246d9a9762be8f4431e3a",
     "packages/ui/src/components/ai-elements/diagram-preview-dialog.tsx": "cc142f8808370897dfc40cd7aea3f1aa42fd07ce471a7fbb284d9ae728b1299a",
@@ -2040,7 +2040,7 @@
     "packages/ui/src/components/ai-elements/test-results.tsx": "8e12e551516048a877ca94c92c4979ecd6e4f2eb0042e465a3a23fc805ae7449",
     "packages/ui/src/components/ai-elements/tool.tsx": "c4ca6fee5ecb3cfa597e8e99a2786c1bca28a6af36c4e8d05626b979e0f5963c",
     "packages/ui/src/components/ai-elements/toolbar.tsx": "4bf1d6677248001166eb640a264ea7dc8750d609a01119e6aaf161ef74c0a245",
-    "packages/ui/src/components/ai-elements/transcription.tsx": "5feaef8868aba42c493a2b036870b4cffd32ba18c23269deec386ff427cc8146",
+    "packages/ui/src/components/ai-elements/transcription.tsx": "d0a36f4dd316d675dd904c3f29bf77cd3a5d850d1c4f74a0ed99f49aca0df743",
     "packages/ui/src/components/ai-elements/voice-selector.tsx": "a9dccef26e2ed3639bfebf456108ed3b741f71f5c9c8719d8b3536ce96684151",
     "packages/ui/src/components/ai-elements/web-preview.tsx": "3df26b9bc7c55034a148f67e2a899f15b1a592a6fcf7cccd54e469c0aeb5b9ec",
     "packages/ui/src/components/ui/accordion.tsx": "4a72f846da91bdeac1dbba849572132b98c8b96f0b03e611f46d0f3e41791947",
@@ -3245,8 +3245,7 @@
     "packages/web/public/material-icons/zip.svg": "dad79a45f756542d37abd422502ecfbea15720b92ea1c9d80ef0439ab6b9448a",
     "packages/zcode-cua/package.json": "9c56e7659931b3db95e8e0c5f550a30b34ec17a88e9130ab919263e71ec28340",
     "packages/zcode-server-cli/package.json": "78ba82d2d707a39f270baa177aba0a429ba2915dc56c39bf7d2236bc56327bcc",
-    "patches/@ai-sdk__anthropic@3.0.146.patch": "fcafb486e86b56f19185f6fe1a5ed9640ab4bf6133ffbb0d3a7a4b7bbb4fe30b",
-    "patches/@ai-sdk__openai-compatible@2.0.96.patch": "3bf9412eb6d9624b9bf6603f7055a6eec4c586741c7ff7542c8e3e77099606a4",
+    "patches/@ai-sdk__anthropic@4.0.125.patch": "57d77f38a9fa783cf4fbae27105bfb03f3bc3e78a22f8ba52d45dd20c0393c65",
     "patches/@aiden0z__pptx-renderer@1.2.4.patch": "e1a90a724324c45a2cc90cf84d1ae1f35755b8fc9438a208d610960bd0d5f65a",
     "patches/@arms__rum-electron@0.0.3.patch": "36855354851ea495bc47a03340b0484ff62836b739cad56904b8a69f18e2ae97",
     "patches/@extend-ai__react-xlsx@0.16.0.patch": "b2fc5fcfa1aab1271d20fd539d2a367f06aac08a191425885cf8f1125b7c6bc8",
@@ -3255,8 +3254,8 @@
     "patches/chokidar@4.0.3.patch": "f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807",
     "patches/vitest@4.1.7.patch": "11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0",
     "patches/wdio-electron-service@9.2.1.patch": "52481dae5e76772fcb8c2a9ff42feb3d0e1478e28815a4b975c81b9287e3385f",
-    "pnpm-lock.yaml": "9e6f438119fabaa5b6b6d843a86a8644b6de94926819273b585b981b589bf0bb",
-    "pnpm-workspace.yaml": "9368f438488e174cf9779c042d5b233df60e9d91b7c460ab7dd31fabc307d361",
+    "pnpm-lock.yaml": "4f7ec51595f1a8f18bfb260c746217cf29a06c6e3c421dd8c88ebd71417dcacc",
+    "pnpm-workspace.yaml": "f6c3f5a37a1f6267c2e661dae88a2bca98744085bcb13f7571222f076005bf0b",
     "scripts/license-texts/Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "scripts/native-search-tools-config.mjs": "7cadab538877a3f64a3161f1c64ec50fe06c83aa32dbebef3553941c314a689a",
     "scripts/remote-native-search-tools-config.mjs": "2ddb7054e219ea487596cbdcb83d5c7eac9f239cfe169cfac22e3759d95d7c35",
@@ -3377,7 +3376,7 @@
     "third-party/native-search/licenses/f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af.txt": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
     "third-party/native-search/licenses/f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505.txt": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505",
     "third-party/native-search/sources.json": "3ed43433e5a4c684c0d751bc03facc3f020d5077d8ffd299156a54b51a1ec6d9",
-    "third-party/npm-overrides.json": "1d401f14201592cd7bd96b86dcc54fd387b06dd677d1d203fae84e4d7a730575",
+    "third-party/npm-overrides.json": "557b8aa5c3c3a1da1ac4be59ace1207fa34b8a685468af1ad5c9aea891de2b7b",
     "third-party/runtime/node-22.16.0-LICENSE.txt": "1ae62e2015784ba438db7b04ebd33f3c4ff3efdb824c111c4ececd99945fd52d",
     "third-party/runtime/node-24.21.0-LICENSE.txt": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
     "third-party/runtime/node-24.22.2-LICENSE.txt": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
@@ -3493,7 +3492,7 @@
     },
     {
       "name": "@ai-sdk/anthropic",
-      "version": "3.0.146",
+      "version": "4.0.125",
       "license": "Apache-2.0",
       "repository": "https://github.com/vercel/ai",
       "notices": [
@@ -3505,7 +3504,7 @@
     },
     {
       "name": "@ai-sdk/gateway",
-      "version": "3.0.248",
+      "version": "4.0.176",
       "license": "Apache-2.0",
       "repository": "https://github.com/vercel/ai",
       "notices": [
@@ -3517,7 +3516,7 @@
     },
     {
       "name": "@ai-sdk/google",
-      "version": "3.0.152",
+      "version": "4.0.146",
       "license": "Apache-2.0",
       "repository": "https://github.com/vercel/ai",
       "notices": [
@@ -3529,7 +3528,7 @@
     },
     {
       "name": "@ai-sdk/openai-compatible",
-      "version": "2.0.96",
+      "version": "3.0.109",
       "license": "Apache-2.0",
       "repository": "https://github.com/vercel/ai",
       "notices": [
@@ -3541,7 +3540,7 @@
     },
     {
       "name": "@ai-sdk/openai",
-      "version": "3.0.147",
+      "version": "4.0.141",
       "license": "Apache-2.0",
       "repository": "https://github.com/vercel/ai",
       "notices": [
@@ -3553,7 +3552,7 @@
     },
     {
       "name": "@ai-sdk/provider-utils",
-      "version": "4.0.69",
+      "version": "5.0.96",
       "license": "Apache-2.0",
       "repository": "https://github.com/vercel/ai",
       "notices": [
@@ -3562,14 +3561,14 @@
           "sha256": "6dd0d97acd4d13f4608a0f530f0487e0ff20812888bd1803aecfaaa17ff0f849"
         },
         {
-          "member": "https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.69/LICENSE",
+          "member": "https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@5.0.96/LICENSE",
           "sha256": "b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529"
         }
       ]
     },
     {
       "name": "@ai-sdk/provider",
-      "version": "3.0.19",
+      "version": "4.0.43",
       "license": "Apache-2.0",
       "repository": "https://github.com/vercel/ai",
       "notices": [
@@ -8222,14 +8221,54 @@
       ]
     },
     {
-      "name": "@vercel/oidc",
-      "version": "3.2.0",
+      "name": "@vercel/cli-config",
+      "version": "0.6.1",
+      "license": "Apache-2.0",
+      "repository": "https://github.com/vercel/vercel.git",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "b070d77bfb2c52a1dd6996de0ce5f64c49a0ca55c889b163a963ddf5cb001ee2"
+        }
+      ]
+    },
+    {
+      "name": "@vercel/cli-exec",
+      "version": "2.0.2",
       "license": "Apache-2.0",
       "repository": "git+https://github.com/vercel/vercel.git",
       "notices": [
         {
           "member": "LICENSE",
           "sha256": "b070d77bfb2c52a1dd6996de0ce5f64c49a0ca55c889b163a963ddf5cb001ee2"
+        }
+      ]
+    },
+    {
+      "name": "@vercel/oidc",
+      "version": "6.0.4",
+      "license": "Apache-2.0",
+      "repository": "git+https://github.com/vercel/vercel.git",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "b070d77bfb2c52a1dd6996de0ce5f64c49a0ca55c889b163a963ddf5cb001ee2"
+        }
+      ]
+    },
+    {
+      "name": "@workflow/serde",
+      "version": "4.1.0",
+      "license": "Apache-2.0",
+      "repository": "https://github.com/vercel/workflow.git",
+      "notices": [
+        {
+          "member": "LICENSE.md",
+          "sha256": "39248a57eaac37e120c65bae851c6382bf722fc87c3452bf6a245caef96db739"
+        },
+        {
+          "member": "README.md (license section)",
+          "sha256": "fcb85657c1c77e519b0e061fff5fc75330f08e3f9c0c12f9d4a25da66831166d"
         }
       ]
     },
@@ -8427,7 +8466,7 @@
     },
     {
       "name": "ai",
-      "version": "6.0.343",
+      "version": "7.1.15",
       "license": "Apache-2.0",
       "repository": "https://github.com/vercel/ai",
       "notices": [
@@ -15398,6 +15437,22 @@
       ]
     },
     {
+      "name": "os-paths",
+      "version": "4.4.0",
+      "license": "MIT",
+      "repository": "rivy/js.os-paths",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "284ff307d5455fccaa8c79bdf28768934af711ef28bd7774180e906817c71455"
+        },
+        {
+          "member": "README.md (license section)",
+          "sha256": "cd895c3a647c20e42addf33fea971d11f0cfdee50103d6443ededb76885f5514"
+        }
+      ]
+    },
+    {
       "name": "outvariant",
       "version": "1.4.3",
       "license": "MIT",
@@ -18503,26 +18558,6 @@
     },
     {
       "name": "undici",
-      "version": "6.29.1",
-      "license": "MIT",
-      "repository": "git+https://github.com/nodejs/undici.git",
-      "notices": [
-        {
-          "member": "lib/web/fetch/LICENSE",
-          "sha256": "a21d6c8d3fc631198b97e57584697f7f9c37805c71c6cf9a12e4442b40394b88"
-        },
-        {
-          "member": "LICENSE",
-          "sha256": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27"
-        },
-        {
-          "member": "README.md (license section)",
-          "sha256": "daf005969aac8cb4283b3777361f0244f4cce898b9a983a60b7f0d9e96f559bf"
-        }
-      ]
-    },
-    {
-      "name": "undici",
       "version": "7.25.0",
       "license": "MIT",
       "repository": "git+https://github.com/nodejs/undici.git",
@@ -19446,6 +19481,38 @@
       ]
     },
     {
+      "name": "xdg-app-paths",
+      "version": "5.1.0",
+      "license": "MIT",
+      "repository": "rivy/js.xdg-app-paths",
+      "notices": [
+        {
+          "member": "license",
+          "sha256": "284ff307d5455fccaa8c79bdf28768934af711ef28bd7774180e906817c71455"
+        },
+        {
+          "member": "readme.md (license section)",
+          "sha256": "af4780fbba8906503d1555d48fd69cc3987ad0bc6d6111ce22567ada35432c20"
+        }
+      ]
+    },
+    {
+      "name": "xdg-portable",
+      "version": "7.3.0",
+      "license": "MIT",
+      "repository": "rivy/js.xdg-portable",
+      "notices": [
+        {
+          "member": "LICENSE",
+          "sha256": "284ff307d5455fccaa8c79bdf28768934af711ef28bd7774180e906817c71455"
+        },
+        {
+          "member": "README.md (license section)",
+          "sha256": "5418d9669f1fb4925ed013d70c3ff13098cfba5004a5468414adc1054d438d2c"
+        }
+      ]
+    },
+    {
       "name": "xml-parse-from-string",
       "version": "1.0.1",
       "license": "MIT",
@@ -20187,7 +20254,7 @@
       "files": [
         {
           "file": "packages/ui/src/components/ai-elements/agent.tsx",
-          "sha256": "830e7ea9e927de1524851337f1d35bda0e5690e3e4fa307fff854b60006b16c7"
+          "sha256": "f6965dea7acb6f7b1d7a822847d5510d939f49a5bb5e874a601361e962393674"
         },
         {
           "file": "packages/ui/src/components/ai-elements/artifact.tsx",
@@ -20199,7 +20266,7 @@
         },
         {
           "file": "packages/ui/src/components/ai-elements/audio-player.tsx",
-          "sha256": "bc11411beec1c7bcff1f001aff2b73ed5be9fe5b63214cd6bcee703db60df67a"
+          "sha256": "a2fc190d49639269450d743fb8275b2898d93f7f5da24e23fd709cc60b4d08b1"
         },
         {
           "file": "packages/ui/src/components/ai-elements/canvas.tsx",
@@ -20235,7 +20302,7 @@
         },
         {
           "file": "packages/ui/src/components/ai-elements/context.tsx",
-          "sha256": "3e8b2d9b8db1c44bf9ad91159e1e74cced6d1f2113f9e0e316b8dad8d758fac0"
+          "sha256": "a89d1c1ec3015557fa746a8e979c4d2813618e5fe1378028aaedffaad0746156"
         },
         {
           "file": "packages/ui/src/components/ai-elements/controls.tsx",
@@ -20423,7 +20490,7 @@
         },
         {
           "file": "packages/ui/src/components/ai-elements/transcription.tsx",
-          "sha256": "5feaef8868aba42c493a2b036870b4cffd32ba18c23269deec386ff427cc8146"
+          "sha256": "d0a36f4dd316d675dd904c3f29bf77cd3a5d850d1c4f74a0ed99f49aca0df743"
         },
         {
           "file": "packages/ui/src/components/ai-elements/voice-selector.tsx",
@@ -33784,14 +33851,9 @@
       "sha256": "4b7b3781f603e111bb33aef9c4b1694ac9bacd3dff47692606de9876d4631164"
     },
     {
-      "package": "@ai-sdk/openai-compatible@2.0.96",
-      "file": "patches/@ai-sdk__openai-compatible@2.0.96.patch",
-      "sha256": "3bf9412eb6d9624b9bf6603f7055a6eec4c586741c7ff7542c8e3e77099606a4"
-    },
-    {
-      "package": "@ai-sdk/anthropic@3.0.146",
-      "file": "patches/@ai-sdk__anthropic@3.0.146.patch",
-      "sha256": "fcafb486e86b56f19185f6fe1a5ed9640ab4bf6133ffbb0d3a7a4b7bbb4fe30b"
+      "package": "@ai-sdk/anthropic@4.0.125",
+      "file": "patches/@ai-sdk__anthropic@4.0.125.patch",
+      "sha256": "57d77f38a9fa783cf4fbae27105bfb03f3bc3e78a22f8ba52d45dd20c0393c65"
     },
     {
       "package": "vitest@4.1.7",

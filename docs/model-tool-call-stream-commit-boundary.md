@@ -6,8 +6,8 @@
 例如先收到 `{}`，随后仍继续追加字段。因此“当前可以 `JSON.parse`”只描述语法状态，
 不能作为工具调用完成或执行的依据。
 
-当前锁定依赖为 `ai@6.0.343`、`@ai-sdk/anthropic@3.0.146`、
-`@ai-sdk/openai@3.0.147` 和 `@ai-sdk/openai-compatible@2.0.96`。在 ZCode 当前可达的普通
+当前锁定依赖为 `ai@7.1.15`、`@ai-sdk/anthropic@4.0.125`、
+`@ai-sdk/openai@4.0.141` 和 `@ai-sdk/openai-compatible@3.0.109`。在 ZCode 当前可达的普通
 agent-tool 路径中，provider adapter 会在同一个本地 transform / flush 中依次 enqueue
 `tool-input-end` 和 final `tool-call`；两者会成为 AI SDK full stream 中相邻的本地事件，
 中间不会再次读取 provider 网络流。

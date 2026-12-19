@@ -203,7 +203,7 @@ describe("Anthropic request metadata", () => {
       streamText(options) {
         streamed = options;
         return {
-          fullStream: stream([
+          stream: stream([
             {
               finishReason: "stop",
               totalUsage: usage(1, 1),

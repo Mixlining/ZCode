@@ -93,6 +93,7 @@ async function captureWire(messages: ModelInputMessage[], kind: "anthropic" | "o
       ? createAnthropic(options)("fixture")
       : createOpenAICompatible({ ...options, name: "fixture" })("fixture");
   await generateText({
+    allowSystemInMessages: true,
     model,
     maxRetries: 0,
     messages: toAiSdkMessages(messages, {

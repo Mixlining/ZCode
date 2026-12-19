@@ -54,6 +54,7 @@ it("preserves the complete native wire trajectory through ready, delivery, remov
       };
       await expect(
         generateText({
+          allowSystemInMessages: true,
           model: provider("claude-opus-5-5"),
           maxRetries: 0,
           headers: toolSearchHeaders(undefined, request.toolSearchEnabled),

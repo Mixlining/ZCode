@@ -92,7 +92,7 @@ describe("AI SDK model message transform", () => {
     ]);
 
     expect(messages.map((message) => message.content)).toEqual([
-      [{ type: "image", image: "aW1hZ2U=", mediaType: "image/png" }],
+      [{ type: "file", data: "aW1hZ2U=", mediaType: "image/png" }],
       [
         {
           type: "file",
@@ -360,9 +360,9 @@ describe("AI SDK model message transform", () => {
         type: "content",
         value: [
           {
-            type: "image-data",
-            data: "cmVhZC1pbWFnZQ==",
+            type: "file",
             mediaType: "image/jpeg",
+            data: { type: "data", data: "cmVhZC1pbWFnZQ==" },
           },
         ],
       },
@@ -663,7 +663,7 @@ describe("AI SDK model message transform", () => {
 
     expect((messages[0] as any).content).toEqual([
       { type: "text", text: "what is in this image?" },
-      { type: "image", image: "aW1hZ2U=", mediaType: "image/png" },
+      { type: "file", data: "aW1hZ2U=", mediaType: "image/png" },
     ]);
   });
 

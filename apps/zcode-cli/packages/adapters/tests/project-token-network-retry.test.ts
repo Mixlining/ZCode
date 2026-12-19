@@ -45,7 +45,7 @@ function runtime(upstream: { calls: number }): AiSdkModelRuntime {
     streamText() {
       upstream.calls += 1;
       return {
-        fullStream: (async function* () {
+        stream: (async function* () {
           yield { type: "text-delta", id: "t1", text: "done" };
           yield { type: "finish", finishReason: "stop", totalUsage: usage() };
         })(),

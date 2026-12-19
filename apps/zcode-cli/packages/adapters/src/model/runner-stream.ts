@@ -366,7 +366,7 @@ export async function* runStreamText(input: {
       );
       const streamResult = input.runtime.streamText(options);
       result = streamResult;
-      streamIterator = streamResult.fullStream[Symbol.asyncIterator]();
+      streamIterator = streamResult.stream[Symbol.asyncIterator]();
 
       while (true) {
         const next = await readNextWithStreamIdleTimeout(streamIterator, {
@@ -1827,7 +1827,14 @@ async function resolveStreamResponseHeaders(
   result: AiSdkStreamTextResult,
 ): Promise<Record<string, string>> {
   try {
-    const response = await (result as unknown as { response?: Promise<unknown> }).response;
+    // AI SDK v7 将末步 response 移至 finalStep；保留顶层 response 回退以兼容精简 mock。
+    const finalStepPromise = (
+      result as unknown as { finalStep?: Promise<{ response?: { headers?: unknown } } | undefined> }
+    ).finalStep;
+    const finalStep = finalStepPromise ? await finalStepPromise : undefined;
+    const response =
+      finalStep?.response ??
+      (await (result as unknown as { response?: Promise<unknown> }).response);
     return sanitizeModelNetworkHeaders((response as { headers?: unknown } | undefined)?.headers);
   } catch {
     return {};

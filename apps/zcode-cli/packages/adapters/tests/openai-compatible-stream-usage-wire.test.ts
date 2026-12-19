@@ -117,7 +117,7 @@ describe("OpenAI-compatible stream usage requests", () => {
     });
 
     const toolParts = [];
-    for await (const part of result.fullStream) {
+    for await (const part of result.stream) {
       if (
         part.type === "tool-input-start" ||
         part.type === "tool-input-delta" ||

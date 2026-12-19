@@ -52,6 +52,7 @@ it.each([
       generateText({
         model: provider("test"),
         maxRetries: 0,
+        allowSystemInMessages: true,
         headers: toolSearchHeaders({ "anthropic-beta": "existing-beta" }, true),
         tools: toAiSdkTools(
           names.map((name) => ({ name, inputSchema: { type: "object" }, deferLoading: true })),
@@ -126,6 +127,7 @@ it("keeps one announcement in native Anthropic bodies through continuation and t
         generateText({
           model: provider("test"),
           maxRetries: 0,
+          allowSystemInMessages: true,
           headers: toolSearchHeaders(undefined, request.toolSearchEnabled),
           tools: toAiSdkTools(request.tools, options),
           messages: toAiSdkMessages(request.messages, options),
@@ -247,6 +249,7 @@ it.each(["anthropic", "openai-compatible"] as const)(
       generateText({
         model: provider,
         maxRetries: 0,
+        allowSystemInMessages: true,
         tools: toAiSdkTools(request.tools, transform),
         messages: toAiSdkMessages(request.messages, transform),
       }),

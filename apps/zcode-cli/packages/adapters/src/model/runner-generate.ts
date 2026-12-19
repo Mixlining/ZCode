@@ -209,34 +209,34 @@ export async function runGenerateText(input: {
       // 只有 generateText 调用返回 pending promise 后才进入 response 归因边界，避免把本地 setup 记成 provider。
       requestInvocationCompleted = true;
       const result = await waitForGenerateTextOrAbort(pendingResult, input.request.abortSignal);
-      const responseHeaders = sanitizeModelNetworkHeaders(
-        getGenerateTextResultMetadata(result)?.response?.headers,
-      );
+      const resultMetadata = getGenerateTextResultMetadata(result);
+      const responseHeaders = sanitizeModelNetworkHeaders(resultMetadata?.response?.headers);
       const providerBusinessFinishError = detectProviderBusinessFinishError({
         providerId: String(resolved.providerId),
         providerKind: resolved.providerKind,
         source: {
           finishReason: result.finishReason,
-          providerMetadata: result.providerMetadata,
-          rawFinishReason: (result.providerMetadata as Record<string, unknown> | undefined)
+          providerMetadata: resultMetadata?.providerMetadata,
+          rawFinishReason: (resultMetadata?.providerMetadata as Record<string, unknown> | undefined)
             ?.rawFinishReason,
-          response: (result as unknown as { response?: unknown }).response,
+          response: resultMetadata?.response,
         },
       });
       if (providerBusinessFinishError) {
         throw providerBusinessFinishError;
       }
-      const usage = normalizeUsage(result.totalUsage ?? result.usage);
+      // AI SDK v7 中 result.usage 已汇总全部步骤，totalUsage 仅保留作兼容回退。
+      const usage = normalizeUsage(result.usage ?? result.totalUsage);
       const toolCalls = normalizeToolCalls(result, input.logger);
       const toolResults = normalizeToolResults(result, toolCalls);
       const sources = normalizeSources(result);
       const text = input.request.responseJsonSchema
         ? serializeStructuredOutput(result)
         : result.text;
-      const reasoning = normalizeReasoning(result.reasoning);
+      const reasoning = normalizeReasoning(resultMetadata?.reasoning);
       const contextError = createEmptyContextExceededError({
         finishReason: result.finishReason,
-        rawFinishReason: result.rawFinishReason ?? result.providerMetadata?.rawFinishReason,
+        rawFinishReason: result.rawFinishReason ?? resultMetadata?.providerMetadata?.rawFinishReason,
         hasAssistantContent:
           text.length > 0 ||
           (reasoning ?? []).some(
@@ -256,7 +256,8 @@ export async function runGenerateText(input: {
           finishReason: result.finishReason,
           rawFinishReason:
             result.rawFinishReason ??
-            (result.providerMetadata as Record<string, unknown> | undefined)?.rawFinishReason,
+            (resultMetadata?.providerMetadata as Record<string, unknown> | undefined)
+              ?.rawFinishReason,
           reasoningLength,
           textLength: text.length,
           toolCallCount: toolCalls?.length ?? 0,
@@ -359,7 +360,7 @@ export async function runGenerateText(input: {
         toolCalls,
         toolResults,
         sources,
-        providerMetadata: result.providerMetadata as Record<string, unknown> | undefined,
+        providerMetadata: resultMetadata?.providerMetadata as Record<string, unknown> | undefined,
         // 修复后的重试成功：core 在产出的 assistant 上记标记，之后的请求不再发被拒的块。
         ...(signatureRepairAttempted ? { signedReasoningReset: true } : {}),
       };

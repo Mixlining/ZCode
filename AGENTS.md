@@ -13,7 +13,7 @@
 - **禁用必须同时做到「功能完全禁用」和「资源零占用」**：不留可用入口与生效路径，也不新增进程/线程/协程、定时器、轮询、重连、订阅或常驻缓存，不忙等、不空转，也不让别处空转。
 - **从源头禁用，不要在半路拦截**：优先级依次是「不构造」（服务装配/对象构造处跳过，如 `IBotsService` 及其远端桥接）→「不注册」（常驻监听、`setInterval`、广播/IPC 事件订阅）→「不进入」（UI 触发、IPC handler、命令、启动恢复在源头 return，打开弹窗/向导也算进入）→「半路拦截」仅作纵深防御，不能只做这一层。禁用判定必须用编译期常量，不得用超时兜底。完整判据见 `spec/vendor-disable.md` 的「功能与资源」一节。
 - 必须保持 `packages/shared/src/env.ts` 中的 `ZCODE_TELEMETRY_ENABLED = false`：不向厂商发送数仓事件、ARMS RUM 等远程遥测，也不启动无用途的上报队列和采样器。`MEMORY_DIAGNOSTICS_ENABLED = false` 保持内存诊断定时采样关闭。
-- 第一方 `@opentelemetry` 声明与运行时实现已按 `spec/dependency-upgrade-2026-11.md` T5 移除；`@zcode/telemetry` 与 UI user action wrapper 只保留 no-op 接口，不创建定时器、队列、轮询或网络调用。`ai@6` 传递的 `@opentelemetry/api` 是已记录例外。不得重新引入第一方 OTel 声明、SDK、exporter、构建期 OTLP 注入或新的上报入口。
+- 第一方 `@opentelemetry` 声明与运行时实现已按 `spec/dependency-upgrade-2026-11.md` T5 移除；`@zcode/telemetry` 与 UI user action wrapper 只保留 no-op 接口，不创建定时器、队列、轮询或网络调用。`ai@7` 已移除 AI SDK 的 `@opentelemetry/api` 依赖；当前生产依赖图中的 `@opentelemetry/api` 传递例外仅来自 `@modelcontextprotocol/{client,server}@2.6.0`。不得重新引入第一方 OTel 声明、SDK、exporter、构建期 OTLP 注入或新的上报入口。
 - Desktop Main 不得启动 ARMS SDK 或更新 ARMS 用户身份；本地崩溃记录可以保留，但不得因此恢复远端遥测或采样。
 - 必须保持 `CODING_PLAN_DISABLED = true`：官方 Coding Plan 的登录 OAuth、缓存会话恢复、权益与额度、套餐/支付查询及官方模型网关改写均不可恢复出网。入口、服务边界和启动恢复三层守卫应保持一致。
 - 保持现有 `REMOTE_ROLLOUT_DISABLED`、`ZCODE_VENDOR_ACTIONS_DISABLED` 与 `MARKETPLACE_AUTO_REFRESH_DISABLED` 的硬禁用语义。用户自行配置的模型端点、内置供应商目录、手动插件目录/下载遵循 `spec/vendor-disable.md` 的明确例外。

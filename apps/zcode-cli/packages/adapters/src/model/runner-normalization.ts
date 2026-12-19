@@ -43,6 +43,7 @@ export function normalizeUsage(usage?: Partial<LanguageModelUsage>): ModelUsage 
 export function normalizeReasoning(
   reasoning?: readonly {
     providerMetadata?: unknown;
+    providerOptions?: unknown;
     text?: string;
     type?: string;
   }[],
@@ -53,11 +54,15 @@ export function normalizeReasoning(
 
   return reasoning
     .filter((part) => part.type === "reasoning" && typeof part.text === "string")
-    .map((part) => ({
-      type: "reasoning",
-      text: part.text!,
-      providerOptions: isRecord(part.providerMetadata) ? part.providerMetadata : undefined,
-    }));
+    .map((part) => {
+      // AI SDK v7 的 finalStep.reasoning 使用 providerOptions，而顶层 result.reasoning 与旧 mock 使用 providerMetadata。
+      const metadata = part.providerMetadata ?? part.providerOptions;
+      return {
+        type: "reasoning",
+        text: part.text!,
+        providerOptions: isRecord(metadata) ? metadata : undefined,
+      };
+    });
 }
 
 /**

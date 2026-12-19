@@ -298,10 +298,10 @@ describe("runner request admission (stream)", () => {
         admission.log.push(`stream#${attempts}`);
         if (attempts === 1) {
           return {
-            fullStream: failingStream(apiError("rate limited", { isRetryable: true, statusCode: 429 })),
+            stream: failingStream(apiError("rate limited", { isRetryable: true, statusCode: 429 })),
           } as never;
         }
-        return { fullStream: stream(okChunks()) } as never;
+        return { stream: stream(okChunks()) } as never;
       },
     };
     const backoffMs = 80;
@@ -343,7 +343,7 @@ describe("runner request admission (stream)", () => {
         throw new Error("not used");
       },
       streamText() {
-        return { fullStream: stream(okChunks()) } as never;
+        return { stream: stream(okChunks()) } as never;
       },
     };
     const adapter = new AiSdkModelAdapter({
@@ -374,7 +374,7 @@ describe("runner request admission (stream)", () => {
       },
       streamText() {
         attempts += 1;
-        return { fullStream: stream(okChunks()) } as never;
+        return { stream: stream(okChunks()) } as never;
       },
     };
     const adapter = new AiSdkModelAdapter({
@@ -452,7 +452,7 @@ function okRuntime(): AiSdkModelRuntime {
       return { text: "ok", finishReason: "stop", usage: usage(1, 1), totalUsage: usage(1, 1) } as never;
     },
     streamText() {
-      return { fullStream: stream(okChunks()) } as never;
+      return { stream: stream(okChunks()) } as never;
     },
   };
 }
@@ -619,12 +619,12 @@ function rateLimitedOnceStreamRuntime(
       if (attempts === 1) {
         const error = apiError("rate limited", { isRetryable: true, statusCode: 429 });
         return {
-          fullStream: options.asErrorChunk
+          stream: options.asErrorChunk
             ? stream([{ type: "start" }, { type: "error", error }])
             : failingStream(error),
         } as never;
       }
-      return { fullStream: stream(okChunks()) } as never;
+      return { stream: stream(okChunks()) } as never;
     },
   };
 }
@@ -1026,13 +1026,13 @@ describe("空 completion 重试：参考准入冷却，退避前归还票据，�
         admission.log.push(`stream#${attempts}`);
         if (attempts === 1) {
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "start" },
               { type: "finish", finishReason: "other", totalUsage: usage(0, 0) },
             ]),
           } as never;
         }
-        return { fullStream: stream(okChunks()) } as never;
+        return { stream: stream(okChunks()) } as never;
       },
     };
   }

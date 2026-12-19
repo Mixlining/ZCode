@@ -51,10 +51,10 @@
     "source": "https://raw.githubusercontent.com/facebook/yoga/v3.2.1/LICENSE"
   },
   {
-    "package": "@ai-sdk/provider-utils@4.0.69",
+    "package": "@ai-sdk/provider-utils@5.0.96",
     "file": "third-party/upstream/b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529.txt",
     "sha256": "b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529",
-    "source": "https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@4.0.69/LICENSE"
+    "source": "https://raw.githubusercontent.com/vercel/ai/@ai-sdk/provider-utils@5.0.96/LICENSE"
   },
   {
     "package": "data-uri-to-buffer@4.0.1",

@@ -87,7 +87,7 @@ function harness(options: {
       const signal = request.abortSignal!;
       signals.push(signal);
       return {
-        fullStream: (async function* () {
+        stream: (async function* () {
           if (!failed) {
             yield { type: "text-delta", id: "recovered", text: "ok" };
             yield finish();

@@ -233,7 +233,13 @@ function contentBlockToAiSdkToolResultParts(
           { type: "text", text: "ERROR: Image file is empty or corrupted. Inform the user." },
         ];
       }
-      return [{ type: "image-data", data: data.data, mediaType: block.mediaType }];
+      return [
+        {
+          type: "file",
+          mediaType: block.mediaType,
+          data: { type: "data", data: data.data },
+        },
+      ];
     }
 
     case "video": {
@@ -269,9 +275,9 @@ function contentBlockToAiSdkToolResultParts(
       if (data) {
         return [
           {
-            type: "file-data",
-            data: data.data,
+            type: "file",
             mediaType: block.mediaType,
+            data: { type: "data", data: data.data },
             ...(block.name ? { filename: block.name } : {}),
           },
         ];
@@ -558,7 +564,7 @@ function contentBlockToAiSdkUserParts(
           },
         ];
       }
-      return [{ type: "image", image: data.data, mediaType: block.mediaType }];
+      return [{ type: "file", data: data.data, mediaType: block.mediaType }];
     }
 
     case "video": {
@@ -584,7 +590,7 @@ function contentBlockToAiSdkUserParts(
         ];
       }
       // AI SDK 无 video part 类型；mediaType 为自由 string，video/* file part 由
-      // patch 后的 @ai-sdk/openai-compatible / @ai-sdk/anthropic 转成 video_url / video block。
+      // @ai-sdk/openai-compatible@3 原生或 patch 后的 @ai-sdk/anthropic@4 转成 video_url / video block。
       return [{ type: "file", data: data.data, mediaType: block.mediaType }];
     }
 

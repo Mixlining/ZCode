@@ -23,7 +23,7 @@ describe("AI SDK tool result media projection", () => {
     );
 
     expect((messages[0] as any).content[0].output.value).toEqual([
-      { type: "image-data", data: "aW1hZ2U=", mediaType: "image/png" },
+      { type: "file", mediaType: "image/png", data: { type: "data", data: "aW1hZ2U=" } },
     ]);
   });
 
@@ -58,7 +58,7 @@ describe("AI SDK tool result media projection", () => {
     expect((messages[0] as any).content[0].output).toEqual({
       type: "content",
       value: [
-        { type: "image-data", data: "aW1hZ2U=", mediaType: "image/png" },
+        { type: "file", mediaType: "image/png", data: { type: "data", data: "aW1hZ2U=" } },
         { type: "text", text: frameRef },
         { type: "text", text: state },
         { type: "text", text: appInstructions },
@@ -128,7 +128,7 @@ describe("AI SDK tool result media projection", () => {
     expect(messages).toHaveLength(2);
     expect((messages[0] as any).content[0].output.value).toEqual([
       { type: "text", text: "BEFORE_IMAGE" },
-      { type: "image-data", data: "aW1hZ2U=", mediaType: "image/png" },
+      { type: "file", mediaType: "image/png", data: { type: "data", data: "aW1hZ2U=" } },
       { type: "text", text: "AFTER_IMAGE" },
     ]);
     expect((messages[1] as any).content[0].output).toEqual({
@@ -200,7 +200,7 @@ describe("AI SDK tool result media projection", () => {
         role: "user",
         content: [
           { type: "text", text: "Tool result media from Read:" },
-          { type: "image", image: "cmVhZC1pbWFnZQ==", mediaType: "image/jpeg" },
+          { type: "file", data: "cmVhZC1pbWFnZQ==", mediaType: "image/jpeg" },
         ],
       },
     ]);
@@ -225,8 +225,8 @@ describe("AI SDK tool result media projection", () => {
       type: "content",
       value: [
         { type: "text", text: "PDF pages extracted: 2 page(s) from /tmp/report.pdf (2KB)" },
-        { type: "image-data", data: "cGFnZS0x", mediaType: "image/jpeg" },
-        { type: "image-data", data: "cGFnZS0y", mediaType: "image/jpeg" },
+        { type: "file", mediaType: "image/jpeg", data: { type: "data", data: "cGFnZS0x" } },
+        { type: "file", mediaType: "image/jpeg", data: { type: "data", data: "cGFnZS0y" } },
       ],
     };
 
@@ -271,8 +271,8 @@ describe("AI SDK tool result media projection", () => {
         role: "user",
         content: [
           { type: "text", text: "Tool result media from Read:" },
-          { type: "image", image: "cGFnZS0x", mediaType: "image/jpeg" },
-          { type: "image", image: "cGFnZS0y", mediaType: "image/jpeg" },
+          { type: "file", data: "cGFnZS0x", mediaType: "image/jpeg" },
+          { type: "file", data: "cGFnZS0y", mediaType: "image/jpeg" },
         ],
       },
     ]);
@@ -303,7 +303,7 @@ describe("AI SDK tool result media projection", () => {
       type: "content",
       value: [
         { type: "text", text: "PDF pages extracted: 1 page(s) from /tmp/report.pdf (1KB)" },
-        { type: "image-data", data: "cGFnZS0x", mediaType: "image/jpeg" },
+        { type: "file", mediaType: "image/jpeg", data: { type: "data", data: "cGFnZS0x" } },
       ],
     });
   });
@@ -344,7 +344,7 @@ describe("AI SDK tool result media projection", () => {
     });
     expect((messages[2] as any).content).toEqual([
       { type: "text", text: "Tool result media from Read:" },
-      { type: "image", image: "aW1hZ2U=", mediaType: "image/png" },
+      { type: "file", data: "aW1hZ2U=", mediaType: "image/png" },
     ]);
   });
 
@@ -492,7 +492,7 @@ describe("AI SDK tool result media projection", () => {
         (part) => part.type === "text" && String(part.text).includes("Chart of weekly commits:"),
       ),
     ).toBe(false);
-    expect(mediaContent.some((part) => part.type === "image" && part.image === "Y2hhcnQ=")).toBe(
+    expect(mediaContent.some((part) => part.type === "file" && part.data === "Y2hhcnQ=")).toBe(
       true,
     );
   });

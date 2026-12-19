@@ -539,7 +539,7 @@ describe("Model", () => {
       streamText(options) {
         receivedHeaders.push(options.headers);
         return {
-          fullStream: (async function* () {
+          stream: (async function* () {
             yield {
               type: "finish",
               finishReason: "stop",

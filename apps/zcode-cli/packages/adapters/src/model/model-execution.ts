@@ -5,7 +5,7 @@ import { withoutRequestVerificationHeaders } from "@zcode/shared";
 // ============================================================
 
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createGoogle } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModel } from "ai";
@@ -375,7 +375,7 @@ export class AiSdkModelExecution {
 
       case "google": {
         // 鉴权沿用 SDK 默认的 x-goog-api-key；不加兼容 fetch，复用同一条 option map / 安全 / 路由链。
-        const provider = createGoogleGenerativeAI({
+        const provider = createGoogle({
           apiKey,
           baseURL: providerConfig.baseURL,
           fetch: optionFetch,

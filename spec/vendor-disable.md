@@ -277,8 +277,9 @@ Main 与 scheduler 的消息类型由 shared 统一声明，历史协议导入�
 
 另一类例外是 **2026-11 第一方 OTel 移除**（`spec/dependency-upgrade-2026-11.md` T5）：
 桌面与 CLI 的第一方 `@opentelemetry` 声明、SDK、exporter 及运行时实现已删除，
-`@zcode/telemetry` 与 UI 的 user action wrapper 只保留 no-op 接口。`ai@6` 传递的
-`@opentelemetry/api` 是已记录例外；不得重新引入第一方 OTel 声明、SDK、exporter、队列、
+`@zcode/telemetry` 与 UI 的 user action wrapper 只保留 no-op 接口。`ai@7` 已移除 AI SDK 的
+`@opentelemetry/api` 依赖，当前生产依赖图中的 `@opentelemetry/api` 传递例外仅来自
+`@modelcontextprotocol/{client,server}@2.6.0`；不得重新引入第一方 OTel 声明、SDK、exporter、队列、
 定时导出或构建期 OTLP 注入。这些被删除的 OTel 文件是对「保留禁用实现」规则的**显式例外**，
 删除理由与清单见 `spec/dependency-upgrade-2026-11.md`，不是重新清理其他禁用实现的先例。
 
@@ -380,8 +381,9 @@ ARMS browser bootstrap/init 与已删除启动模块相同，均不纳入本构�
 ### 2026-11 第一方 OTel 移除（显式例外）
 
 - **决策**：移除桌面与 CLI 的全部第一方 `@opentelemetry` 声明与运行时实现；`@zcode/telemetry`
-  与 UI `runUserAction/startUserAction` 保留包名/接口，改为 no-op。`ai@6` 传递的
-  `@opentelemetry/api` 与 desktop `react-scan` 的 dev-only 链作为已记录例外保留。
+  与 UI `runUserAction/startUserAction` 保留包名/接口，改为 no-op。`ai@7` 已移除 AI SDK 的
+  `@opentelemetry/api` 依赖；当前生产传递例外仅来自 `@modelcontextprotocol/{client,server}@2.6.0`，
+  desktop `react-scan` 的 dev-only 链继续作为 dev 残余保留。
 - **依据**：`spec/dependency-upgrade-2026-11.md` T5。此前 OTel 导出被
   `OTLP_DIAGNOSTIC_EXPORT_DISABLED` / `ZCODE_TELEMETRY_ENABLED` 守卫；守卫下的实现仍会占用
   构建依赖与打包闭包，因此本轮按用户要求整体删除，而不是继续保留第二套禁用实现。

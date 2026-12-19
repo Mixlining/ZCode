@@ -1240,7 +1240,7 @@ describe("createAnthropicCompatFetch", () => {
     });
     const result = streamText({ model: anthropic("GLM-5.3"), prompt: "hello" });
     const partTypes: string[] = [];
-    for await (const part of result.fullStream) {
+    for await (const part of result.stream) {
       partTypes.push(part.type);
     }
     expect(partTypes).not.toContain("finish");

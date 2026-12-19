@@ -52,6 +52,7 @@ async function toWire(request: ModelRequest): Promise<Wire> {
       headers: toolSearchHeaders(undefined, options.toolSearchEnabled),
       tools: toAiSdkTools(request.tools ?? [], options),
       messages: toAiSdkMessages(request.messages, options),
+      allowSystemInMessages: true,
     }),
   ).rejects.toBeDefined();
   return wire!;

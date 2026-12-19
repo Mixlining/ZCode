@@ -35,6 +35,5 @@ overrides:
   "cross-spawn@^7": 7.1.2
 
 patchedDependencies:
-  "@ai-sdk/openai-compatible@2.0.96": ../../patches/@ai-sdk__openai-compatible@2.0.96.patch
-  "@ai-sdk/anthropic@3.0.146": ../../patches/@ai-sdk__anthropic@3.0.146.patch
+  "@ai-sdk/anthropic@4.0.125": ../../patches/@ai-sdk__anthropic@4.0.125.patch
   "chokidar@4.0.3": ../../patches/chokidar@4.0.3.patch

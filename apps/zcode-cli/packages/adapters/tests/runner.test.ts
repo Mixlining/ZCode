@@ -137,7 +137,7 @@ describe("AiSdkModelAdapter", () => {
         });
         if (calls.length === 1) {
           return {
-            fullStream: failingStream(
+            stream: failingStream(
               apiError("retry me", {
                 isRetryable: true,
                 statusCode: 503,
@@ -146,7 +146,7 @@ describe("AiSdkModelAdapter", () => {
           } as never;
         }
         return {
-          fullStream: stream([
+          stream: stream([
             {
               type: "text-delta",
               id: "text-1",
@@ -334,14 +334,14 @@ describe("AiSdkModelAdapter", () => {
         attempts += 1;
         if (attempts === 1) {
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "start" },
               { type: "finish", finishReason: "other", totalUsage: usage(0, 0) },
             ]),
           } as never;
         }
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-start", id: "recovered-text" },
             { type: "text-delta", id: "recovered-text", text: "recovered" },
@@ -391,7 +391,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "finish", finishReason: "other", totalUsage: usage(0, 0) },
           ]),
@@ -426,7 +426,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "finish", finishReason: "other", totalUsage: usage(0, 0) },
           ]),
@@ -468,7 +468,8 @@ describe("AiSdkModelAdapter", () => {
               providerMetadata: { anthropic: { signature: "sig_1" } },
             },
           ],
-          usage: usage(1, 2),
+          // AI SDK v7 中顶层 result.usage 已表示全部步骤汇总用量。
+          usage: usage(3, 4),
           totalUsage: usage(3, 4),
           providerMetadata: { provider: { requestId: "req_1" } },
           toolResults: [
@@ -1146,7 +1147,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "debug response" },
             {
               type: "finish",
@@ -1337,7 +1338,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
-  it("prefers stream result request body when fullStream fails during consumption", async () => {
+  it("prefers stream result request body when stream fails during consumption", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "zcode-model-io-stream-consume-fail-"));
     const runtime: AiSdkModelRuntime = {
       async generateText() {
@@ -1345,7 +1346,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         return {
-          fullStream: failingStream(
+          stream: failingStream(
             apiError("Param Incorrect", {
               isRetryable: false,
               statusCode: 400,
@@ -1417,7 +1418,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         return {
-          fullStream: streamThatStallsUntilAbort(options.abortSignal),
+          stream: streamThatStallsUntilAbort(options.abortSignal),
           request: Promise.resolve({
             body: {
               messages: options.messages,
@@ -1632,7 +1633,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -1709,7 +1710,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -1780,7 +1781,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -1841,7 +1842,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -1931,7 +1932,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -3083,7 +3084,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: failingStream(
+          stream: failingStream(
             new APICallError({
               data: {
                 error: {
@@ -3252,7 +3253,7 @@ describe("AiSdkModelAdapter", () => {
         attempts += 1;
         if (attempts < 3) {
           return {
-            fullStream: failingStream(
+            stream: failingStream(
               new ProviderBusinessError({
                 providerCode: "500",
                 providerId: "zai",
@@ -3274,7 +3275,7 @@ describe("AiSdkModelAdapter", () => {
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -3351,7 +3352,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: failingStream(
+          stream: failingStream(
             new ProviderBusinessError({
               providerCode: "1311",
               providerId: "zai",
@@ -3430,7 +3431,7 @@ describe("AiSdkModelAdapter", () => {
         captured = options;
         expect(options.messages).toEqual([{ role: "user", content: "Ping" }]);
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "he" },
             { type: "text-delta", id: "1", text: "llo" },
             {
@@ -3503,7 +3504,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "partial", text: "partial answer" },
             {
               type: "finish",
@@ -3553,7 +3554,7 @@ describe("AiSdkModelAdapter", () => {
         attempts += 1;
         if (attempts === 1) {
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "start" },
               {
                 type: "error",
@@ -3568,7 +3569,7 @@ describe("AiSdkModelAdapter", () => {
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-delta", id: "retry-text", text: "ok" },
             {
@@ -3688,7 +3689,7 @@ describe("AiSdkModelAdapter", () => {
         captured.push(options);
         if (captured.length === 1) {
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "start" },
               {
                 type: "error",
@@ -3701,7 +3702,7 @@ describe("AiSdkModelAdapter", () => {
           } as never;
         }
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-delta", id: "text-1", text: "done" },
             { type: "finish", finishReason: "stop", totalUsage: usage(1, 1) },
@@ -3827,11 +3828,11 @@ describe("AiSdkModelAdapter", () => {
                   statusCode: 500,
                 });
           return {
-            fullStream: stream([{ type: "start" }, { type: "error", error }]),
+            stream: stream([{ type: "start" }, { type: "error", error }]),
           } as never;
         }
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-delta", id: "text-1", text: "done" },
             { type: "finish", finishReason: "stop", totalUsage: usage(1, 1) },
@@ -3893,7 +3894,7 @@ describe("AiSdkModelAdapter", () => {
           });
         }
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-delta", id: "text-1", text: "done" },
             { type: "finish", finishReason: "stop", totalUsage: usage(1, 1) },
@@ -4003,7 +4004,7 @@ describe("AiSdkModelAdapter", () => {
           });
         }
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-delta", id: "text-1", text: "done" },
             { type: "finish", finishReason: "stop", totalUsage: usage(1, 1) },
@@ -4053,7 +4054,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-delta", id: "text-1", text: "partial" },
             {
@@ -4100,7 +4101,7 @@ describe("AiSdkModelAdapter", () => {
         attempts += 1;
         if (attempts === 1) {
           return {
-            fullStream: stream([
+            stream: stream([
               {
                 type: "error",
                 error: { message, type: "overloaded_error" },
@@ -4110,7 +4111,7 @@ describe("AiSdkModelAdapter", () => {
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "overload-retry", text: "ok" },
             {
               type: "finish",
@@ -4178,7 +4179,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: streamThenFail(
+          stream: streamThenFail(
             [
               { type: "start" },
               { type: "reasoning-start", id: "reasoning_failed" },
@@ -4253,7 +4254,7 @@ describe("AiSdkModelAdapter", () => {
         attempts += 1;
         if (attempts === 1) {
           return {
-            fullStream: streamThenFail(
+            stream: streamThenFail(
               [
                 { type: "start" },
                 { type: "tool-input-start", id: "call_failed", toolName: "Read" },
@@ -4269,7 +4270,7 @@ describe("AiSdkModelAdapter", () => {
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "tool-input-start", id: "call_1", toolName: "Read" },
             { type: "tool-input-delta", id: "call_1", delta: '{"file_path":"package.json"}' },
@@ -4364,7 +4365,7 @@ describe("AiSdkModelAdapter", () => {
         throw new Error("not used");
       },
       streamText() {
-        return { fullStream: failingStream(resetError) } as never;
+        return { stream: failingStream(resetError) } as never;
       },
     };
     const adapter = new AiSdkModelAdapter({
@@ -4412,7 +4413,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             {
               type: "error",
               error: apiError("rate limited", {
@@ -4471,7 +4472,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: streamThenFail(
+          stream: streamThenFail(
             [{ type: "start" }, { type: "text-delta", id: "visible-text", text: "partial" }],
             resetError,
           ),
@@ -4532,7 +4533,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             {
               type: "error",
               error: apiError("rate limited", {
@@ -4598,7 +4599,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             {
               type: "finish",
               finishReason: "other",
@@ -4648,7 +4649,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "tool-input-start", id: "call_1", toolName: "Read" },
             { type: "tool-input-delta", id: "call_1", delta: '{"file_path":' },
@@ -4720,7 +4721,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "tool-input-start", id: "call_early", toolName: "Read" },
             {
@@ -5193,7 +5194,7 @@ describe("AiSdkModelAdapter", () => {
         },
         streamText(options) {
           return {
-            fullStream: stream([
+            stream: stream([
               {
                 type: "tool-input-start",
                 id: toolCallId,
@@ -5391,7 +5392,7 @@ describe("AiSdkModelAdapter", () => {
         },
         streamText() {
           attempts += 1;
-          return { fullStream: streamThenFail(chunks, resetError) } as never;
+          return { stream: streamThenFail(chunks, resetError) } as never;
         },
       };
       const adapter = new AiSdkModelAdapter({
@@ -5431,10 +5432,10 @@ describe("AiSdkModelAdapter", () => {
           attempts += 1;
           attemptSignals.push(options.abortSignal);
           if (attempts === 1) {
-            return { fullStream: streamThenFail([{ type: "start" }], resetError) } as never;
+            return { stream: streamThenFail([{ type: "start" }], resetError) } as never;
           }
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "start" },
               { type: "text-start", id: "retry-text" },
               { type: "text-delta", id: "retry-text", text: "ok" },
@@ -5604,7 +5605,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: streamThenFail([], new Error("opaque provider stream failure")),
+          stream: streamThenFail([], new Error("opaque provider stream failure")),
         } as never;
       },
     };
@@ -5639,7 +5640,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: failingStream(
+          stream: failingStream(
             new APICallError({
               message: "HTTP 500",
               responseHeaders: { "content-type": "text/event-stream" },
@@ -5812,7 +5813,7 @@ describe("AiSdkModelAdapter", () => {
         streamText() {
           attempts += 1;
           return {
-            fullStream: stream([
+            stream: stream([
               {
                 type: "error",
                 error: new ProviderBusinessError({
@@ -5862,7 +5863,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: stream([
+          stream: stream([
             {
               type: "error",
               error: new ProviderBusinessError({
@@ -5910,7 +5911,7 @@ describe("AiSdkModelAdapter", () => {
         attempts += 1;
         if (attempts === 1) {
           return {
-            fullStream: stream([
+            stream: stream([
               {
                 type: "error",
                 error: new ProviderBusinessError({
@@ -5923,7 +5924,7 @@ describe("AiSdkModelAdapter", () => {
           } as never;
         }
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-start", id: "retry-text" },
             { type: "text-delta", id: "retry-text", text: "ok" },
@@ -5974,9 +5975,9 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         attempts += 1;
-        includeRawChunks.push(options.includeRawChunks);
+        includeRawChunks.push((options.include as { rawChunks?: boolean } | undefined)?.rawChunks);
         return {
-          fullStream: streamThenFail(
+          stream: streamThenFail(
             [
               { type: "start" },
               { type: "start-step" },
@@ -6024,7 +6025,7 @@ describe("AiSdkModelAdapter", () => {
       streamText(options) {
         attemptSignals.push(options.abortSignal);
         return {
-          fullStream: streamWithReturn(
+          stream: streamWithReturn(
             [{ type: "start" }, { type: "raw", rawValue: { type: "message_start" } }],
             returnIterator,
           ),
@@ -6077,7 +6078,7 @@ describe("AiSdkModelAdapter", () => {
       streamText(options) {
         attemptSignals.push(options.abortSignal);
         return {
-          fullStream: streamWithReturn(
+          stream: streamWithReturn(
             [
               { type: "start" },
               { type: "text-start", id: "main-text" },
@@ -6203,10 +6204,10 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         attempts += 1;
-        includeRawChunks.push(options.includeRawChunks);
+        includeRawChunks.push((options.include as { rawChunks?: boolean } | undefined)?.rawChunks);
         if (attempts === 1) {
           return {
-            fullStream: streamThenFail(
+            stream: streamThenFail(
               [
                 { type: "start" },
                 { type: "start-step" },
@@ -6217,7 +6218,7 @@ describe("AiSdkModelAdapter", () => {
           } as never;
         }
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-start", id: "retry-text" },
             { type: "text-delta", id: "retry-text", text: "ok" },
@@ -6289,7 +6290,7 @@ describe("AiSdkModelAdapter", () => {
         },
         streamText() {
           attempts += 1;
-          return { fullStream: streamThenFail(chunks, resetError) } as never;
+          return { stream: streamThenFail(chunks, resetError) } as never;
         },
       };
       const adapter = new AiSdkModelAdapter({
@@ -6325,10 +6326,10 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText(options) {
         attempts += 1;
-        includeRawChunks.push(options.includeRawChunks);
+        includeRawChunks.push((options.include as { rawChunks?: boolean } | undefined)?.rawChunks);
         if (attempts === 1) {
           return {
-            fullStream: streamThenFail(
+            stream: streamThenFail(
               [
                 { type: "start" },
                 { type: "text-start", id: "discarded-empty-text" },
@@ -6339,7 +6340,7 @@ describe("AiSdkModelAdapter", () => {
           } as never;
         }
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "text-start", id: "retry-text" },
             { type: "text-delta", id: "retry-text", text: "ok" },
@@ -6549,7 +6550,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: streamWithReturn(
+          stream: streamWithReturn(
             [
               { type: "start" },
               {
@@ -6606,7 +6607,7 @@ describe("AiSdkModelAdapter", () => {
       streamText() {
         attempts += 1;
         return {
-          fullStream: streamWithReturn(
+          stream: streamWithReturn(
             [
               { type: "start" },
               {
@@ -6697,7 +6698,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             { type: "tool-input-start", id: "call_uncommitted", toolName: "Read" },
             {
@@ -6830,12 +6831,12 @@ describe("AiSdkModelAdapter", () => {
         }
         if (attempts === 1) {
           return {
-            fullStream: streamThatStallsUntilAbort(options.abortSignal),
+            stream: streamThatStallsUntilAbort(options.abortSignal),
           } as never;
         }
 
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "text-delta", id: "1", text: "ok" },
             {
               type: "finish",
@@ -6912,7 +6913,7 @@ describe("AiSdkModelAdapter", () => {
         },
         streamText(options) {
           return {
-            fullStream: streamThatStallsUntilAbort(options.abortSignal),
+            stream: streamThatStallsUntilAbort(options.abortSignal),
           } as never;
         },
       };
@@ -7024,7 +7025,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: streamThatIgnoresAbort(),
+          stream: streamThatIgnoresAbort(),
         } as never;
       },
     };
@@ -7082,7 +7083,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: streamThatIgnoresAbort(),
+          stream: streamThatIgnoresAbort(),
           request: new Promise(() => undefined),
           response: new Promise(() => undefined),
         } as never;
@@ -7145,7 +7146,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: delayedStream(
+          stream: delayedStream(
             [
               { type: "text-delta", id: "1", text: "o" },
               { type: "text-delta", id: "1", text: "k" },
@@ -7202,7 +7203,7 @@ describe("AiSdkModelAdapter", () => {
       },
       streamText() {
         return {
-          fullStream: streamThenFail(
+          stream: streamThenFail(
             [
               { type: "text-delta", id: "1", text: "ok" },
               {
@@ -7562,13 +7563,13 @@ function streamWithReturn(
   };
 }
 
-function createStreamRuntime(fullStream: AsyncIterable<unknown>): AiSdkModelRuntime {
+function createStreamRuntime(stream: AsyncIterable<unknown>): AiSdkModelRuntime {
   return {
     async generateText() {
       throw new Error("not used");
     },
     streamText() {
-      return { fullStream } as never;
+      return { stream } as never;
     },
   };
 }

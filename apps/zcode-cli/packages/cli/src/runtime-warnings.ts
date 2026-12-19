@@ -14,9 +14,9 @@ const NODE_TLS_REJECT_UNAUTHORIZED_WARNING =
 const TRACE_WARNINGS_HINT =
   /^\(Use `[^`]+ --trace-(?:warnings|deprecation) \.\.\.` to show where the warning was created\)\r?$/;
 const AI_SDK_WARNING_SYSTEM =
-  /^AI SDK Warning System: To turn off warning logging, set the AI_SDK_LOG_WARNINGS global to false\.\r?$/;
+  /^(?:\(node:\d+\) Warning: )?AI SDK Warning System: To turn off warning logging, set the AI_SDK_LOG_WARNINGS global to false\.\r?$/;
 const AI_SDK_ANTHROPIC_THINKING_BUDGET_WARNING =
-  /^AI SDK Warning \(anthropic\.messages \/ [^)]+\): The feature "extended thinking" is used in a compatibility mode\. thinking budget is required when thinking is enabled\. using default budget of \d+ tokens\.\r?$/;
+  /^(?:\(node:\d+\) Warning: )?AI SDK Warning \(anthropic\.messages \/ [^)]+\): The feature "extended thinking" is used in a compatibility mode\. thinking budget is required when thinking is enabled\. using default budget of \d+ tokens\.\r?$/;
 
 export function interceptKnownRuntimeWarnings(
   stderr: NodeJS.WriteStream,
@@ -108,6 +108,10 @@ function filterKnownRuntimeWarningChunk(
     }
 
     if (AI_SDK_WARNING_SYSTEM.test(line) || AI_SDK_ANTHROPIC_THINKING_BUDGET_WARNING.test(line)) {
+      // AI SDK v7 通过 process.emitWarning 输出，Node 会在下一行附带 --trace-warnings 提示。
+      if (line.startsWith("(node:")) {
+        state.dropNextTraceHint = true;
+      }
       state.onSuppressed();
       continue;
     }

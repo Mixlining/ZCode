@@ -356,7 +356,7 @@ describe("model tool input normalization", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             {
               type: "tool-call",
@@ -423,7 +423,7 @@ describe("model tool input normalization", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             {
               type: "tool-call",
@@ -616,7 +616,7 @@ describe("model tool input normalization", () => {
       },
       streamText() {
         return {
-          fullStream: stream([
+          stream: stream([
             { type: "start" },
             {
               type: "tool-call",
@@ -675,7 +675,7 @@ describe("model tool input normalization", () => {
         },
         streamText() {
           return {
-            fullStream: stream([
+            stream: stream([
               { type: "start" },
               {
                 type: "tool-call",

@@ -1,0 +1,28 @@
+diff --git a/dist/index.js b/dist/index.js
+index caaa514..6ff8388 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -3708,6 +3708,23 @@ async function convertToAnthropicPrompt({ prompt, sendReasoning, warnings, cache
+ 													},
+ 													cache_control: cacheControl
+ 												});
++												else if (topLevel === "video") {
++													// zcode patch: video/* file part -> video content block (image-block-isomorphic
++													// shape used by Anthropic-style compatible gateways; official Anthropic API has
++													// no video block yet).
++													anthropicContent.push({
++														type: "video",
++														source: part.data.type === "url" ? {
++															type: "url",
++															url: part.data.url.toString()
++														} : {
++															type: "base64",
++															media_type: resolveFullMediaType({ part }),
++															data: convertToBase64(part.data.data)
++														},
++														cache_control: cacheControl
++													});
++												}
+ 												else if (topLevel === "application" && (part.data.type === "url" ? part.mediaType === "application/pdf" : resolveFullMediaType({ part }) === "application/pdf")) {
+ 													betas.add("pdfs-2024-09-25");
+ 													const enableCitations = await shouldEnableCitations(part.providerOptions);

@@ -134,16 +134,16 @@ export function recordGenerateTextDebug(input: {
             finishReason: input.result.finishReason,
             headers: resultWithMetadata?.response?.headers,
             modelId: resultWithMetadata?.response?.modelId,
-            providerMetadata: input.result.providerMetadata,
+            providerMetadata: resultWithMetadata?.providerMetadata,
             // 运行结果已有 reasoning，但 model-io 过去只记录 text，
             // 导致调用轨迹无法得到 response.reasoningText，始终不显示思考过程。
-            reasoningText: modelIOReasoningText(input.result.reasoning),
+            reasoningText: modelIOReasoningText(resultWithMetadata?.reasoning),
             responseId: resultWithMetadata?.response?.id,
             text: input.result.text,
             toolCalls: input.normalizedToolCalls,
             toolResults: normalizeToolResults(input.result, input.normalizedToolCalls),
             sources: normalizeSources(input.result),
-            usage: normalizeUsage(input.result.totalUsage ?? input.result.usage),
+            usage: normalizeUsage(input.result.usage ?? input.result.totalUsage),
           }
         : undefined,
       sessionId: stringMetadata(metadata.sessionId),
@@ -167,7 +167,7 @@ export function recordGenerateTextDebug(input: {
  * 每个 turn（`streamText`）即便 ZCODE_RUNTIME_ENV=development 也从不落盘。流式路径同样要记录。
  *
  * 与 generate 路径的关键差异：StreamTextResult 的 text/toolResults/sources/response 等聚合字段是 **promise**，
- * 必须等 fullStream 读完后再 await；toolResults/sources 的归一化期望数组，
+ * 必须等 stream 读完后再 await；toolResults/sources 的归一化期望数组，
  * 所以先解析聚合 promise，再用合成对象处理。toolCalls 则直接复用 assembler 的归一化快照。
  * 任何失败都不得影响模型请求路径。
  */
@@ -281,7 +281,7 @@ function buildFallbackRequestBodyFromOptions(input: {
     // 失败路径经常拿不到 AI SDK 暴露的 raw request.body。此处记录送入
     // AI SDK 的完整 payload 快照，方便排查 provider 400 的 messages/tools 结构。
     bodySource: "ai_sdk_options",
-    experimental_include: options.experimental_include,
+    include: options.include,
     frequencyPenalty: options.frequencyPenalty,
     maxOutputTokens: options.maxOutputTokens,
     messages: options.messages,
@@ -319,6 +319,12 @@ async function resolveStreamModelIOAggregate(
   result: AiSdkStreamTextResult,
 ): Promise<StreamModelIOAggregate> {
   const streamResult = result as unknown as {
+    finalStep?: Promise<{
+      request?: unknown;
+      response?: unknown;
+      providerMetadata?: unknown;
+      reasoning?: unknown;
+    }>;
     text?: Promise<unknown>;
     reasoning?: Promise<unknown>;
     finishReason?: Promise<unknown>;
@@ -332,6 +338,7 @@ async function resolveStreamModelIOAggregate(
   };
 
   const [
+    finalStep,
     text,
     reasoning,
     finishReason,
@@ -343,6 +350,7 @@ async function resolveStreamModelIOAggregate(
     request,
     response,
   ] = await Promise.all([
+    settleModelIOValue(streamResult.finalStep),
     settleModelIOValue(streamResult.text),
     settleModelIOValue(streamResult.reasoning),
     settleModelIOValue(streamResult.finishReason),
@@ -355,19 +363,21 @@ async function resolveStreamModelIOAggregate(
     settleModelIOValue(streamResult.response),
   ]);
 
-  const requestRecord = (request ?? undefined) as { body?: unknown } | undefined;
-  const responseRecord = (response ?? undefined) as
+  const requestRecord = ((finalStep?.request ?? request) ?? undefined) as
+    | { body?: unknown }
+    | undefined;
+  const responseRecord = ((finalStep?.response ?? response) ?? undefined) as
     | { id?: unknown; modelId?: unknown; headers?: unknown; body?: unknown }
     | undefined;
 
   return {
     text,
-    reasoning,
+    reasoning: finalStep?.reasoning ?? reasoning,
     finishReason,
-    usage: (totalUsage ?? usage) as StreamModelIOAggregate["usage"],
+    usage: (usage ?? totalUsage) as StreamModelIOAggregate["usage"],
     toolResults,
     sources,
-    providerMetadata,
+    providerMetadata: finalStep?.providerMetadata ?? providerMetadata,
     requestBody: requestRecord?.body,
     responseBody: responseRecord?.body,
     responseHeaders: responseRecord?.headers,
@@ -403,15 +413,19 @@ async function resolveFailedStreamModelIOAggregate(
     return {};
   }
   const streamResult = result as unknown as {
+    finalStep?: Promise<{ request?: unknown; response?: unknown }>;
     request?: Promise<unknown>;
     response?: Promise<unknown>;
   };
-  const [request, response] = await Promise.all([
+  const [finalStep, request, response] = await Promise.all([
+    settleModelIOValueWithTimeout(streamResult.finalStep, FAILED_STREAM_AGGREGATE_TIMEOUT_MS),
     settleModelIOValueWithTimeout(streamResult.request, FAILED_STREAM_AGGREGATE_TIMEOUT_MS),
     settleModelIOValueWithTimeout(streamResult.response, FAILED_STREAM_AGGREGATE_TIMEOUT_MS),
   ]);
-  const requestRecord = (request ?? undefined) as { body?: unknown } | undefined;
-  const responseRecord = (response ?? undefined) as
+  const requestRecord = ((finalStep?.request ?? request) ?? undefined) as
+    | { body?: unknown }
+    | undefined;
+  const responseRecord = ((finalStep?.response ?? response) ?? undefined) as
     | { id?: unknown; modelId?: unknown; headers?: unknown; body?: unknown }
     | undefined;
 
@@ -434,7 +448,7 @@ async function settleModelIOValue<T>(value: Promise<T> | T | undefined): Promise
 
 // 用户 stop / v4 sendQueuedNow 抢占会 abort 当前流式请求；此时
 // AI SDK StreamTextResult 的 request/response 聚合 promise 永不 settle——流被中途放弃，
-// 聚合要等 fullStream 关闭才 resolve，而关闭 iterator 的 finally（runner-stream.ts）
+// 聚合要等 stream 关闭才 resolve，而关闭 iterator 的 finally（runner-stream.ts）
 // 又排在本 await 之后，形成循环等待。settleModelIOValue 只兜 reject 不兜「不 settle」，
 // 导致 runStreamText 的 catch 永远不结束：TurnCancelled 无法上抛、turn 永不收口、
 // record.activeAbortController 不释放、UI 的 stop（canStop）永久失效

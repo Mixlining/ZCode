@@ -81,7 +81,7 @@ describe("connectivity probe wire contract", () => {
         }),
       );
       const events = [];
-      for await (const event of result.fullStream) events.push(event);
+      for await (const event of result.stream) events.push(event);
       expect(events.some((event) => event.type === "error")).toBe(true);
       expect(requests).toHaveLength(1);
       // 配置名变为api.baseUrl，但SDK仍要求baseURL；不能丢失endpoint回落到默认域名。

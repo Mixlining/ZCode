@@ -10,7 +10,32 @@ import { normalizeUsage } from "./runner-normalization.js";
 import { asRecord, stringProperty } from "./runner-record.js";
 import { modelStatusContextToLogContext, type ModelStatusContext } from "./runner-status.js";
 
-type GenerateTextResultWithMetadata = AiSdkGenerateTextResult & {
+type ReasoningDiagnosticPart = {
+  providerMetadata?: unknown;
+  providerOptions?: unknown;
+  text?: string;
+  type?: string;
+};
+
+type GenerateTextResultWithMetadata = Omit<
+  AiSdkGenerateTextResult,
+  "finalStep" | "providerMetadata" | "reasoning" | "request" | "response"
+> & {
+  finalStep?: {
+    providerMetadata?: Record<string, unknown>;
+    reasoning?: readonly ReasoningDiagnosticPart[];
+    request?: { body?: unknown };
+    response?: {
+      body?: unknown;
+      headers?: Record<string, string>;
+      id?: string;
+      messages?: unknown[];
+      modelId?: string;
+      timestamp?: Date;
+    };
+  };
+  providerMetadata?: Record<string, unknown>;
+  reasoning?: readonly ReasoningDiagnosticPart[];
   request?: { body?: unknown };
   response?: {
     body?: unknown;
@@ -96,7 +121,18 @@ export function recordStreamChunkDiagnostic(diagnostics: StreamDiagnostics, chun
 export function getGenerateTextResultMetadata(
   result?: AiSdkGenerateTextResult,
 ): GenerateTextResultWithMetadata | undefined {
-  return result as GenerateTextResultWithMetadata | undefined;
+  if (!result) return undefined;
+  const raw = result as GenerateTextResultWithMetadata;
+  // AI SDK v7 将末步 request/response/providerMetadata/reasoning 移至 finalStep；
+  // 缺失 finalStep 时回退顶层字段以兼容精简 mock 对象。
+  if (!raw.finalStep) return raw;
+  return {
+    ...raw,
+    providerMetadata: raw.finalStep.providerMetadata ?? raw.providerMetadata,
+    reasoning: raw.finalStep.reasoning ?? raw.reasoning,
+    request: raw.finalStep.request ?? raw.request,
+    response: raw.finalStep.response ?? raw.response,
+  };
 }
 
 export function logGenerateTextDiagnostics(input: {
@@ -117,7 +153,7 @@ export function logGenerateTextDiagnostics(input: {
     event: "model.sdk.generate.completed",
     finishReason: input.result.finishReason,
     module: "adapters.model",
-    providerMetadataKeys: objectKeys(input.result.providerMetadata),
+    providerMetadataKeys: objectKeys(resultWithMetadata?.providerMetadata),
     responseBody: summarizeProviderBody(resultWithMetadata?.response?.body),
     responseId: resultWithMetadata?.response?.id,
     status: "completed" as const,

@@ -61,6 +61,25 @@ function redactModelIOImageAndVideoData(value: unknown): unknown {
         continue;
       }
     }
+    // AI SDK v7 tool-result 规范 file part 的 data 为嵌套对象 { type: "data", data: "<base64>" }，
+    // 需在此脱敏内层载荷，避免大体积 image/video base64 漏写进 model-io 日志。
+    if (
+      key === "data" &&
+      record.type === "file" &&
+      isRawImageOrVideo &&
+      child &&
+      typeof child === "object" &&
+      !Array.isArray(child)
+    ) {
+      const dataObj = child as Record<string, unknown>;
+      if (dataObj.type === "data" && typeof dataObj.data === "string") {
+        result[key] = {
+          ...dataObj,
+          data: `[data omitted from model-io: ${rawDataMediaType}, ${dataObj.data.length} chars]`,
+        };
+        continue;
+      }
+    }
     result[key] = redactModelIOImageAndVideoData(child);
   }
   return result;
