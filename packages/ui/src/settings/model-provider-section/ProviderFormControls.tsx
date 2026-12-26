@@ -1,3 +1,4 @@
+import { PendingBadge } from "./discovery/contract.js";
 import { useCallback, useRef, useState } from "react";
 import type { ProviderSettingsFormModel } from "@/lib/providerSettingsFormTypes.js";
 import type { ModelConnectivityResult } from "@zcode/shared";
@@ -247,9 +248,10 @@ export function ModelRowInput({
   return (
     <div className="space-y-2 px-3 py-2">
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <span
             data-testid={inputTestId}
+            title={model.modelId}
             className="min-w-0 truncate font-mono text-ui-base text-foreground"
           >
             {model.modelId}
@@ -268,6 +270,9 @@ export function ModelRowInput({
           ) ? (
             <ModelInputCapabilityBadge />
           ) : null}
+          {model.pendingConfirmation && (
+            <PendingBadge onClick={openMetadataDialog} personalConfig={model.personalConfig} />
+          )}
         </div>
         {shouldShowTestButton ? (
           <Button

@@ -4885,6 +4885,31 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.models": "모델 목록",
   "settings.modelProvider.modelsEmpty":
     "구성된 모델이 없습니다. 채팅에서 사용하려면 모델을 추가하세요.",
+  "settings.modelProvider.discovery.fetch": "모델 가져오기",
+  "settings.modelProvider.discovery.pending": "확인 필요",
+  "settings.modelProvider.discovery.hint":
+    "일부 기능에 로컬 규칙을 적용했습니다. 설정을 확인하고 저장하세요.",
+  "settings.modelProvider.discovery.search": "모델 ID 검색",
+  "settings.modelProvider.discovery.select": "새 모델 모두 선택",
+  "settings.modelProvider.discovery.showAll": "모든 모델 표시",
+  "settings.modelProvider.discovery.added": "추가됨",
+  "settings.modelProvider.discovery.empty": "일치하는 모델 없음",
+  "settings.modelProvider.discovery.add": "선택 항목 추가({count})",
+  "settings.modelProvider.discovery.check": "기존 모델 확인",
+  "settings.modelProvider.discovery.missing": "원격 목록에 없는 모델",
+  "settings.modelProvider.discovery.unlisted":
+    "공급자가 사용 가능한 모델을 모두 표시하지 않을 수 있습니다. 현재 설정을 유지할 수 있습니다.",
+  "settings.modelProvider.discovery.keep": "현재 설정 유지",
+  "settings.modelProvider.discovery.changed": "모델 설정이 다릅니다",
+  "settings.modelProvider.discovery.current": "현재 설정",
+  "settings.modelProvider.discovery.remote": "원격 설정",
+  "settings.modelProvider.discovery.apply": "선택한 변경 사항 적용",
+  "settings.modelProvider.discovery.failed":
+    "전체 목록을 가져올 수 없습니다. API URL, 키, 헤더와 네트워크를 확인하세요.",
+  "settings.modelProvider.discovery.verified":
+    "모델 {count}개의 설정이 원격 정보와 일치합니다. 계속하면 해당 모델의 ‘확인 필요’ 표시가 사라집니다.",
+  "settings.modelProvider.discovery.saveFailed":
+    "저장이 완료되지 않았거나 설정이 변경되었습니다. 모델을 다시 가져와 저장된 내용을 확인하세요.",
   "settings.modelProvider.addModel": "모델 추가",
   "settings.modelProvider.modelId": "모델 ID",
   "settings.modelProvider.modelDisplayName": "표시 이름",

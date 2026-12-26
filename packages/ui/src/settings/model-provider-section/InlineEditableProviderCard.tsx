@@ -1,4 +1,5 @@
 /* oxlint-disable eslint(max-lines) -- provider 卡片同时承载名称、连接、鉴权、模型和映射编辑；本阶段先维持单组件，后续再按表单域拆分。 */
+import type { DiscoveryActions } from "./discovery/contract.js";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   getProviderFormApiKey,
@@ -146,6 +147,7 @@ function projectModelsToOrder(
 export function InlineEditableProviderCard({
   provider,
   onSave,
+  discovery,
   onAddPersonalModel,
   onSavePersonalModelDraft,
   onSetPersonalModelEnabled,
@@ -164,6 +166,7 @@ export function InlineEditableProviderCard({
 }: {
   provider: ProviderSettingsFormProvider;
   onSave: (config: ProviderSettingsFormProvider) => void | Promise<void>;
+  discovery?: DiscoveryActions;
   onAddPersonalModel?: (
     providerId: string,
     modelId: string,
@@ -676,7 +679,8 @@ export function InlineEditableProviderCard({
       }
       const next = [...models];
       next[index] = { ...nextModel, modelId: trimmed, hasPersonalConfig: true };
-      if (JSON.stringify(next) === JSON.stringify(models)) {
+      // 待确认模型即使没有编辑字段，也要走保存事务清除标记。
+      if (!currentModel.pendingConfirmation && JSON.stringify(next) === JSON.stringify(models)) {
         return;
       }
       await runSaveOperation(
@@ -899,6 +903,12 @@ export function InlineEditableProviderCard({
           providerId={provider.providerId}
           providerName={getProviderFormLabel(provider)}
           providerEnabled={provider.enabled}
+          discovery={provider.config.access?.type === "api-key" ? discovery : undefined}
+          prepareDiscovery={async () => {
+            const error = providerHeaderError(draftRef.current.headerRows);
+            if (error) throw new Error(intl.formatMessage({ id: error.message }));
+            await commitPendingDraft("model-discovery");
+          }}
           providerAccess={provider.config.access}
           models={models}
           onTestModel={onTestModel ? handleTestModel : undefined}

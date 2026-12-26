@@ -35,6 +35,7 @@ export interface ProviderRuntimeOptions extends ProviderConfigRuntimeOptions {
 
 export interface ProviderRuntimeDependencies {
   readonly configRuntime: ProviderConfigRuntime;
+  readonly catalogFetch?: typeof fetch;
   readonly accountSource?: RefreshableProviderSource<AccountProviderConfigSnapshot>;
   readonly disposeAccountSource?: () => void;
   readonly testConnectivity?: ProviderSettingsConnectivityTester;
@@ -113,6 +114,7 @@ export class ProviderRuntime {
       settingsFacade,
       ensureReady,
       dependencies.testConnectivity,
+      dependencies.catalogFetch,
     );
     this.#modelSelectionRuntime = createModelSelectionService(
       createNodeModelSelectionFacade(this.registryService),
@@ -160,31 +162,14 @@ function createSettingsMutationTarget(
     reorderPersonalModels: (providerId, modelIds, membership) =>
       configService.reorderPersonalModels(providerId, modelIds, membership),
     // 手工四参数转发曾丢掉新增的配置模式；直接绑定完整签名，避免装配层截断写入意图。
-    addPersonalModel: configService.addPersonalModel.bind(configService),
+    addPersonalModels: configService.addPersonalModels.bind(configService),
     renamePersonalModel: (providerId, currentModelId, nextModelId, membership) =>
       configService.renamePersonalModel(providerId, currentModelId, nextModelId, membership),
     deletePersonalModel: (providerId, modelId, membership) =>
       configService.deletePersonalModel(providerId, modelId, membership),
     setPersonalModelEnabled: (providerId, modelId, enabled, membership) =>
       configService.setPersonalModelEnabled(providerId, modelId, enabled, membership),
-    savePersonalModelDraft: (
-      providerId,
-      originalModelId,
-      nextModelId,
-      config,
-      expectedPersonalRevision,
-      useRecommendedConfig,
-      membership,
-    ) =>
-      configService.savePersonalModelDraft(
-        providerId,
-        originalModelId,
-        nextModelId,
-        config,
-        expectedPersonalRevision,
-        useRecommendedConfig,
-        membership,
-      ),
+    savePersonalModelDraft: configService.savePersonalModelDraft.bind(configService),
     refresh: (reason) => registryService.refresh(reason),
     refreshSources: async (reason) => {
       const [builtinResult, accountResult] = await Promise.allSettled([

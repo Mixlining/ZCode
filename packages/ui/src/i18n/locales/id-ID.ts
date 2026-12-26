@@ -5433,6 +5433,31 @@ const idID: Record<string, string> = {
   "settings.modelProvider.models": "Daftar model",
   "settings.modelProvider.modelsEmpty":
     "Belum ada model yang dikonfigurasi. Tambahkan model untuk menggunakannya dalam chat.",
+  "settings.modelProvider.discovery.fetch": "Ambil model",
+  "settings.modelProvider.discovery.pending": "Perlu ditinjau",
+  "settings.modelProvider.discovery.hint":
+    "Beberapa kemampuan diisi dengan aturan lokal. Tinjau pengaturan dan simpan.",
+  "settings.modelProvider.discovery.search": "Cari ID model",
+  "settings.modelProvider.discovery.select": "Pilih semua model baru",
+  "settings.modelProvider.discovery.showAll": "Tampilkan semua",
+  "settings.modelProvider.discovery.added": "Ditambahkan",
+  "settings.modelProvider.discovery.empty": "Tidak ada model yang cocok",
+  "settings.modelProvider.discovery.add": "Tambahkan pilihan ({count})",
+  "settings.modelProvider.discovery.check": "Periksa model yang ada",
+  "settings.modelProvider.discovery.missing": "Model tidak ada di daftar jarak jauh",
+  "settings.modelProvider.discovery.unlisted":
+    "Penyedia mungkin tidak mencantumkan semua model yang tersedia. Anda dapat mempertahankan pengaturan saat ini.",
+  "settings.modelProvider.discovery.keep": "Pertahankan pengaturan",
+  "settings.modelProvider.discovery.changed": "Pengaturan model berbeda",
+  "settings.modelProvider.discovery.current": "Saat ini",
+  "settings.modelProvider.discovery.remote": "Penyedia",
+  "settings.modelProvider.discovery.apply": "Terapkan pilihan",
+  "settings.modelProvider.discovery.failed":
+    "Daftar lengkap tidak dapat diambil. Periksa URL API, kunci, header, dan jaringan.",
+  "settings.modelProvider.discovery.verified":
+    "Data jarak jauh cocok dengan pengaturan {count} model. Jika dilanjutkan, label “Perlu ditinjau” pada model tersebut akan dihapus.",
+  "settings.modelProvider.discovery.saveFailed":
+    "Penyimpanan belum selesai atau pengaturan berubah. Ambil model lagi untuk memeriksa hasil yang tersimpan.",
   "settings.modelProvider.addModel": "Tambahkan model",
   "settings.modelProvider.modelId": "ID model",
   "settings.modelProvider.modelDisplayName": "Nama tampilan",

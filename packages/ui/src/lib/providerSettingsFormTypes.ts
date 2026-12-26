@@ -35,6 +35,7 @@ export interface ProviderSettingsFormModel {
   kind: "candidate";
   modelId: string;
   builtin: boolean;
+  pendingConfirmation?: boolean;
   /** Personal Rule 叠加前的 Built-in Rule 解析结果，用于编辑器表达继承与稀疏覆盖。 */
   inheritedConfig?: ModelConfigObject;
   personalConfig: ModelConfigObject;

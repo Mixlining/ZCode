@@ -5481,6 +5481,31 @@ const ptBR: Record<string, string> = {
   "settings.modelProvider.models": "Lista de modelos",
   "settings.modelProvider.modelsEmpty":
     "Nenhum modelo configurado. Adicione um modelo para usá-lo no chat.",
+  "settings.modelProvider.discovery.fetch": "Buscar modelos",
+  "settings.modelProvider.discovery.pending": "Revisar",
+  "settings.modelProvider.discovery.hint":
+    "Algumas capacidades foram preenchidas por regras locais. Revise e salve as configurações.",
+  "settings.modelProvider.discovery.search": "Buscar ID do modelo",
+  "settings.modelProvider.discovery.select": "Selecionar todos os novos",
+  "settings.modelProvider.discovery.showAll": "Mostrar todos",
+  "settings.modelProvider.discovery.added": "Adicionado",
+  "settings.modelProvider.discovery.empty": "Nenhum modelo encontrado",
+  "settings.modelProvider.discovery.add": "Adicionar seleção ({count})",
+  "settings.modelProvider.discovery.check": "Verificar modelos existentes",
+  "settings.modelProvider.discovery.missing": "Modelo ausente da lista remota",
+  "settings.modelProvider.discovery.unlisted":
+    "O provedor pode omitir modelos disponíveis. Você pode manter as configurações atuais.",
+  "settings.modelProvider.discovery.keep": "Manter configurações",
+  "settings.modelProvider.discovery.changed": "As configurações do modelo diferem",
+  "settings.modelProvider.discovery.current": "Atual",
+  "settings.modelProvider.discovery.remote": "Remota",
+  "settings.modelProvider.discovery.apply": "Aplicar alterações selecionadas",
+  "settings.modelProvider.discovery.failed":
+    "Não foi possível obter a lista completa. Confira a URL da API, a chave, os cabeçalhos e a conexão.",
+  "settings.modelProvider.discovery.verified":
+    "Ao continuar, a etiqueta “Revisar” será removida dos modelos verificados com os dados do provedor ({count}).",
+  "settings.modelProvider.discovery.saveFailed":
+    "O salvamento foi interrompido ou as configurações mudaram. Busque os modelos novamente para conferir o que foi salvo.",
   "settings.modelProvider.addModel": "Adicionar modelo",
   "settings.modelProvider.modelId": "ID do modelo",
   "settings.modelProvider.modelDisplayName": "Nome de exibição",

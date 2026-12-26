@@ -5015,6 +5015,31 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.models": "モデル一覧",
   "settings.modelProvider.modelsEmpty":
     "モデルが構成されていません。モデルを追加すると、チャットで使用できます。",
+  "settings.modelProvider.discovery.fetch": "モデルを取得",
+  "settings.modelProvider.discovery.pending": "要確認",
+  "settings.modelProvider.discovery.hint":
+    "一部の機能をローカルルールで補完しました。設定を確認して保存してください。",
+  "settings.modelProvider.discovery.search": "モデル ID を検索",
+  "settings.modelProvider.discovery.select": "新しいモデルをすべて選択",
+  "settings.modelProvider.discovery.showAll": "すべて表示",
+  "settings.modelProvider.discovery.added": "追加済み",
+  "settings.modelProvider.discovery.empty": "一致するモデルがありません",
+  "settings.modelProvider.discovery.add": "選択したモデルを追加（{count}）",
+  "settings.modelProvider.discovery.check": "既存のモデルを確認",
+  "settings.modelProvider.discovery.missing": "リモート一覧にモデルがありません",
+  "settings.modelProvider.discovery.unlisted":
+    "利用可能でも一覧に表示されない場合があります。現在の設定を維持できます。",
+  "settings.modelProvider.discovery.keep": "現在の設定を維持",
+  "settings.modelProvider.discovery.changed": "モデルの設定が異なります",
+  "settings.modelProvider.discovery.current": "現在の設定",
+  "settings.modelProvider.discovery.remote": "リモート設定",
+  "settings.modelProvider.discovery.apply": "選択した変更を適用",
+  "settings.modelProvider.discovery.failed":
+    "モデル一覧を取得できません。API の URL、キー、ヘッダー、ネットワークを確認してください。",
+  "settings.modelProvider.discovery.verified":
+    "{count} 件のモデルの設定が取得した情報と一致しました。続行すると、これらのモデルの「要確認」が消えます。",
+  "settings.modelProvider.discovery.saveFailed":
+    "保存が完了しなかったか、設定が変更されました。モデルを再取得して、保存内容を確認してください。",
   "settings.modelProvider.addModel": "モデルを追加",
   "settings.modelProvider.modelId": "モデル ID",
   "settings.modelProvider.modelDisplayName": "表示名",

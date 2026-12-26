@@ -1,3 +1,4 @@
+import type { DiscoveryActions } from "./discovery/contract.js";
 import { useCodingPlanEntryGate } from "@/settings/CodingPlanEntryButton.js";
 /* eslint-disable max-lines -- Model Provider 详情页当前集中编排 Plan Card、API Key 表单和 OAuth 套餐态；后续稳定后再按 family/API/OAuth 拆分。 */
 import {
@@ -243,6 +244,7 @@ export function ModelProviderSectionDetail({
   codingPlanStatusSyncProviderId,
   codingPlanDisconnectProviderId,
   onSave,
+  discovery,
   onAddPersonalModel,
   onSavePersonalModelDraft,
   onSetPersonalModelEnabled,
@@ -275,6 +277,7 @@ export function ModelProviderSectionDetail({
   codingPlanStatusSyncProviderId: BuiltinModelProviderId | null;
   codingPlanDisconnectProviderId: BuiltinModelProviderId | null;
   onSave: (config: ProviderSettingsFormProvider) => void | Promise<void>;
+  discovery?: DiscoveryActions;
   onAddPersonalModel?: (
     providerId: string,
     modelId: string,
@@ -324,6 +327,7 @@ export function ModelProviderSectionDetail({
   const providerSettingsView = providerSettingsViewOverride ?? rootProviderSettingsView;
   // 账号分支曾漏传删除回调，出现只删 UI 不写盘。所有详情共用同一套模型操作装配。
   const modelEditingProps = {
+    discovery,
     onAddPersonalModel,
     onSavePersonalModelDraft,
     onSetPersonalModelEnabled,

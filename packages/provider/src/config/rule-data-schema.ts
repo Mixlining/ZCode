@@ -47,6 +47,7 @@ export const providerModelConfigRuleSchema = templateModelConfigRuleSchema
   .omit({ templateId: true })
   .extend({
     providerId: idSchema,
+    pendingConfirmation: z.literal(true).optional(),
   });
 export const manualProviderModelConfigRuleSchema = providerModelConfigRuleSchema.extend({
   config: manualModelConfigSchema,

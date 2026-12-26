@@ -1,6 +1,7 @@
 /* oxlint-disable eslint(max-lines) -- Provider/Model 的原子配置生命周期共享一次 Repository 更新边界，拆开会重复顺序与规范化逻辑。 */
 import type {
   ModelConfigRules,
+  PersonalModelEntry,
   ModelId,
   ProviderConfig,
   ProviderId,
@@ -319,47 +320,45 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     });
   }
 
-  async addPersonalModel(
+  async addPersonalModels(
     providerId: ProviderId,
-    modelId: ModelId,
-    config: ModelConfig,
+    entries: readonly PersonalModelEntry[],
     membership?: ProviderModelMembership,
-    useRecommendedConfig?: boolean,
+    confirmed: readonly ModelId[] = [],
   ): Promise<ProviderConfigLayerSnapshot> {
-    const normalizedProviderId = normalizeId("providerId", providerId);
-    const normalizedModelId = normalizeId("modelId", modelId);
-    const zcodeBuiltin = await this.#zcodeBuiltinSource.read();
+    const id = normalizeId("providerId", providerId);
+    const builtin = await this.#zcodeBuiltinSource.read();
     return this.#updatePersonal((current) => {
-      assertMembershipCurrent(membership, normalizedProviderId, current);
-      const provider = writableProviderOverlay(zcodeBuiltin, current, normalizedProviderId);
-      const builtinModelIds =
+      assertMembershipCurrent(membership, id, current);
+      const provider = writableProviderOverlay(builtin, current, id);
+      const inherited =
         membership?.inheritedModelIds ??
-        resolveProviderBuiltinModelIds(zcodeBuiltin, current.providers, normalizedProviderId);
-      if (builtinModelIds.includes(normalizedModelId)) {
-        throw new Error(`Model 已存在: ${normalizedProviderId}/${normalizedModelId}`);
-      }
-      const currentModelIds = provider.personalModelIds ?? [];
-      if (currentModelIds.includes(normalizedModelId)) {
-        throw new Error(`Model 已存在: ${normalizedProviderId}/${normalizedModelId}`);
-      }
+        resolveProviderBuiltinModelIds(builtin, current.providers, id);
+      const ids = [...(provider.personalModelIds ?? [])];
+      const seen = new Set([...inherited, ...ids]);
+      if (confirmed.some((modelId) => !seen.has(modelId)))
+        throw new Error("Invalid model confirmation");
+      const additions = entries.map((entry) => {
+        const modelId = normalizeId("modelId", entry.modelId);
+        if (seen.has(modelId)) throw new Error("Model 已存在: " + modelId);
+        seen.add(modelId);
+        ids.push(modelId);
+        return {
+          ...entry,
+          modelId,
+          config: entry.config.overlay(new ModelConfig({ enabled: true })),
+        };
+      });
       return {
-        providers: current.providers.set(
-          normalizedProviderId,
-          provider.withPersonalModelIds([...currentModelIds, normalizedModelId]).withModelOrder(
-            // 添加不能重新按成员名单排序，否则会丢掉用户已经保存的顺序。
-            normalizeModelOrder(
-              builtinModelIds,
-              [...currentModelIds, normalizedModelId],
-              provider.modelOrder ?? [],
-            ),
-          ),
-        ),
-        models: current.models.setExact(
-          normalizedProviderId,
-          normalizedModelId,
-          config.overlay(new ModelConfig({ enabled: true })),
-          useRecommendedConfig,
-        ),
+        providers: additions.length
+          ? current.providers.set(
+              id,
+              provider
+                .withPersonalModelIds(ids)
+                .withModelOrder(normalizeModelOrder(inherited, ids, provider.modelOrder ?? [])),
+            )
+          : current.providers,
+        models: current.models.setExactMany(id, additions, confirmed),
         providerOrder: current.providerOrder,
       };
     });
@@ -454,6 +453,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     expectedPersonalRevision: string,
     useRecommendedConfig?: boolean,
     membership?: ProviderModelMembership,
+    pendingConfirmation = false,
   ): Promise<ProviderConfigLayerSnapshot> {
     const normalizedProviderId = normalizeId("providerId", providerId);
     const originalId = normalizeId("modelId", originalModelId);
@@ -513,7 +513,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
       models =
         recommended && isStructurallyEmpty(config.toJSON())
           ? models.deleteExact(normalizedProviderId, nextId)
-          : models.setExact(normalizedProviderId, nextId, config, recommended);
+          : models.setExact(normalizedProviderId, nextId, config, recommended, pendingConfirmation);
       return { providers, models, providerOrder: current.providerOrder };
     });
   }

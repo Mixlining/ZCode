@@ -27,6 +27,7 @@ function projectProviderSettingsProviders(
       kind: model.kind,
       modelId: model.modelId,
       builtin: model.builtin,
+      pendingConfirmation: model.pendingConfirmation,
       inheritedConfig: structuredClone(model.effectiveBuiltinConfig),
       personalConfig: structuredClone(model.personalExactConfig ?? {}),
       useRecommendedConfig: model.useRecommendedConfig,

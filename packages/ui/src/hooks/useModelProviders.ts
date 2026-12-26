@@ -1,3 +1,4 @@
+import type { DiscoveryActions } from "@/settings/model-provider-section/discovery/contract.js";
 import { useState, useCallback, useMemo, useRef } from "react";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 import type { ModelConnectivityResult } from "@zcode/shared";
@@ -93,6 +94,22 @@ export function useModelProviders(target: {
       return created;
     },
     [commitProviderSettingsView, providerSettingsService],
+  );
+
+  const discovery = useMemo<DiscoveryActions>(
+    () => ({
+      load: (providerId) => providerSettingsService.discoverModels(providerId),
+      apply: async (providerId, revision, action) => {
+        const view = await providerSettingsService.applyModelDiscovery(
+          providerId,
+          revision,
+          action,
+        );
+        commitProviderSettingsView(view);
+        return view.revision;
+      },
+    }),
+    [providerSettingsService, commitProviderSettingsView],
   );
 
   const addPersonalModel = useCallback(
@@ -237,6 +254,7 @@ export function useModelProviders(target: {
     refresh,
     saveProvider,
     createPersonalProvider,
+    discovery,
     addPersonalModel,
     savePersonalModelDraft,
     setPersonalModelEnabled,

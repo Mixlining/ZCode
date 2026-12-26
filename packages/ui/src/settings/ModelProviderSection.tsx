@@ -272,6 +272,7 @@ export function ModelProviderSection({
     refresh,
     saveProvider,
     createPersonalProvider,
+    discovery,
     addPersonalModel,
     savePersonalModelDraft,
     setPersonalModelEnabled,
@@ -1255,6 +1256,7 @@ export function ModelProviderSection({
           codingPlanStatusSyncProviderId={codingPlanStatusSyncProviderId}
           codingPlanDisconnectProviderId={codingPlanDisconnectProviderId}
           onSave={handleSave}
+          discovery={discovery}
           onAddPersonalModel={addPersonalModel}
           onSavePersonalModelDraft={savePersonalModelDraft}
           onSetPersonalModelEnabled={setPersonalModelEnabled}

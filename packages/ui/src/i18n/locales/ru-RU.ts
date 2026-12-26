@@ -5002,6 +5002,31 @@ const ruRU: Record<string, string> = {
   "settings.modelProvider.models": "Список моделей",
   "settings.modelProvider.modelsEmpty":
     "Модели не настроены. Добавьте модель, чтобы использовать её в чате.",
+  "settings.modelProvider.discovery.fetch": "Получить модели",
+  "settings.modelProvider.discovery.pending": "Проверить",
+  "settings.modelProvider.discovery.hint":
+    "Некоторые возможности определены локальными правилами. Проверьте и сохраните настройки.",
+  "settings.modelProvider.discovery.search": "Поиск по ID модели",
+  "settings.modelProvider.discovery.select": "Выбрать все новые",
+  "settings.modelProvider.discovery.showAll": "Показать все",
+  "settings.modelProvider.discovery.added": "Добавлено",
+  "settings.modelProvider.discovery.empty": "Модели не найдены",
+  "settings.modelProvider.discovery.add": "Добавить выбранные ({count})",
+  "settings.modelProvider.discovery.check": "Проверить текущие модели",
+  "settings.modelProvider.discovery.missing": "Модели нет в списке поставщика",
+  "settings.modelProvider.discovery.unlisted":
+    "Поставщик может показывать не все доступные модели. Можно оставить текущие настройки.",
+  "settings.modelProvider.discovery.keep": "Оставить настройки",
+  "settings.modelProvider.discovery.changed": "Настройки модели различаются",
+  "settings.modelProvider.discovery.current": "Текущие",
+  "settings.modelProvider.discovery.remote": "У поставщика",
+  "settings.modelProvider.discovery.apply": "Применить выбранные",
+  "settings.modelProvider.discovery.failed":
+    "Не удалось получить весь список. Проверьте URL API, ключ, заголовки и подключение.",
+  "settings.modelProvider.discovery.verified":
+    "Данные о моделях сверены с поставщиком. При продолжении отметка «Проверить» будет снята с проверенных моделей ({count}).",
+  "settings.modelProvider.discovery.saveFailed":
+    "Сохранение прервано или настройки изменились. Получите список моделей заново, чтобы проверить сохранённые данные.",
   "settings.modelProvider.addModel": "Добавить модель",
   "settings.modelProvider.modelId": "ID модели",
   "settings.modelProvider.modelDisplayName": "Отображаемое имя",

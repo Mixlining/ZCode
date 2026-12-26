@@ -1,6 +1,9 @@
+import { loadCatalog } from "./discovery/contract.js";
 import type { Event } from "@zcode/rpc";
 import { ServiceChannels } from "@zcode/shared";
 import {
+  type DiscoveryAction,
+  type DiscoveryReview,
   type ModelConfigObject,
   type ModelId,
   type ModelSelection,
@@ -34,6 +37,12 @@ export interface IProviderSettingsService {
   createPersonalProvider(
     input?: Parameters<ProviderSettingsFacade["createPersonalProvider"]>[0],
   ): Promise<ProviderSettingsCreationResult>;
+  discoverModels(providerId: ProviderId): Promise<DiscoveryReview>;
+  applyModelDiscovery(
+    providerId: ProviderId,
+    revision: number,
+    action: DiscoveryAction,
+  ): Promise<ProviderSettingsView>;
   resolveModelConfig(input: ResolveModelConfigInput): Promise<ModelConfigResolution>;
   savePersonalProviderOverlay(
     providerId: ProviderId,
@@ -110,6 +119,7 @@ export function createProviderSettingsService(
   facade: ProviderSettingsFacade,
   ensureReady: () => Promise<void> = async () => {},
   testConnectivity?: ProviderSettingsConnectivityTester,
+  catalogFetch: typeof fetch = fetch,
 ): IProviderSettingsService {
   return {
     onDidChange: toEvent((listener) => facade.onDidChange(listener)),
@@ -124,6 +134,25 @@ export function createProviderSettingsService(
     createPersonalProvider: async (input) => {
       await ensureReady();
       return facade.createPersonalProvider(input);
+    },
+    discoverModels: async (providerId) => {
+      await ensureReady();
+      try {
+        return await facade.discoverModels(providerId, (config) =>
+          loadCatalog(config, catalogFetch),
+        );
+      } catch (error) {
+        // 供应商错误可能包含 URL、请求头或响应正文，RPC 仅允许返回 HTTP 状态。
+        throw new Error(
+          error instanceof Error && /^HTTP \d{3}$/.test(error.message)
+            ? error.message
+            : "Model discovery failed",
+        );
+      }
+    },
+    applyModelDiscovery: async (providerId, revision, action) => {
+      await ensureReady();
+      return facade.applyModelDiscovery(providerId, revision, action);
     },
     resolveModelConfig: async (input) => {
       await ensureReady();

@@ -1,4 +1,3 @@
-/* oxlint-disable eslint(max-lines) -- Model Config、嵌套 Overlay 与有序规则共同定义一份领域类型，暂不为行数拆散。 */
 import { ConfigOverlay, type ConfigValidationIssue } from "../config-overlay.js";
 import type { z } from "zod";
 import {
@@ -363,6 +362,13 @@ export interface ModelConfigRuleResolutionInput {
   readonly baseUrl?: string | null;
 }
 
+export interface PersonalModelEntry {
+  modelId: string;
+  config: ModelConfig;
+  useRecommendedConfig?: boolean;
+  pendingConfirmation?: boolean;
+}
+
 export class ModelConfigRules {
   readonly #rules: readonly ModelConfigRule[];
 
@@ -427,32 +433,75 @@ export class ModelConfigRules {
     modelId: string,
     config: ModelConfig,
     useRecommendedConfig?: boolean,
+    pendingConfirmation?: boolean,
   ): ModelConfigRules {
-    const previous = this.getExactRule(providerId, modelId);
-    const manual =
-      useRecommendedConfig === undefined
-        ? previous?.type === "manual-provider-model"
-        : !useRecommendedConfig;
-    // 保存入口复用整条规则 schema，不再另写一份“完整但忽略 enabled”的校验。
-    const data = { providerId, modelId, config: config.toJSON() };
-    (manual ? manualProviderModelConfigRuleSchema : providerModelConfigRuleSchema).parse(data);
-    const replacement: ExactModelConfigRule = {
-      type: manual ? "manual-provider-model" : "provider-model",
-      providerId,
-      modelId,
-      config,
-    };
+    return this.setExactMany(providerId, [
+      { modelId, config, useRecommendedConfig, pendingConfirmation },
+    ]);
+  }
+
+  setExactMany(
+    providerId: string,
+    entries: readonly PersonalModelEntry[],
+    confirmed: readonly string[] = [],
+  ): ModelConfigRules {
+    const previous = new Map(
+      this.#rules
+        .filter(isExactModelRule)
+        .filter((rule) => rule.providerId === providerId)
+        .map((rule) => [rule.modelId, rule]),
+    );
+    const verified = new Set(confirmed);
+    for (const modelId of verified) {
+      if (!previous.get(modelId)?.pendingConfirmation)
+        throw new Error("Invalid model confirmation");
+    }
+    const replacements = new Map<string, ExactModelConfigRule>();
+    for (const { modelId, config, useRecommendedConfig, pendingConfirmation } of entries) {
+      const old = previous.get(modelId);
+      const manual =
+        useRecommendedConfig === undefined
+          ? old?.type === "manual-provider-model"
+          : !useRecommendedConfig;
+      // 启停只更新 enabled；显式保存编辑弹窗才确认，不能由是否存在个人覆盖推断。
+      const identity = {
+        providerId,
+        modelId,
+        ...((pendingConfirmation ?? old?.pendingConfirmation) && {
+          pendingConfirmation: true as const,
+        }),
+      };
+      (manual ? manualProviderModelConfigRuleSchema : providerModelConfigRuleSchema).parse({
+        ...identity,
+        config: config.toJSON(),
+      });
+      replacements.set(modelId, {
+        ...identity,
+        type: manual ? "manual-provider-model" : "provider-model",
+        config,
+      });
+    }
     const result: ModelConfigRule[] = [];
-    let replaced = false;
+    const replaced = new Set<string>();
     for (const rule of this.#rules) {
-      if (isExactModelRule(rule) && rule.providerId === providerId && rule.modelId === modelId) {
-        if (!replaced) result.push(replacement);
-        replaced = true;
-      } else {
+      if (!isExactModelRule(rule) || rule.providerId !== providerId) {
         result.push(rule);
+        continue;
+      }
+      // 同值核实只清标记，不合并历史同名规则，不固化继承值，也不改变启停状态。
+      if (verified.has(rule.modelId)) {
+        const { pendingConfirmation: _pending, ...confirmedRule } = rule;
+        result.push(confirmedRule);
+        continue;
+      }
+      const replacement = replacements.get(rule.modelId);
+      if (!replacement) result.push(rule);
+      else if (!replaced.has(replacement.modelId)) {
+        replaced.add(replacement.modelId);
+        result.push(replacement);
       }
     }
-    if (!replaced) result.push(replacement);
+    for (const [id, rule] of replacements) if (!replaced.has(id)) result.push(rule);
     return new ModelConfigRules(result);
   }
 

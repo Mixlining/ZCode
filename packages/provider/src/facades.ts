@@ -1,8 +1,19 @@
 /* oxlint-disable eslint(max-lines) -- Settings/Selection Facade 共享同一套 Registry 投影与写入边界。 */
+import {
+  discoveryActionSchema,
+  discoveryModelId,
+  discoveryConfig,
+  discoveryDiff,
+  effectiveFields,
+  localDiscoveryFields,
+  needsConfirmation,
+  type DiscoveryAction,
+  type DiscoveryReview,
+  type RemoteModel,
+} from "./discovery/contract.js";
 import type { ConfigValidationIssue } from "./config-overlay.js";
-import type { ProviderModelMembership } from "./config-service.js";
+import type { ProviderConfigService, ProviderModelMembership } from "./config-service.js";
 import type {
-  ModelConfig,
   ModelConfigObject,
   ModelId,
   ProviderConfig,
@@ -45,7 +56,10 @@ export interface ProviderRegistryFacadeSource {
   onDidChange(listener: (event: ProviderRegistryServiceChangedEvent) => void): () => void;
 }
 
-export interface ProviderSettingsMutationTarget {
+export interface ProviderSettingsMutationTarget extends Pick<
+  ProviderConfigService,
+  "addPersonalModels" | "deletePersonalModel" | "savePersonalModelDraft" | "setPersonalModelEnabled"
+> {
   createPersonalProvider(input?: {
     readonly templateId?: ProviderTemplateId;
     readonly providerName?: string;
@@ -65,37 +79,10 @@ export interface ProviderSettingsMutationTarget {
     modelIds: readonly ModelId[],
     membership?: ProviderModelMembership,
   ): Promise<unknown>;
-  addPersonalModel(
-    providerId: ProviderId,
-    modelId: ModelId,
-    config: ModelConfig,
-    membership?: ProviderModelMembership,
-    useRecommendedConfig?: boolean,
-  ): Promise<unknown>;
   renamePersonalModel(
     providerId: ProviderId,
     currentModelId: ModelId,
     nextModelId: ModelId,
-    membership?: ProviderModelMembership,
-  ): Promise<unknown>;
-  deletePersonalModel(
-    providerId: ProviderId,
-    modelId: ModelId,
-    membership?: ProviderModelMembership,
-  ): Promise<unknown>;
-  savePersonalModelDraft(
-    providerId: ProviderId,
-    originalModelId: ModelId,
-    nextModelId: ModelId,
-    config: ModelConfig,
-    expectedPersonalRevision: string,
-    useRecommendedConfig?: boolean,
-    membership?: ProviderModelMembership,
-  ): Promise<unknown>;
-  setPersonalModelEnabled(
-    providerId: ProviderId,
-    modelId: ModelId,
-    enabled: boolean,
     membership?: ProviderModelMembership,
   ): Promise<unknown>;
   refresh(reason: string): Promise<ProviderRegistryServiceSnapshot>;
@@ -107,6 +94,7 @@ export interface ProviderSettingsModelCandidateView {
   readonly kind: "candidate";
   readonly modelId: ModelId;
   readonly builtin: boolean;
+  readonly pendingConfirmation?: boolean;
   readonly effectiveBuiltinConfig: ModelConfigObject;
   readonly personalExactConfig?: ModelConfigObject;
   readonly useRecommendedConfig?: boolean;
@@ -362,13 +350,173 @@ export class ProviderSettingsFacade {
     useRecommendedConfig?: boolean,
   ): Promise<ProviderSettingsView> {
     return this.#mutateProvider(providerId, "add-model", (target) =>
-      target.addPersonalModel(
+      target.addPersonalModels(
         providerId,
-        modelId,
-        parseModelConfig(config),
+        [{ modelId, config: parseModelConfig(config), useRecommendedConfig }],
         this.#modelMembership(providerId),
-        useRecommendedConfig,
       ),
+    );
+  }
+
+  async discoverModels(
+    providerId: ProviderId,
+    load: (config: ProviderConfigObject) => Promise<RemoteModel[]>,
+  ): Promise<DiscoveryReview> {
+    await this.waitForProviderOperations(providerId);
+    const snapshot = requireSnapshot(this.#source);
+    const { provider, apiType } = requireDiscoveryProvider(snapshot, providerId);
+    const catalog = await load(provider.config.toJSON());
+    if (this.#source.getSnapshot() !== snapshot)
+      throw new Error("Provider Settings snapshot revision conflict");
+    const existing = new Map(
+      provider.models.map((model) => [discoveryModelId(apiType, model.modelId), model]),
+    );
+    const remote = new Map(catalog.map((row) => [row.modelId, row.fields]));
+    const review: DiscoveryReview = {
+      revision: snapshot.registry.revision,
+      confirmed: [],
+      missing: [],
+      changed: [],
+      rows: catalog.map((row) => {
+        const model = existing.get(row.modelId);
+        const config =
+          model?.config.toJSON() ??
+          snapshot.config.zcodeBuiltinModelRules
+            .resolve({
+              providerId,
+              modelId: row.modelId,
+              templateId: provider.templateId,
+              apiType,
+              baseUrl: provider.config.api?.baseUrl,
+            })
+            .toJSON();
+        return {
+          ...row,
+          existing: !!model,
+          pendingConfirmation: model
+            ? !!snapshot.config.personalModels.getExactRule(providerId, model.modelId)
+                ?.pendingConfirmation
+            : localDiscoveryFields(row.fields).length > 0,
+          contextWindow: row.fields.contextWindow ?? config.properties?.contextWindow ?? undefined,
+          vision:
+            row.fields.supportsImage ?? config.properties?.inputFormat?.supportsImage ?? undefined,
+        };
+      }),
+    };
+    for (const model of provider.models) {
+      const fields = remote.get(discoveryModelId(apiType, model.modelId));
+      if (!fields) {
+        review.missing.push({
+          modelId: model.modelId,
+          builtin: model.source === "builtin",
+          enabled: model.enabled,
+        });
+        continue;
+      }
+      const local = effectiveFields(model.config.toJSON());
+      const keys = discoveryDiff(local, fields);
+      if (keys.length) {
+        review.changed.push({ modelId: model.modelId, local, remote: fields, keys });
+      } else if (
+        snapshot.config.personalModels.getExactRule(providerId, model.modelId)?.pendingConfirmation
+      ) {
+        const personal = snapshot.config.personalModels.getExact(providerId, model.modelId);
+        if (personal && !needsConfirmation(personal.toJSON(), fields, keys))
+          review.confirmed.push(model.modelId);
+      }
+    }
+    return review;
+  }
+
+  applyModelDiscovery(
+    providerId: ProviderId,
+    revision: number,
+    input: DiscoveryAction,
+  ): Promise<ProviderSettingsView> {
+    const action = discoveryActionSchema.parse(input);
+    return this.#queueProvider(providerId, async () => {
+      const snapshot = requireSnapshot(this.#source);
+      if (snapshot.registry.revision !== revision)
+        throw new Error("Provider Settings revision conflict");
+      const { result, view } = await this.#mutateWithResult("model-discovery", (target) =>
+        this.#writeDiscovery(target, snapshot, providerId, action),
+      );
+      // 文件解锁到 Registry 刷新之间其他窗口也能写入。不能用它的新版本认可旧差异。
+      const published = requireSnapshot(this.#source);
+      if (
+        published.registry.revision !== view.revision ||
+        published.config.personalRevision !== result.revision ||
+        published.config.zcodeBuiltinRevision !== snapshot.config.zcodeBuiltinRevision ||
+        published.sourceRevisions.account !== snapshot.sourceRevisions.account
+      )
+        throw new Error("Provider Settings revision conflict");
+      return view;
+    });
+  }
+
+  #writeDiscovery(
+    target: ProviderSettingsMutationTarget,
+    snapshot: ProviderRegistryServiceSnapshot,
+    providerId: ProviderId,
+    action: DiscoveryAction,
+  ) {
+    const { provider, apiType } = requireDiscoveryProvider(snapshot, providerId);
+    const membership = this.#modelMembership(providerId, snapshot);
+    if (action.kind === "import") {
+      const existing = new Set(
+        provider.models.map((model) => discoveryModelId(apiType, model.modelId)),
+      );
+      const entries = action.models.map(({ modelId, fields }) => {
+        if (modelId !== discoveryModelId(apiType, modelId) || existing.has(modelId))
+          throw new Error("Invalid new model");
+        const builtin =
+          fields.reasoningLevels &&
+          snapshot.config.zcodeBuiltinModelRules.resolve({
+            providerId,
+            modelId,
+            templateId: provider.templateId,
+            apiType,
+            baseUrl: provider.config.api?.baseUrl,
+          });
+        return {
+          modelId,
+          config: discoveryConfig(fields, apiType, builtin?.optionSpecs?.reasoningLevel?.map),
+          pendingConfirmation: localDiscoveryFields(fields).length > 0,
+          useRecommendedConfig: true,
+        };
+      });
+      return target.addPersonalModels(providerId, entries, membership, action.confirmed);
+    }
+    const { modelId } = action;
+    if (action.kind === "delete")
+      return target.deletePersonalModel(providerId, modelId, membership);
+    if (action.kind === "disable")
+      return target.setPersonalModelEnabled(providerId, modelId, false, membership);
+    const model = provider.models.find((item) => item.modelId === modelId);
+    if (!model) throw new Error("Missing model");
+    const rule = snapshot.config.personalModels.getExactRule(providerId, modelId);
+    const personal = snapshot.config.personalModels.getExact(providerId, modelId);
+    const differences = discoveryDiff(effectiveFields(model.config.toJSON()), action.fields);
+    if (!action.selected.every((key) => differences.includes(key)))
+      throw new Error("Invalid model changes");
+    const selected = Object.fromEntries(action.selected.map((key) => [key, action.fields[key]]));
+    const useRecommendedConfig = rule?.type !== "manual-provider-model";
+    const config = discoveryConfig(
+      selected,
+      apiType,
+      model.effectiveBuiltinConfig.optionSpecs?.reasoningLevel?.map,
+      personal,
+      useRecommendedConfig,
+    );
+    return target.savePersonalModelDraft(
+      providerId,
+      modelId,
+      modelId,
+      config,
+      snapshot.config.personalRevision,
+      useRecommendedConfig,
+      membership,
+      rule?.pendingConfirmation && needsConfirmation(config.toJSON(), action.fields, differences),
     );
   }
 
@@ -456,10 +604,7 @@ export class ProviderSettingsFacade {
     reason: string,
     operation: (target: ProviderSettingsMutationTarget) => Promise<unknown>,
   ): Promise<ProviderSettingsView> {
-    if (!this.#mutations) throw new Error("ProviderSettingsFacade 未配置写入目标");
-    await operation(this.#mutations);
-    await this.#mutations.refresh(`settings:${reason}`);
-    return this.getView();
+    return (await this.#mutateWithResult(reason, operation)).view;
   }
 
   #mutateProvider(
@@ -467,9 +612,16 @@ export class ProviderSettingsFacade {
     reason: string,
     operation: (target: ProviderSettingsMutationTarget) => Promise<unknown>,
   ): Promise<ProviderSettingsView> {
+    return this.#queueProvider(providerId, () => this.#mutate(reason, operation));
+  }
+
+  #queueProvider(
+    providerId: ProviderId,
+    operation: () => Promise<ProviderSettingsView>,
+  ): Promise<ProviderSettingsView> {
     const previous = this.#providerMutationTails.get(providerId) ?? Promise.resolve();
     const waitForPrevious = previous.catch(() => undefined);
-    const result = waitForPrevious.then(() => this.#mutate(reason, operation));
+    const result = waitForPrevious.then(operation);
     this.#providerMutationTails.set(providerId, result);
     const cleanup = () => {
       if (this.#providerMutationTails.get(providerId) === result) {
@@ -593,6 +745,24 @@ function requireSnapshot(source: ProviderRegistryFacadeSource): ProviderRegistry
   return snapshot;
 }
 
+function requireDiscoveryProvider(
+  snapshot: ProviderRegistryServiceSnapshot,
+  providerId: ProviderId,
+) {
+  const provider = snapshot.resolution.resolvedProviders.find(
+    (item) => item.providerId === providerId,
+  );
+  const apiType = provider?.config.api?.type;
+  if (
+    !provider ||
+    !apiType ||
+    provider.config.visibility === "hidden" ||
+    provider.config.access?.type !== "api-key"
+  )
+    throw new Error("Invalid provider");
+  return { provider, apiType };
+}
+
 function requireEffectiveProvider(
   snapshot: ProviderRegistryServiceSnapshot,
   providerId: ProviderId,
@@ -646,6 +816,7 @@ function createProviderSettingsView(input: {
             kind: model.kind,
             modelId: model.modelId,
             builtin: model.source === "builtin",
+            pendingConfirmation: personalModelRule?.pendingConfirmation,
             effectiveBuiltinConfig: model.effectiveBuiltinConfig.toJSON(),
             ...(personalModelConfig ? { personalExactConfig: personalModelConfig.toJSON() } : {}),
             ...(personalModelRule

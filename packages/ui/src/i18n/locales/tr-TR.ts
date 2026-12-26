@@ -5456,6 +5456,31 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.models": "Model listesi",
   "settings.modelProvider.modelsEmpty":
     "Henüz model yapılandırılmadı. Sohbette kullanmak için bir model ekleyin.",
+  "settings.modelProvider.discovery.fetch": "Modelleri getir",
+  "settings.modelProvider.discovery.pending": "İncele",
+  "settings.modelProvider.discovery.hint":
+    "Bazı özellikler yerel kurallarla tamamlandı. Ayarları inceleyip kaydedin.",
+  "settings.modelProvider.discovery.search": "Model kimliği ara",
+  "settings.modelProvider.discovery.select": "Tüm yeni modelleri seç",
+  "settings.modelProvider.discovery.showAll": "Tümünü göster",
+  "settings.modelProvider.discovery.added": "Eklendi",
+  "settings.modelProvider.discovery.empty": "Eşleşen model yok",
+  "settings.modelProvider.discovery.add": "Seçilenleri ekle ({count})",
+  "settings.modelProvider.discovery.check": "Mevcut modelleri kontrol et",
+  "settings.modelProvider.discovery.missing": "Model uzak listede yok",
+  "settings.modelProvider.discovery.unlisted":
+    "Sağlayıcı tüm kullanılabilir modelleri listelemeyebilir. Geçerli ayarları koruyabilirsiniz.",
+  "settings.modelProvider.discovery.keep": "Ayarları koru",
+  "settings.modelProvider.discovery.changed": "Model ayarları farklı",
+  "settings.modelProvider.discovery.current": "Geçerli",
+  "settings.modelProvider.discovery.remote": "Uzak",
+  "settings.modelProvider.discovery.apply": "Seçilenleri uygula",
+  "settings.modelProvider.discovery.failed":
+    "Tam liste alınamadı. API adresini, anahtarı, başlıkları ve bağlantıyı kontrol edin.",
+  "settings.modelProvider.discovery.verified":
+    "Uzak veriler {count} modelin ayarlarıyla eşleşiyor. Devam ettiğinizde bu modellerden “İncele” etiketi kaldırılacak.",
+  "settings.modelProvider.discovery.saveFailed":
+    "Kaydetme tamamlanmadı veya ayarlar değişti. Kaydedilenleri kontrol etmek için modelleri yeniden getirin.",
   "settings.modelProvider.addModel": "Model ekle",
   "settings.modelProvider.modelId": "Model kimliği",
   "settings.modelProvider.modelDisplayName": "Görünen ad",

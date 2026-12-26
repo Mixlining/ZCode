@@ -5575,6 +5575,31 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.modelConfigIncomplete": "Model configuration is incomplete",
   "settings.modelProvider.models": "Model list",
   "settings.modelProvider.modelsEmpty": "No models are configured. Add a model to use it in chat.",
+  "settings.modelProvider.discovery.fetch": "Fetch models",
+  "settings.modelProvider.discovery.pending": "Needs review",
+  "settings.modelProvider.discovery.hint":
+    "Local rules filled in some capabilities. Review the settings and save.",
+  "settings.modelProvider.discovery.search": "Search model IDs",
+  "settings.modelProvider.discovery.select": "Select all new models",
+  "settings.modelProvider.discovery.showAll": "Show all models",
+  "settings.modelProvider.discovery.added": "Added",
+  "settings.modelProvider.discovery.empty": "No matching models",
+  "settings.modelProvider.discovery.add": "Add selected ({count})",
+  "settings.modelProvider.discovery.check": "Check existing models",
+  "settings.modelProvider.discovery.missing": "Model missing from remote list",
+  "settings.modelProvider.discovery.unlisted":
+    "The provider may omit available models. Keep the current settings to leave this model unchanged.",
+  "settings.modelProvider.discovery.keep": "Keep current settings",
+  "settings.modelProvider.discovery.changed": "Model settings differ",
+  "settings.modelProvider.discovery.current": "Current",
+  "settings.modelProvider.discovery.remote": "Remote",
+  "settings.modelProvider.discovery.apply": "Apply selected changes",
+  "settings.modelProvider.discovery.failed":
+    "Could not fetch the full model list. Check the API URL, key, headers and network connection.",
+  "settings.modelProvider.discovery.verified":
+    "Models verified against the provider’s data ({count}) will lose the “Needs review” label when you continue.",
+  "settings.modelProvider.discovery.saveFailed":
+    "The save was interrupted or settings changed. Fetch models again to check what was saved.",
   "settings.modelProvider.addModel": "Add model",
   "settings.modelProvider.modelId": "Model ID",
   "settings.modelProvider.modelDisplayName": "Display name",
