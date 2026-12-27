@@ -4,7 +4,8 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProviderModelDraftCommitResult } from "@/settings/model-provider-section/ProviderModelMetadata.js";
 
 type ErrorField = Extract<ProviderModelDraftCommitResult, { status: "invalid" }>["field"];
-const ERROR_TARGETS: Partial<Record<ErrorField, string>> = {
+const FOCUS_TARGETS: Partial<Record<ErrorField, string>> = {
+  contextWindow: "[data-model-context-window] input",
   maxOutputTokens: "[data-model-max-output] input",
   reasoningLevelValues: "[data-model-reasoning-level-editor] :is(input, button)",
   reasoningLevelMap: "[data-model-json-slot] textarea",
@@ -14,31 +15,30 @@ const ERROR_TARGETS: Partial<Record<ErrorField, string>> = {
 export function ModelEditorAdvanced({
   open,
   errorField,
-  validationAttempt,
+  focusRequest,
+  initiallyExpanded,
   children,
 }: {
   open: boolean;
   errorField?: ErrorField | null;
-  validationAttempt: number;
+  focusRequest?: { field?: ErrorField };
+  initiallyExpanded: boolean;
   children: ReactNode;
 }) {
   const { intl } = useZCodeIntl();
   const ref = useRef<HTMLDivElement>(null);
   const contentId = useId();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
+  const field = focusRequest && (focusRequest.field ?? errorField);
+  const advanced =
+    field === "reasoningLevelValues" || field === "reasoningLevelMap" || field === "inputFormat";
   useEffect(() => {
-    if (!open) {
-      setExpanded(false);
-      return;
-    }
-    // 错误位置随布局变化：最大输出已在基础区；推理等级和映射必须展开才能修正。
-    if (errorField && errorField !== "maxOutputTokens" && ERROR_TARGETS[errorField]) {
-      setExpanded(true);
-    }
-  }, [open, errorField, validationAttempt]);
+    if (open && advanced) setExpanded(true);
+    else if (!open) setExpanded(initiallyExpanded);
+  }, [open, advanced, initiallyExpanded, focusRequest]);
   useEffect(() => {
-    const selector = errorField && ERROR_TARGETS[errorField];
-    if (!open || !selector || (errorField !== "maxOutputTokens" && !expanded)) return;
+    const selector = field && FOCUS_TARGETS[field];
+    if (!open || !selector || (advanced && !expanded)) return;
     const target = ref.current
       ?.closest("[data-model-settings-scroll]")
       ?.querySelector<HTMLElement>(selector);
@@ -51,7 +51,7 @@ export function ModelEditorAdvanced({
     return () => {
       cancelled = true;
     };
-  }, [open, expanded, errorField, validationAttempt]);
+  }, [open, expanded, field, advanced, focusRequest]);
   return (
     <div ref={ref} data-model-advanced="true">
       <button

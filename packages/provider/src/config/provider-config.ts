@@ -20,7 +20,7 @@ import {
 } from "./provider-data-schema.js";
 import { validateConfigSchema } from "./schema-validation.js";
 import type { ModelId, ProviderId, ProviderTemplateId } from "./ids.js";
-import type { ProviderConfigRuleData } from "./rule-data-schema.js";
+import type { ModelBadges, ProviderConfigRuleData } from "./rule-data-schema.js";
 
 export type ProviderApiType = z.infer<typeof providerApiTypeDataSchema>;
 export type ProviderGroup = z.infer<typeof providerGroupDataSchema>;
@@ -375,7 +375,10 @@ function freezeModelIds(
 }
 
 export type ProviderConfigRule = Readonly<
-  Omit<ProviderConfigRuleData, "config"> & { config: ProviderConfig }
+  Omit<ProviderConfigRuleData, "config"> & {
+    config: ProviderConfig;
+    modelBadges?: ModelBadges;
+  }
 >;
 
 /** 索引只保存完整规则；get/entries 是内容投影，改成员时不能丢掉外层身份和名称。 */
@@ -445,8 +448,24 @@ export class ProviderConfigMap extends ConfigOverlay<ProviderConfigMap> {
     return new ProviderConfigMap(result.values());
   }
 
-  set(providerId: ProviderId, config: ProviderConfig): ProviderConfigMap {
-    return this.setRule({ ...this.#values.get(providerId), providerId, config });
+  set(
+    providerId: ProviderId,
+    config: ProviderConfig,
+    modelBadges?: ModelBadges,
+  ): ProviderConfigMap {
+    const previous = this.#values.get(providerId);
+    if (!modelBadges && previous?.modelBadges) {
+      // 普通成员编辑只清退删除、改名的个人模型。确认目录传入完整快照，包含清空用的空数组。
+      const removed = new Set(previous.config.personalModelIds);
+      for (const id of config.personalModelIds ?? []) removed.delete(id);
+      modelBadges = previous.modelBadges.filter(({ modelId }) => !removed.has(modelId));
+    }
+    return this.setRule({
+      ...previous,
+      providerId,
+      config,
+      modelBadges: modelBadges?.length ? modelBadges : undefined,
+    });
   }
 
   setRule(rule: ProviderConfigRule): ProviderConfigMap {
@@ -470,6 +489,11 @@ export class ProviderConfigMap extends ConfigOverlay<ProviderConfigMap> {
   }
   getRule(providerId: ProviderId): ProviderConfigRule | undefined {
     return this.#values.get(providerId);
+  }
+  modelBadgesById(providerId: ProviderId) {
+    return new Map(
+      this.getRule(providerId)?.modelBadges?.map(({ modelId, badges }) => [modelId, badges]),
+    );
   }
   has(providerId: ProviderId): boolean {
     return this.#values.has(providerId);

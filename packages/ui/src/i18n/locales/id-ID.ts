@@ -5435,8 +5435,20 @@ const idID: Record<string, string> = {
     "Belum ada model yang dikonfigurasi. Tambahkan model untuk menggunakannya dalam chat.",
   "settings.modelProvider.discovery.fetch": "Ambil model",
   "settings.modelProvider.discovery.pending": "Perlu ditinjau",
-  "settings.modelProvider.discovery.hint":
-    "Beberapa kemampuan diisi dengan aturan lokal. Tinjau pengaturan dan simpan.",
+  "settings.modelProvider.discovery.pendingCount": "Tinjau {count} pengaturan",
+  "settings.modelProvider.discovery.output": "Output maksimum",
+  "settings.modelProvider.discovery.reasoning": "Tingkat penalaran",
+  "settings.modelProvider.discovery.autofill": "Diisi oleh ZCode",
+  "settings.modelProvider.discovery.hint": "Tinjau pengaturan berikut yang diisi oleh ZCode",
+  "settings.modelProvider.discovery.saveConfirm": "Simpan dan konfirmasi",
+  "settings.modelProvider.discovery.systemPromptUpdate": "Pembaruan instruksi sistem",
+  "settings.modelProvider.discovery.toolAddition": "Penambahan alat",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "Penyedia mendukung pembaruan instruksi sistem selama percakapan. Pengaturan Anda tetap berlaku.",
+  "settings.modelProvider.discovery.toolHint":
+    "Penyedia mendukung penambahan alat yang sudah dideklarasikan selama percakapan. Alat tidak dapat dihapus.",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "Jika dilanjutkan, label kemampuan untuk {count} model yang ada akan diperbarui.",
   "settings.modelProvider.discovery.search": "Cari ID model",
   "settings.modelProvider.discovery.select": "Pilih semua model baru",
   "settings.modelProvider.discovery.showAll": "Tampilkan semua",
@@ -5455,7 +5467,7 @@ const idID: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "Daftar lengkap tidak dapat diambil. Periksa URL API, kunci, header, dan jaringan.",
   "settings.modelProvider.discovery.verified":
-    "Data jarak jauh cocok dengan pengaturan {count} model. Jika dilanjutkan, label “Perlu ditinjau” pada model tersebut akan dihapus.",
+    "Jika dilanjutkan, pengaturan yang cocok dengan data penyedia pada {count} model akan dihapus dari daftar tinjauan.",
   "settings.modelProvider.discovery.saveFailed":
     "Penyimpanan belum selesai atau pengaturan berubah. Ambil model lagi untuk memeriksa hasil yang tersimpan.",
   "settings.modelProvider.addModel": "Tambahkan model",

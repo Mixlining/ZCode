@@ -5017,8 +5017,20 @@ const jaJP: Record<string, string> = {
     "モデルが構成されていません。モデルを追加すると、チャットで使用できます。",
   "settings.modelProvider.discovery.fetch": "モデルを取得",
   "settings.modelProvider.discovery.pending": "要確認",
-  "settings.modelProvider.discovery.hint":
-    "一部の機能をローカルルールで補完しました。設定を確認して保存してください。",
+  "settings.modelProvider.discovery.pendingCount": "要確認 {count} 項目",
+  "settings.modelProvider.discovery.output": "最大出力",
+  "settings.modelProvider.discovery.reasoning": "推論レベル",
+  "settings.modelProvider.discovery.autofill": "ZCode が補完",
+  "settings.modelProvider.discovery.hint": "ZCode が補完した次の設定を確認してください",
+  "settings.modelProvider.discovery.saveConfirm": "保存して確認",
+  "settings.modelProvider.discovery.systemPromptUpdate": "システム指示の更新",
+  "settings.modelProvider.discovery.toolAddition": "ツール追加",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "プロバイダーは会話中のシステム指示の更新に対応しています。現在の設定が適用されます。",
+  "settings.modelProvider.discovery.toolHint":
+    "プロバイダーは会話中に宣言済みツールを追加できます。削除には対応していません。",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "続行すると、既存の {count} 件のモデルの機能ラベルを更新します。",
   "settings.modelProvider.discovery.search": "モデル ID を検索",
   "settings.modelProvider.discovery.select": "新しいモデルをすべて選択",
   "settings.modelProvider.discovery.showAll": "すべて表示",
@@ -5037,7 +5049,7 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "モデル一覧を取得できません。API の URL、キー、ヘッダー、ネットワークを確認してください。",
   "settings.modelProvider.discovery.verified":
-    "{count} 件のモデルの設定が取得した情報と一致しました。続行すると、これらのモデルの「要確認」が消えます。",
+    "続行すると、{count} 件のモデルで取得した情報と一致した項目が確認対象から外れます。",
   "settings.modelProvider.discovery.saveFailed":
     "保存が完了しなかったか、設定が変更されました。モデルを再取得して、保存内容を確認してください。",
   "settings.modelProvider.addModel": "モデルを追加",

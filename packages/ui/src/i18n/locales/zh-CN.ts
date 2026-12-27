@@ -5195,7 +5195,19 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.modelsEmpty": "当前没有配置模型，添加模型后可在聊天中使用。",
   "settings.modelProvider.discovery.fetch": "获取远程模型",
   "settings.modelProvider.discovery.pending": "待确认",
-  "settings.modelProvider.discovery.hint": "部分能力由本地规则补全。请核对配置并保存。",
+  "settings.modelProvider.discovery.pendingCount": "待确认 {count} 项",
+  "settings.modelProvider.discovery.output": "最大输出",
+  "settings.modelProvider.discovery.reasoning": "思考档位",
+  "settings.modelProvider.discovery.autofill": "ZCode 补全",
+  "settings.modelProvider.discovery.hint": "请核对以下由 ZCode 自动补全的配置",
+  "settings.modelProvider.discovery.saveConfirm": "保存并确认",
+  "settings.modelProvider.discovery.systemPromptUpdate": "系统提示词更新",
+  "settings.modelProvider.discovery.toolAddition": "工具追加",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "供应商声明支持在对话中更新系统提示词。实际使用取决于当前配置。",
+  "settings.modelProvider.discovery.toolHint":
+    "供应商声明支持在对话中追加预先声明的工具，不支持移除。",
+  "settings.modelProvider.discovery.badgeUpdates": "继续后将更新 {count} 个已有模型的能力标签。",
   "settings.modelProvider.discovery.search": "搜索模型 ID",
   "settings.modelProvider.discovery.select": "全选新增模型",
   "settings.modelProvider.discovery.showAll": "显示全部模型",
@@ -5214,7 +5226,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "无法获取完整的模型列表。请检查 API 地址、密钥、请求头和网络连接。",
   "settings.modelProvider.discovery.verified":
-    "已有 {count} 个模型的配置与远端一致。继续后将移除这些模型的「待确认」标记。",
+    "有 {count} 个模型的部分或全部待确认项与远端一致。继续后将移除已核实的提醒。",
   "settings.modelProvider.discovery.saveFailed":
     "保存未完成或配置已变更。请重新获取模型，核对已保存的结果。",
   "settings.modelProvider.addModel": "添加模型",

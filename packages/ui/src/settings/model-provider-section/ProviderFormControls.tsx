@@ -1,4 +1,5 @@
-import { PendingBadge } from "./discovery/contract.js";
+import { ModelDiscoveryBadges } from "./discovery/contract.js";
+import { confirmationValues } from "@zcode/provider";
 import { useCallback, useRef, useState } from "react";
 import type { ProviderSettingsFormModel } from "@/lib/providerSettingsFormTypes.js";
 import type { ModelConnectivityResult } from "@zcode/shared";
@@ -270,9 +271,12 @@ export function ModelRowInput({
           ) ? (
             <ModelInputCapabilityBadge />
           ) : null}
-          {model.pendingConfirmation && (
-            <PendingBadge onClick={openMetadataDialog} personalConfig={model.personalConfig} />
-          )}
+          <ModelDiscoveryBadges
+            badges={model.badges}
+            pendingConfirmationList={model.pendingConfirmationList}
+            values={confirmationValues(model.config)}
+            onReview={openMetadataDialog}
+          />
         </div>
         {shouldShowTestButton ? (
           <Button
@@ -306,6 +310,7 @@ export function ModelRowInput({
           }}
           mode="edit"
           open={metadataDialogOpen}
+          pendingConfirmationList={editingModel.pendingConfirmationList}
           draft={draft}
           draftErrorMessage={draftErrorMessage}
           draftErrorField={draftErrorField}

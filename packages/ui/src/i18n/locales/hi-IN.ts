@@ -5263,7 +5263,20 @@ const hiIN: Record<string, string> = {
     "अभी कोई मॉडल कॉन्फ़िगर नहीं किया गया है। चैट में इस्तेमाल करने के लिए मॉडल जोड़ें।",
   "settings.modelProvider.discovery.fetch": "मॉडल प्राप्त करें",
   "settings.modelProvider.discovery.pending": "पुष्टि बाकी है",
-  "settings.modelProvider.discovery.hint": "कुछ क्षमताएँ स्थानीय नियमों से भरी गई हैं। सेटिंग जाँचकर सहेजें।",
+  "settings.modelProvider.discovery.pendingCount": "{count} सेटिंग जाँचें",
+  "settings.modelProvider.discovery.output": "अधिकतम आउटपुट",
+  "settings.modelProvider.discovery.reasoning": "रीज़निंग स्तर",
+  "settings.modelProvider.discovery.autofill": "ZCode ने भरा",
+  "settings.modelProvider.discovery.hint": "ZCode की भरी हुई इन सेटिंग की जाँच करें",
+  "settings.modelProvider.discovery.saveConfirm": "सहेजें और पुष्टि करें",
+  "settings.modelProvider.discovery.systemPromptUpdate": "सिस्टम निर्देश अपडेट",
+  "settings.modelProvider.discovery.toolAddition": "टूल जोड़ना",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "प्रदाता बातचीत के दौरान सिस्टम निर्देश अपडेट करने देता है। आपकी सेटिंग लागू रहती हैं।",
+  "settings.modelProvider.discovery.toolHint":
+    "प्रदाता बातचीत के दौरान पहले से घोषित टूल जोड़ने देता है। उन्हें हटाया नहीं जा सकता।",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "आगे बढ़ने पर {count} मौजूदा मॉडल की क्षमता के लेबल अपडेट होंगे।",
   "settings.modelProvider.discovery.search": "मॉडल आईडी खोजें",
   "settings.modelProvider.discovery.select": "सभी नए मॉडल चुनें",
   "settings.modelProvider.discovery.showAll": "सभी मॉडल दिखाएँ",
@@ -5281,7 +5294,7 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.discovery.apply": "चुने गए बदलाव लागू करें",
   "settings.modelProvider.discovery.failed": "पूरी सूची नहीं मिली। API का पता, कुंजी, हेडर और नेटवर्क जाँचें।",
   "settings.modelProvider.discovery.verified":
-    "रिमोट जानकारी {count} मॉडल की सेटिंग से मेल खाती है। आगे बढ़ने पर इनसे “पुष्टि बाकी है” का लेबल हट जाएगा।",
+    "आगे बढ़ने पर {count} मॉडल की प्रदाता के डेटा से मेल खाने वाली सेटिंग समीक्षा सूची से हट जाएँगी।",
   "settings.modelProvider.discovery.saveFailed":
     "सेटिंग सहेजने की प्रक्रिया अधूरी रही या सेटिंग बदल गई। क्या सहेजा गया है यह जाँचने के लिए मॉडल फिर से प्राप्त करें।",
   "settings.modelProvider.addModel": "मॉडल जोड़ें",

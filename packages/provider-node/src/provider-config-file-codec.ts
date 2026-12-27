@@ -72,7 +72,7 @@ export function decodeProviderConfigFile(input: unknown): ProviderConfigLayerUpd
   return Object.freeze({
     providers: parsePersonalProviderConfigMap(parsed.config.providerConfigRules),
     models: parsePersonalModelConfigRules(
-      normalizeLegacyManualRules(parsed.config.modelConfigRules),
+      normalizeStoredModelRules(parsed.config.modelConfigRules),
     ),
     providerOrder: parsed.config.providerOrder,
     ...(parsed.config.defaultModelSelection === undefined
@@ -94,18 +94,32 @@ const legacyEditableManualSchema = manualModelConfigSchema.extend({
   }),
 });
 
-function normalizeLegacyManualRules(input: unknown): unknown {
-  if (!isRecord(input) || !Array.isArray(input.manualProviderModelRules)) return input;
+function normalizeStoredModelRules(input: unknown): unknown {
+  if (
+    !isRecord(input) ||
+    !Array.isArray(input.providerModelRules) ||
+    !Array.isArray(input.manualProviderModelRules)
+  )
+    return input;
+  // 旧布尔提醒没有字段信息，直接废弃。否则严格校验会让同文件中所有供应商都无法加载。
+  function discardOldFlag(rule: unknown) {
+    if (!isRecord(rule) || rule.pendingConfirmation !== true) return rule;
+    const { pendingConfirmation: _obsolete, ...current } = rule;
+    return current;
+  }
   return {
     ...input,
-    manualProviderModelRules: input.manualProviderModelRules.map((rule: unknown) => {
-      if (!isRecord(rule) || manualModelConfigSchema.safeParse(rule.config).success) return rule;
-      // 仅识别旧完整形状，不把未知/损坏配置通过删字段伪装成成功；公共写入入口仍严格拒绝隐藏叶子。
-      const legacy = z
-        .union([legacyCompleteManualSchema, legacyEditableManualSchema])
-        .safeParse(rule.config);
-      return legacy.success ? { ...rule, config: extractManualModelConfig(legacy.data) } : rule;
-    }),
+    providerModelRules: input.providerModelRules.map(discardOldFlag),
+    manualProviderModelRules: input.manualProviderModelRules
+      .map(discardOldFlag)
+      .map((rule: unknown) => {
+        if (!isRecord(rule) || manualModelConfigSchema.safeParse(rule.config).success) return rule;
+        // 仅识别旧完整形状，不把未知/损坏配置通过删字段伪装成成功；公共写入入口仍严格拒绝隐藏叶子。
+        const legacy = z
+          .union([legacyCompleteManualSchema, legacyEditableManualSchema])
+          .safeParse(rule.config);
+        return legacy.success ? { ...rule, config: extractManualModelConfig(legacy.data) } : rule;
+      }),
   };
 }
 

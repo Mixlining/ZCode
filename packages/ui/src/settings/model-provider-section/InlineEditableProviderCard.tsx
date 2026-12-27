@@ -680,7 +680,10 @@ export function InlineEditableProviderCard({
       const next = [...models];
       next[index] = { ...nextModel, modelId: trimmed, hasPersonalConfig: true };
       // 待确认模型即使没有编辑字段，也要走保存事务清除标记。
-      if (!currentModel.pendingConfirmation && JSON.stringify(next) === JSON.stringify(models)) {
+      if (
+        !currentModel.pendingConfirmationList?.length &&
+        JSON.stringify(next) === JSON.stringify(models)
+      ) {
         return;
       }
       await runSaveOperation(

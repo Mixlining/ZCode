@@ -5004,8 +5004,20 @@ const ruRU: Record<string, string> = {
     "Модели не настроены. Добавьте модель, чтобы использовать её в чате.",
   "settings.modelProvider.discovery.fetch": "Получить модели",
   "settings.modelProvider.discovery.pending": "Проверить",
-  "settings.modelProvider.discovery.hint":
-    "Некоторые возможности определены локальными правилами. Проверьте и сохраните настройки.",
+  "settings.modelProvider.discovery.pendingCount": "На проверку — {count}",
+  "settings.modelProvider.discovery.output": "Макс. вывод",
+  "settings.modelProvider.discovery.reasoning": "Уровни рассуждений",
+  "settings.modelProvider.discovery.autofill": "Заполнил ZCode",
+  "settings.modelProvider.discovery.hint": "Проверьте настройки, которые заполнил ZCode",
+  "settings.modelProvider.discovery.saveConfirm": "Сохранить и подтвердить",
+  "settings.modelProvider.discovery.systemPromptUpdate": "Обновление инструкций",
+  "settings.modelProvider.discovery.toolAddition": "Добавление инструментов",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "Провайдер поддерживает обновление системных инструкций в ходе диалога. Ваши настройки сохраняются.",
+  "settings.modelProvider.discovery.toolHint":
+    "Провайдер разрешает добавлять ранее объявленные инструменты в ходе диалога. Удаление не поддерживается.",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "При продолжении обновятся метки возможностей у существующих моделей ({count}).",
   "settings.modelProvider.discovery.search": "Поиск по ID модели",
   "settings.modelProvider.discovery.select": "Выбрать все новые",
   "settings.modelProvider.discovery.showAll": "Показать все",
@@ -5024,7 +5036,7 @@ const ruRU: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "Не удалось получить весь список. Проверьте URL API, ключ, заголовки и подключение.",
   "settings.modelProvider.discovery.verified":
-    "Данные о моделях сверены с поставщиком. При продолжении отметка «Проверить» будет снята с проверенных моделей ({count}).",
+    "При продолжении из списка проверки будут удалены настройки, совпавшие с данными провайдера. Моделей — {count}.",
   "settings.modelProvider.discovery.saveFailed":
     "Сохранение прервано или настройки изменились. Получите список моделей заново, чтобы проверить сохранённые данные.",
   "settings.modelProvider.addModel": "Добавить модель",

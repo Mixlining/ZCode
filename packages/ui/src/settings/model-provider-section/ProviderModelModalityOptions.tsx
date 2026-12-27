@@ -1,3 +1,4 @@
+import { AutofillTag } from "./discovery/contract.js";
 import { LockKeyholeIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
@@ -65,11 +66,13 @@ function ModalityOption({
 }
 
 export function ProviderModelInputModalityOptions({
+  pendingImage,
   value,
   onChange,
   personalValue,
   overrideFields,
 }: {
+  pendingImage?: boolean;
   value: ProviderModelInputFormatDraft;
   onChange: (value: ProviderModelInputFormatDraft) => void;
   personalValue?: ProviderModelInputFormatOverlay | null;
@@ -92,7 +95,7 @@ export function ProviderModelInputModalityOptions({
             ? overrideFields.has(`inputFormatValue.${field}`)
             : personalValue?.[field] !== undefined);
         return (
-          <div key={modality}>
+          <div key={modality} className="flex flex-wrap items-center gap-1">
             <ModalityOption
               modality={modality}
               selected={disabled || selected[modality]}
@@ -104,6 +107,7 @@ export function ProviderModelInputModalityOptions({
                   : () => onChange({ ...value, supportsText: true, [field]: !value[field] })
               }
             />
+            {pendingImage && modality === "image" && <AutofillTag />}
           </div>
         );
       })}

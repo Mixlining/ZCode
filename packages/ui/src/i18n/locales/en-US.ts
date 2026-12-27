@@ -5577,8 +5577,20 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.modelsEmpty": "No models are configured. Add a model to use it in chat.",
   "settings.modelProvider.discovery.fetch": "Fetch models",
   "settings.modelProvider.discovery.pending": "Needs review",
-  "settings.modelProvider.discovery.hint":
-    "Local rules filled in some capabilities. Review the settings and save.",
+  "settings.modelProvider.discovery.pendingCount": "Review {count} settings",
+  "settings.modelProvider.discovery.output": "Max output",
+  "settings.modelProvider.discovery.reasoning": "Reasoning levels",
+  "settings.modelProvider.discovery.autofill": "Filled by ZCode",
+  "settings.modelProvider.discovery.hint": "Review these settings filled in by ZCode",
+  "settings.modelProvider.discovery.saveConfirm": "Save and confirm",
+  "settings.modelProvider.discovery.systemPromptUpdate": "System prompt updates",
+  "settings.modelProvider.discovery.toolAddition": "Tool additions",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "The provider supports mid-conversation system updates. Your settings still apply.",
+  "settings.modelProvider.discovery.toolHint":
+    "The provider supports adding previously declared tools during a conversation. Removing them is unsupported.",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "Continuing will update capability badges for {count} existing models.",
   "settings.modelProvider.discovery.search": "Search model IDs",
   "settings.modelProvider.discovery.select": "Select all new models",
   "settings.modelProvider.discovery.showAll": "Show all models",
@@ -5597,7 +5609,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "Could not fetch the full model list. Check the API URL, key, headers and network connection.",
   "settings.modelProvider.discovery.verified":
-    "Models verified against the provider’s data ({count}) will lose the “Needs review” label when you continue.",
+    "Settings matching the provider’s data will be cleared from review for {count} models.",
   "settings.modelProvider.discovery.saveFailed":
     "The save was interrupted or settings changed. Fetch models again to check what was saved.",
   "settings.modelProvider.addModel": "Add model",

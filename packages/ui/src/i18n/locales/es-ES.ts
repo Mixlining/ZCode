@@ -5533,8 +5533,20 @@ const esES: Record<string, string> = {
     "No hay modelos configurados. Añade un modelo para usarlo en el chat.",
   "settings.modelProvider.discovery.fetch": "Obtener modelos",
   "settings.modelProvider.discovery.pending": "Por revisar",
-  "settings.modelProvider.discovery.hint":
-    "Algunas capacidades se completaron con reglas locales. Revisa la configuración y guarda.",
+  "settings.modelProvider.discovery.pendingCount": "Revisar {count} ajustes",
+  "settings.modelProvider.discovery.output": "Salida máxima",
+  "settings.modelProvider.discovery.reasoning": "Niveles de razonamiento",
+  "settings.modelProvider.discovery.autofill": "Rellenado por ZCode",
+  "settings.modelProvider.discovery.hint": "Revisa estos ajustes que ZCode ha rellenado",
+  "settings.modelProvider.discovery.saveConfirm": "Guardar y confirmar",
+  "settings.modelProvider.discovery.systemPromptUpdate": "Actualizar instrucciones",
+  "settings.modelProvider.discovery.toolAddition": "Añadir herramientas",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "El proveedor permite actualizar las instrucciones del sistema durante el chat. Se mantienen tus ajustes.",
+  "settings.modelProvider.discovery.toolHint":
+    "El proveedor permite añadir herramientas declaradas previamente durante el chat. No se pueden quitar.",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "Al continuar se actualizarán las etiquetas de capacidades de {count} modelos existentes.",
   "settings.modelProvider.discovery.search": "Buscar ID de modelo",
   "settings.modelProvider.discovery.select": "Seleccionar modelos nuevos",
   "settings.modelProvider.discovery.showAll": "Mostrar todos",
@@ -5553,7 +5565,7 @@ const esES: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "No se pudo obtener la lista completa. Comprueba la URL de la API, la clave, los encabezados y la conexión.",
   "settings.modelProvider.discovery.verified":
-    "Al continuar se quitará la etiqueta «Por revisar» de los modelos verificados con los datos del proveedor ({count}).",
+    "Al continuar se quitarán de la revisión los ajustes de {count} modelos que coinciden con los datos del proveedor.",
   "settings.modelProvider.discovery.saveFailed":
     "No se completó el guardado o cambió la configuración. Vuelve a obtener los modelos para comprobar qué se guardó.",
   "settings.modelProvider.addModel": "Añadir modelo",

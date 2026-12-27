@@ -1,9 +1,11 @@
 import { MODEL_INTERNAL_HEADER_NAMES } from "@zcode/shared";
+import { createPageReader, type Cursor, type SdkModel } from "./sdk.js";
 import {
   discoveryFieldsSchema,
   discoveryModelId,
   type RemoteModel,
   type DiscoveryFields,
+  type ModelBadge,
   type ProviderApiType,
   type ProviderConfigObject,
 } from "@zcode/provider";
@@ -33,45 +35,58 @@ function tokens(...values: unknown[]): number | undefined {
   return values.find((v): v is number => typeof v === "number" && Number.isSafeInteger(v) && v > 0);
 }
 
-function levels(model: Data, caps: Data): string[] | undefined {
-  const effort = object(caps.effort);
-  const options = ["low", "medium", "high", "xhigh", "max"].filter(
-    (key) => object(effort[key]).supported === true,
-  );
-  const thinking = object(caps.thinking);
-  if (options.length) {
-    if (object(object(thinking.types).disabled).supported === true) options.unshift("disabled");
-    return options;
-  }
+const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
+const effortOrder = ["disabled", "none", "minimal", ...efforts];
+
+function levels(model: Data & SdkModel): string[] | undefined {
+  const caps = model.capabilities;
+  const options = efforts.filter((key) => caps?.effort?.[key]?.supported === true);
+  if (options.length)
+    return caps?.thinking?.types?.disabled?.supported === true ? ["disabled", ...options] : options;
   const declared =
+    strings(object(model.effort).supported_levels) ??
+    strings(object(caps?.effort).supported_levels) ??
     strings(model.reasoning_efforts) ??
     strings(model.supported_reasoning_efforts) ??
     strings(model.reasoning_levels) ??
     strings(model.reasoningLevels) ??
     strings(model.thinkingLevels) ??
-    strings(object(caps.reasoning).levels);
-  if (declared) return [...new Set(declared.map((v) => v.trim()))];
+    strings(object(object(caps).reasoning).levels);
+  if (declared) {
+    const values = [...new Set(declared.map((v) => v.trim()))];
+    // 新选择取末项作为最高档。只重排强度已知的集合，不猜测自定义档位的权重。
+    return values.every((value) => effortOrder.includes(value))
+      ? effortOrder.filter((value) => values.includes(value))
+      : values;
+  }
   // 支持思考的布尔值没有档位语义，不能据此生成 low/medium/high。
-  if (bool(model.thinking, thinking.supported, caps.thinking, model.supports_reasoning) === false)
+  if (
+    bool(model.thinking, caps?.thinking?.supported, caps?.thinking, model.supports_reasoning) ===
+    false
+  )
     return ["disabled"];
   return undefined;
 }
 
-function parseModel(value: unknown, apiType: ProviderApiType): RemoteModel {
-  const model = object(value);
-  const raw = apiType.startsWith("google-") ? model.name : model.id;
+function parseModel(sdk: SdkModel, original: unknown, apiType: ProviderApiType): RemoteModel {
+  // Google SDK 会筛去未声明字段。只用同一响应的原始行补足扩展数据，身份以 SDK 为准。
+  const google = apiType.startsWith("google-");
+  const model: Data & SdkModel = google ? { ...object(original), ...sdk } : sdk;
+  const raw = google ? sdk.name : sdk.id;
   if (typeof raw !== "string") throw new Error("Invalid model id");
   const modelId = discoveryModelId(apiType, raw.trim());
   if (!modelId || modelId.length > 1024 || /[\p{Cc}]/u.test(modelId))
     throw new Error("Invalid model id");
-  const caps = object(model.capabilities);
+  const caps = model.capabilities;
   const architecture = object(model.architecture);
   const inputs = strings(architecture.input_modalities) ?? strings(model.input_modalities);
   const outputs = strings(architecture.output_modalities) ?? strings(model.output_modalities);
-  const methods = strings(model.supportedGenerationMethods);
+  const methods = strings(model.supportedActions) ?? strings(model.supportedGenerationMethods);
   const top = object(model.top_provider);
   const fields: DiscoveryFields = {
     contextWindow: tokens(
+      apiType === "anthropic-messages" ? sdk.max_input_tokens : undefined,
+      google ? sdk.inputTokenLimit : undefined,
       model.context_length,
       model.context_window,
       model.max_context_length,
@@ -81,6 +96,8 @@ function parseModel(value: unknown, apiType: ProviderApiType): RemoteModel {
       top.context_length,
     ),
     maxOutputTokens: tokens(
+      apiType === "anthropic-messages" ? sdk.max_tokens : undefined,
+      google ? sdk.outputTokenLimit : undefined,
       model.max_output_tokens,
       model.max_completion_tokens,
       model.max_tokens,
@@ -88,27 +105,27 @@ function parseModel(value: unknown, apiType: ProviderApiType): RemoteModel {
       model.outputTokenLimit,
       top.max_completion_tokens,
     ),
-    reasoningLevels: levels(model, caps),
+    reasoningLevels: levels(model),
     supportsImage: bool(
-      object(caps.image_input).supported,
+      caps?.image_input?.supported,
       model.supports_vision,
       model.supportsImage,
-      caps.vision,
+      object(caps).vision,
       inputs?.includes("image"),
     ),
     supportsVideo: bool(
-      object(caps.video_input).supported,
+      object(object(caps).video_input).supported,
       model.supportsVideo,
       inputs?.includes("video"),
     ),
-    supportsPdf: bool(object(caps.pdf_input).supported, model.supportsPdf, inputs?.includes("pdf")),
+    supportsPdf: bool(caps?.pdf_input?.supported, model.supportsPdf, inputs?.includes("pdf")),
     supportsJsonSchemaOutput: bool(
-      object(caps.structured_outputs).supported,
+      caps?.structured_outputs?.supported,
       model.supports_json_schema,
       model.supportsJsonSchemaOutput,
     ),
     supportsNativeWebSearch: bool(
-      object(object(caps.server_tools).web_search).supported,
+      caps?.server_tools?.web_search?.supported,
       model.supports_native_web_search,
       model.supportsNativeWebSearch,
     ),
@@ -126,9 +143,16 @@ function parseModel(value: unknown, apiType: ProviderApiType): RemoteModel {
       modelId,
     ),
   );
+  const badges: ModelBadge[] = [];
+  if (apiType === "anthropic-messages") {
+    const messages = object(object(model.api_capabilities).anthropic_messages);
+    if (messages.system_prompt_update === "in-history") badges.push("systemPromptUpdate");
+    if (messages.tool_update === "addition-only") badges.push("toolAddition");
+  }
   return {
     modelId,
     nonChat,
+    ...(badges.length && { badges }),
     fields: discoveryFieldsSchema.parse(
       Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)),
     ),
@@ -153,37 +177,69 @@ export const loadCatalog: LoadCatalog = async ({ api, access }, fetchImpl) => {
     throw new Error("Invalid URL");
   const google = api.type.startsWith("google-");
   const anthropic = api.type === "anthropic-messages";
-  const key = access.apiKey.trim();
-  const headers = new Headers({ Accept: "application/json" });
-  let path = url.pathname.replace(/\/+$/u, "");
-  if (anthropic) {
-    if (!/\/v1$/i.test(path)) path += "/v1";
-    headers.set("anthropic-version", "2023-06-01");
-    headers.set("x-api-key", key);
-    headers.set("authorization", "Bearer " + key);
-  } else if (google) {
-    // SDK 仅在没有显式 baseURL 时使用默认版本，网关根地址也必须原样保留。
-    headers.set("x-goog-api-key", key);
-  } else {
-    if (!path && url.hostname === "api.openai.com") path = "/v1";
-    headers.set("authorization", "Bearer " + key);
-  }
-  url.pathname = path + "/models";
-  for (const [name, value] of Object.entries(api.headers ?? {})) headers.set(name, value);
-  for (const name of MODEL_INTERNAL_HEADER_NAMES) headers.delete(name);
+  const authHeaders = google
+    ? ["x-goog-api-key"]
+    : anthropic
+      ? ["authorization", "anthropic-version", "x-api-key"]
+      : ["authorization"];
+  // Host 请求和响应体读取共用一次获取的时间预算，续页不重新计时。
+  const signal = AbortSignal.timeout(30000);
+  let envelope: Response | undefined;
+  const readPage = await createPageReader(
+    api.type,
+    url,
+    access.apiKey.trim(),
+    async (input, init) => {
+      const request = new Request(input, init);
+      const target = new URL(request.url);
+      if (target.origin !== url.origin || request.method !== "GET")
+        throw new Error("Invalid catalog request");
+      // SDK 会读取宿主环境中的自定义头。仅保留当前协议的鉴权和版本，再应用对话配置。
+      const headers = new Headers({ Accept: "application/json" });
+      for (const name of authHeaders) {
+        const value = request.headers.get(name);
+        if (!value) throw new Error("Missing SDK header");
+        headers.set(name, value);
+      }
+      for (const [name, value] of Object.entries(api.headers ?? {})) headers.set(name, value);
+      for (const name of MODEL_INTERNAL_HEADER_NAMES) headers.delete(name);
+      // SDK 先拼路径再编码游标。保留端点已有的查询参数，包括重复参数。
+      const params = new URLSearchParams(target.search);
+      for (const [name, value] of url.searchParams)
+        if (!params.has(name)) target.searchParams.append(name, value);
+      envelope = await fetchImpl(target.href, { headers, signal, redirect: "error" });
+      if (!envelope.ok) return envelope;
+      // 缺失数组可能被分页器变成空页，必须保留同一响应核验。兼容网关漏写类型时 SDK 也应按 JSON 读取。
+      return new Response(envelope.clone().body, {
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  );
   const result = new Map<string, RemoteModel>();
   const cursors = new Set<string>();
   let total: number | undefined;
-  const signal = AbortSignal.timeout(30000);
+  let next: Cursor | undefined;
   for (;;) {
-    const response = await fetchImpl(url.href, { headers, signal, redirect: "error" });
-    if (!response.ok || response.status === 206) {
+    const models = await readPage(next).catch((error: unknown) => {
+      if (envelope && !envelope.ok) throw new Error("HTTP " + envelope.status);
+      throw error;
+    });
+    const response = envelope;
+    if (!response) throw new Error("Missing catalog response");
+    if (response.status === 206) {
       await response.body?.cancel();
-      throw new Error("HTTP " + response.status);
+      throw new Error("HTTP 206");
     }
     const page = object(await response.json());
     const entries = google ? page.models : page.data;
-    if (!Array.isArray(entries) || hasBusinessError(page) || page.incomplete || page.truncated)
+    if (
+      !Array.isArray(entries) ||
+      !Array.isArray(models) ||
+      entries.length !== models.length ||
+      hasBusinessError(page) ||
+      page.incomplete ||
+      page.truncated
+    )
       throw new Error("Incomplete catalog");
     // 总数可能仅出现在首页或响应头。跨页重复模型不能抵消缺失项。
     for (const value of [
@@ -203,8 +259,8 @@ export const loadCatalog: LoadCatalog = async ({ api, access }, fetchImpl) => {
         throw new Error("Invalid catalog size");
       total = count;
     }
-    for (const value of entries) {
-      const row = parseModel(value, api.type);
+    for (const [index, model] of models.entries()) {
+      const row = parseModel(model, entries[index], api.type);
       result.set(row.modelId, row);
     }
     // 只接受游标，不跟随远端返回的下一页 URL，避免转发鉴权头。
@@ -231,16 +287,10 @@ export const loadCatalog: LoadCatalog = async ({ api, access }, fetchImpl) => {
     if (typeof cursor !== "string" || !cursor || cursors.has(cursor) || cursors.size >= 100)
       throw new Error("Invalid pagination");
     cursors.add(cursor);
-    const param = google
-      ? "pageToken"
-      : anthropic
-        ? "after_id"
-        : page.next_cursor
-          ? "cursor"
-          : page.next_page_token
-            ? "page_token"
-            : "after";
-    url.searchParams.set(param, cursor);
+    next = {
+      value: cursor,
+      openAIParam: page.next_cursor ? "cursor" : page.next_page_token ? "page_token" : "after",
+    };
   }
   return [...result.values()];
 };

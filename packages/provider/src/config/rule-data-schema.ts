@@ -43,11 +43,42 @@ export const templateModelConfigRuleSchema = z
     config: modelConfigDataSchema,
   })
   .strict();
+// 清单只表示还需用户核实的四个字段，不能用个人覆盖的有无判断其来源。
+export const confirmationFieldSchema = z.enum([
+  "contextWindow",
+  "maxOutputTokens",
+  "reasoningLevels",
+  "supportsImage",
+]);
+export const confirmationListSchema = z
+  .array(confirmationFieldSchema)
+  .max(confirmationFieldSchema.options.length)
+  .refine((fields) => new Set(fields).size === fields.length)
+  .readonly();
+export type ConfirmationField = z.infer<typeof confirmationFieldSchema>;
+
+const modelBadgeSchema = z.enum(["systemPromptUpdate", "toolAddition"]);
+export type ModelBadge = z.infer<typeof modelBadgeSchema>;
+export const modelBadgesSchema = z
+  .array(
+    z.strictObject({
+      modelId: idSchema,
+      badges: z
+        .array(modelBadgeSchema)
+        .min(1)
+        .refine((badges) => new Set(badges).size === badges.length)
+        .readonly(),
+    }),
+  )
+  .refine((rows) => new Set(rows.map((row) => row.modelId)).size === rows.length)
+  .readonly();
+export type ModelBadges = z.infer<typeof modelBadgesSchema>;
+
 export const providerModelConfigRuleSchema = templateModelConfigRuleSchema
   .omit({ templateId: true })
   .extend({
     providerId: idSchema,
-    pendingConfirmation: z.literal(true).optional(),
+    pendingConfirmationList: confirmationListSchema.optional(),
   });
 export const manualProviderModelConfigRuleSchema = providerModelConfigRuleSchema.extend({
   config: manualModelConfigSchema,
@@ -108,6 +139,8 @@ export const builtinProviderConfigRuleSchema = providerConfigRuleSchema.extend({
 });
 export const personalProviderConfigRuleSchema = providerConfigRuleSchema
   .extend({
+    // 声明属于当前连接，单独存放以免为继承模型生成配置覆盖。
+    modelBadges: modelBadgesSchema.optional(),
     config: providerConfigDataSchema.omit({ builtinModelIds: true }).extend({
       group: providerGroupDataSchema.extract(["standard-personal"]).nullable().optional(),
       api: personalProviderApiDataSchema.nullable().optional(),

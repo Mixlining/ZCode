@@ -5458,8 +5458,20 @@ const trTR: Record<string, string> = {
     "Henüz model yapılandırılmadı. Sohbette kullanmak için bir model ekleyin.",
   "settings.modelProvider.discovery.fetch": "Modelleri getir",
   "settings.modelProvider.discovery.pending": "İncele",
-  "settings.modelProvider.discovery.hint":
-    "Bazı özellikler yerel kurallarla tamamlandı. Ayarları inceleyip kaydedin.",
+  "settings.modelProvider.discovery.pendingCount": "{count} ayarı incele",
+  "settings.modelProvider.discovery.output": "En fazla çıktı",
+  "settings.modelProvider.discovery.reasoning": "Akıl yürütme düzeyleri",
+  "settings.modelProvider.discovery.autofill": "ZCode doldurdu",
+  "settings.modelProvider.discovery.hint": "ZCode tarafından doldurulan şu ayarları kontrol edin",
+  "settings.modelProvider.discovery.saveConfirm": "Kaydet ve onayla",
+  "settings.modelProvider.discovery.systemPromptUpdate": "Sistem talimatı güncelleme",
+  "settings.modelProvider.discovery.toolAddition": "Araç ekleme",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "Sağlayıcı, sohbet sırasında sistem talimatlarını güncellemeyi destekler. Mevcut ayarlarınız geçerlidir.",
+  "settings.modelProvider.discovery.toolHint":
+    "Sağlayıcı, sohbet sırasında önceden tanımlanmış araçların eklenmesini destekler. Araçlar kaldırılamaz.",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "Devam ederseniz {count} mevcut modelin özellik etiketleri güncellenir.",
   "settings.modelProvider.discovery.search": "Model kimliği ara",
   "settings.modelProvider.discovery.select": "Tüm yeni modelleri seç",
   "settings.modelProvider.discovery.showAll": "Tümünü göster",
@@ -5478,7 +5490,7 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "Tam liste alınamadı. API adresini, anahtarı, başlıkları ve bağlantıyı kontrol edin.",
   "settings.modelProvider.discovery.verified":
-    "Uzak veriler {count} modelin ayarlarıyla eşleşiyor. Devam ettiğinizde bu modellerden “İncele” etiketi kaldırılacak.",
+    "Devam ederseniz {count} modelde sağlayıcı verileriyle eşleşen ayarlar inceleme listesinden çıkarılır.",
   "settings.modelProvider.discovery.saveFailed":
     "Kaydetme tamamlanmadı veya ayarlar değişti. Kaydedilenleri kontrol etmek için modelleri yeniden getirin.",
   "settings.modelProvider.addModel": "Model ekle",

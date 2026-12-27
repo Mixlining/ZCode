@@ -4887,8 +4887,20 @@ const koKR: Record<string, string> = {
     "구성된 모델이 없습니다. 채팅에서 사용하려면 모델을 추가하세요.",
   "settings.modelProvider.discovery.fetch": "모델 가져오기",
   "settings.modelProvider.discovery.pending": "확인 필요",
-  "settings.modelProvider.discovery.hint":
-    "일부 기능에 로컬 규칙을 적용했습니다. 설정을 확인하고 저장하세요.",
+  "settings.modelProvider.discovery.pendingCount": "{count}개 항목 확인 필요",
+  "settings.modelProvider.discovery.output": "최대 출력",
+  "settings.modelProvider.discovery.reasoning": "추론 수준",
+  "settings.modelProvider.discovery.autofill": "ZCode 자동 입력",
+  "settings.modelProvider.discovery.hint": "ZCode가 자동으로 입력한 다음 설정을 확인하세요",
+  "settings.modelProvider.discovery.saveConfirm": "저장 및 확인",
+  "settings.modelProvider.discovery.systemPromptUpdate": "시스템 지침 업데이트",
+  "settings.modelProvider.discovery.toolAddition": "도구 추가",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "공급자가 대화 중 시스템 지침 업데이트를 지원합니다. 현재 설정이 적용됩니다.",
+  "settings.modelProvider.discovery.toolHint":
+    "공급자가 대화 중 미리 선언한 도구 추가를 지원합니다. 제거는 지원하지 않습니다.",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "계속하면 기존 모델 {count}개의 기능 배지를 업데이트합니다.",
   "settings.modelProvider.discovery.search": "모델 ID 검색",
   "settings.modelProvider.discovery.select": "새 모델 모두 선택",
   "settings.modelProvider.discovery.showAll": "모든 모델 표시",
@@ -4907,7 +4919,7 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "전체 목록을 가져올 수 없습니다. API URL, 키, 헤더와 네트워크를 확인하세요.",
   "settings.modelProvider.discovery.verified":
-    "모델 {count}개의 설정이 원격 정보와 일치합니다. 계속하면 해당 모델의 ‘확인 필요’ 표시가 사라집니다.",
+    "계속하면 모델 {count}개에서 공급자 정보와 일치하는 항목을 확인 목록에서 제외합니다.",
   "settings.modelProvider.discovery.saveFailed":
     "저장이 완료되지 않았거나 설정이 변경되었습니다. 모델을 다시 가져와 저장된 내용을 확인하세요.",
   "settings.modelProvider.addModel": "모델 추가",

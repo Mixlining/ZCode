@@ -4,9 +4,9 @@ import {
   discoveryModelId,
   discoveryConfig,
   discoveryDiff,
+  confirmationValues,
   effectiveFields,
   localDiscoveryFields,
-  needsConfirmation,
   type DiscoveryAction,
   type DiscoveryReview,
   type RemoteModel,
@@ -15,6 +15,8 @@ import type { ConfigValidationIssue } from "./config-overlay.js";
 import type { ProviderConfigService, ProviderModelMembership } from "./config-service.js";
 import type {
   ModelConfigObject,
+  ConfirmationField,
+  ModelBadge,
   ModelId,
   ProviderConfig,
   ProviderConfigObject,
@@ -94,7 +96,8 @@ export interface ProviderSettingsModelCandidateView {
   readonly kind: "candidate";
   readonly modelId: ModelId;
   readonly builtin: boolean;
-  readonly pendingConfirmation?: boolean;
+  readonly pendingConfirmationList?: readonly ConfirmationField[];
+  readonly badges?: readonly ModelBadge[];
   readonly effectiveBuiltinConfig: ModelConfigObject;
   readonly personalExactConfig?: ModelConfigObject;
   readonly useRecommendedConfig?: boolean;
@@ -368,19 +371,26 @@ export class ProviderSettingsFacade {
     const catalog = await load(provider.config.toJSON());
     if (this.#source.getSnapshot() !== snapshot)
       throw new Error("Provider Settings snapshot revision conflict");
-    const existing = new Map(
-      provider.models.map((model) => [discoveryModelId(apiType, model.modelId), model]),
-    );
-    const remote = new Map(catalog.map((row) => [row.modelId, row.fields]));
+    const configured = provider.models.map((model) => ({
+      model,
+      config: model.config.toJSON(),
+      id: discoveryModelId(apiType, model.modelId),
+      pending: snapshot.config.personalModels.getExactRule(providerId, model.modelId)
+        ?.pendingConfirmationList,
+    }));
+    const existing = new Map(configured.map((entry) => [entry.id, entry]));
+    const remote = new Map(catalog.map((row) => [row.modelId, row]));
+    const currentBadges = snapshot.config.personalProviders.modelBadgesById(providerId);
     const review: DiscoveryReview = {
       revision: snapshot.registry.revision,
       confirmed: [],
+      badgeChanges: 0,
       missing: [],
       changed: [],
       rows: catalog.map((row) => {
-        const model = existing.get(row.modelId);
+        const entry = existing.get(row.modelId);
         const config =
-          model?.config.toJSON() ??
+          entry?.config ??
           snapshot.config.zcodeBuiltinModelRules
             .resolve({
               providerId,
@@ -392,19 +402,19 @@ export class ProviderSettingsFacade {
             .toJSON();
         return {
           ...row,
-          existing: !!model,
-          pendingConfirmation: model
-            ? !!snapshot.config.personalModels.getExactRule(providerId, model.modelId)
-                ?.pendingConfirmation
-            : localDiscoveryFields(row.fields).length > 0,
-          contextWindow: row.fields.contextWindow ?? config.properties?.contextWindow ?? undefined,
-          vision:
-            row.fields.supportsImage ?? config.properties?.inputFormat?.supportsImage ?? undefined,
+          existing: !!entry,
+          pendingConfirmationList: entry ? entry.pending : localDiscoveryFields(row.fields),
+          // 尚未应用的远端差异不能被提示为本地补全值。
+          local: confirmationValues(config),
         };
       }),
     };
-    for (const model of provider.models) {
-      const fields = remote.get(discoveryModelId(apiType, model.modelId));
+    for (const { model, config, id, pending } of configured) {
+      const row = remote.get(id);
+      const fields = row?.fields;
+      if (JSON.stringify(currentBadges.get(model.modelId)) !== JSON.stringify(row?.badges))
+        review.badgeChanges++;
+      currentBadges.delete(model.modelId);
       if (!fields) {
         review.missing.push({
           modelId: model.modelId,
@@ -413,18 +423,18 @@ export class ProviderSettingsFacade {
         });
         continue;
       }
-      const local = effectiveFields(model.config.toJSON());
+      const local = effectiveFields(config);
       const keys = discoveryDiff(local, fields);
       if (keys.length) {
         review.changed.push({ modelId: model.modelId, local, remote: fields, keys });
-      } else if (
-        snapshot.config.personalModels.getExactRule(providerId, model.modelId)?.pendingConfirmation
-      ) {
-        const personal = snapshot.config.personalModels.getExact(providerId, model.modelId);
-        if (personal && !needsConfirmation(personal.toJSON(), fields, keys))
-          review.confirmed.push(model.modelId);
+      } else {
+        // 同值不会写成个人覆盖。只扣除本次已核实的字段，跨多次获取也能保留进度。
+        const verified = pending?.filter((key) => fields[key] !== undefined);
+        if (verified?.length) review.confirmed.push({ modelId: model.modelId, fields: verified });
       }
     }
+    // 已不在成员中的继承模型也要清退，避免以后重现时带回旧声明。
+    review.badgeChanges += currentBadges.size;
     return review;
   }
 
@@ -481,11 +491,19 @@ export class ProviderSettingsFacade {
         return {
           modelId,
           config: discoveryConfig(fields, apiType, builtin?.optionSpecs?.reasoningLevel?.map),
-          pendingConfirmation: localDiscoveryFields(fields).length > 0,
+          pendingConfirmationList: localDiscoveryFields(fields),
           useRecommendedConfig: true,
         };
       });
-      return target.addPersonalModels(providerId, entries, membership, action.confirmed);
+      if (apiType !== "anthropic-messages" && action.modelBadges.length)
+        throw new Error("Invalid protocol for model badges");
+      return target.addPersonalModels(
+        providerId,
+        entries,
+        membership,
+        action.confirmed,
+        action.modelBadges,
+      );
     }
     const { modelId } = action;
     if (action.kind === "delete")
@@ -516,7 +534,11 @@ export class ProviderSettingsFacade {
       snapshot.config.personalRevision,
       useRecommendedConfig,
       membership,
-      rule?.pendingConfirmation && needsConfirmation(config.toJSON(), action.fields, differences),
+      rule?.pendingConfirmationList?.filter(
+        (key) =>
+          action.fields[key] === undefined ||
+          (differences.includes(key) && !action.selected.includes(key)),
+      ),
     );
   }
 
@@ -786,6 +808,10 @@ function createProviderSettingsView(input: {
   );
   const projectProvider = (provider: (typeof input.resolution.resolvedProviders)[number]) => {
     const personalConfig = input.personalProviders.get(provider.providerId);
+    const badges =
+      provider.config.api?.type === "anthropic-messages"
+        ? input.personalProviders.modelBadgesById(provider.providerId)
+        : undefined;
     return Object.freeze({
       providerId: provider.providerId,
       providerName: provider.providerName,
@@ -816,7 +842,8 @@ function createProviderSettingsView(input: {
             kind: model.kind,
             modelId: model.modelId,
             builtin: model.source === "builtin",
-            pendingConfirmation: personalModelRule?.pendingConfirmation,
+            pendingConfirmationList: personalModelRule?.pendingConfirmationList,
+            badges: badges?.get(model.modelId),
             effectiveBuiltinConfig: model.effectiveBuiltinConfig.toJSON(),
             ...(personalModelConfig ? { personalExactConfig: personalModelConfig.toJSON() } : {}),
             ...(personalModelRule

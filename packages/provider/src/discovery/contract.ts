@@ -1,6 +1,12 @@
 import { z } from "zod";
 import {
   ModelConfig,
+  confirmationFieldSchema,
+  confirmationListSchema,
+  modelBadgesSchema,
+  type ConfirmationField,
+  type ModelBadge,
+  type ModelConfirmation,
   parseModelConfig,
   type ModelConfigObject,
   type ProviderApiType,
@@ -38,15 +44,19 @@ export function discoveryModelId(type: ProviderApiType, id: string): string {
 }
 
 const entry = z.strictObject({ modelId, fields: discoveryFieldsSchema });
-export type RemoteModel = z.infer<typeof entry> & { nonChat: boolean };
+export type RemoteModel = z.infer<typeof entry> & { nonChat: boolean; badges?: ModelBadge[] };
 export const discoveryActionSchema = z.discriminatedUnion("kind", [
-  z
-    .strictObject({
-      kind: z.literal("import"),
-      models: z.array(entry),
-      confirmed: z.array(modelId),
-    })
-    .refine(({ models, confirmed }) => models.length + confirmed.length > 0),
+  z.strictObject({
+    kind: z.literal("import"),
+    models: z.array(entry),
+    confirmed: z.array(
+      z.strictObject({
+        modelId,
+        fields: confirmationListSchema.refine((items) => items.length > 0),
+      }),
+    ),
+    modelBadges: modelBadgesSchema,
+  }),
   entry.extend({
     kind: z.literal("update"),
     selected: z.array(discoveryFieldsSchema.keyof()).min(1),
@@ -58,14 +68,14 @@ export type DiscoveryAction = z.infer<typeof discoveryActionSchema>;
 
 export interface DiscoveryRow extends RemoteModel {
   existing: boolean;
-  contextWindow?: number;
-  vision?: boolean;
-  pendingConfirmation: boolean;
+  local: Pick<DiscoveryFields, ConfirmationField>;
+  pendingConfirmationList?: readonly ConfirmationField[];
 }
 export interface DiscoveryReview {
   revision: number;
   rows: DiscoveryRow[];
-  confirmed: string[];
+  confirmed: ModelConfirmation[];
+  badgeChanges: number;
   missing: { modelId: string; builtin: boolean; enabled: boolean }[];
   changed: {
     modelId: string;
@@ -75,24 +85,27 @@ export interface DiscoveryReview {
   }[];
 }
 
-export function localDiscoveryFields(fields: DiscoveryFields): DiscoveryField[] {
-  const required: DiscoveryField[] = [
-    "contextWindow",
-    "maxOutputTokens",
-    "reasoningLevels",
-    "supportsImage",
-  ];
-  return required.filter((key) => fields[key] === undefined);
+export function localDiscoveryFields(fields: DiscoveryFields): ConfirmationField[] {
+  return confirmationFieldSchema.options.filter((key) => fields[key] === undefined);
 }
 
-export function effectiveFields(config: ModelConfigObject): DiscoveryFields {
-  const { properties, optionSpecs } = config;
-  const input = properties?.inputFormat;
+export function confirmationValues({
+  properties,
+  optionSpecs,
+}: ModelConfigObject): DiscoveryRow["local"] {
   return {
     contextWindow: properties?.contextWindow ?? undefined,
     maxOutputTokens: optionSpecs?.maxOutputTokens?.max ?? undefined,
     reasoningLevels: optionSpecs?.reasoningLevel?.values?.slice(),
-    supportsImage: input?.supportsImage ?? undefined,
+    supportsImage: properties?.inputFormat?.supportsImage ?? undefined,
+  };
+}
+
+export function effectiveFields(config: ModelConfigObject): DiscoveryFields {
+  const { properties } = config;
+  const input = properties?.inputFormat;
+  return {
+    ...confirmationValues(config),
     supportsVideo: input?.supportsVideo ?? undefined,
     supportsPdf: input?.supportsPdf ?? undefined,
     supportsJsonSchemaOutput: properties?.supportsJsonSchemaOutput ?? undefined,
@@ -105,17 +118,6 @@ export function discoveryDiff(local: DiscoveryFields, remote: DiscoveryFields): 
   return (Object.keys(remote) as DiscoveryField[]).filter(
     (key) =>
       remote[key] !== undefined && JSON.stringify(local[key]) !== JSON.stringify(remote[key]),
-  );
-}
-
-export function needsConfirmation(
-  personal: ModelConfigObject,
-  remote: DiscoveryFields,
-  differences: DiscoveryField[],
-): boolean {
-  // 相同的远端值不会进入写入补丁，也能核实原来由本地补全的字段。未选的差异不能算作相同。
-  return localDiscoveryFields(effectiveFields(personal)).some(
-    (key) => remote[key] === undefined || differences.includes(key),
   );
 }
 

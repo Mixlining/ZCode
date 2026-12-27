@@ -2,6 +2,9 @@
 import type {
   ModelConfigRules,
   PersonalModelEntry,
+  ConfirmationField,
+  ModelConfirmation,
+  ModelBadges,
   ModelId,
   ProviderConfig,
   ProviderId,
@@ -195,8 +198,14 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
         ),
       );
       const currentRule = current.providers.getRule(providerId);
+      // 声明只属于获取时的对话连接，切换地址、协议或模板即失效，避免保存第二份地址和凭据。
+      const sameConnection =
+        currentPersonal?.api?.type === next.api?.type &&
+        currentPersonal?.api?.baseUrl === next.api?.baseUrl &&
+        (metadata?.templateId === undefined || metadata.templateId === currentRule?.templateId);
       const providers = current.providers.setRule({
         ...currentRule,
+        modelBadges: sameConnection ? currentRule?.modelBadges : undefined,
         providerId,
         ...(metadata?.templateId === undefined ? {} : { templateId: metadata.templateId }),
         ...(metadata?.enabled === undefined ? {} : { enabled: metadata.enabled }),
@@ -324,7 +333,8 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     providerId: ProviderId,
     entries: readonly PersonalModelEntry[],
     membership?: ProviderModelMembership,
-    confirmed: readonly ModelId[] = [],
+    confirmed: readonly ModelConfirmation[] = [],
+    modelBadges?: ModelBadges,
   ): Promise<ProviderConfigLayerSnapshot> {
     const id = normalizeId("providerId", providerId);
     const builtin = await this.#zcodeBuiltinSource.read();
@@ -336,7 +346,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
         resolveProviderBuiltinModelIds(builtin, current.providers, id);
       const ids = [...(provider.personalModelIds ?? [])];
       const seen = new Set([...inherited, ...ids]);
-      if (confirmed.some((modelId) => !seen.has(modelId)))
+      if (confirmed.some(({ modelId }) => !seen.has(modelId)))
         throw new Error("Invalid model confirmation");
       const additions = entries.map((entry) => {
         const modelId = normalizeId("modelId", entry.modelId);
@@ -349,15 +359,15 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
           config: entry.config.overlay(new ModelConfig({ enabled: true })),
         };
       });
+      if (modelBadges?.some(({ modelId }) => !seen.has(modelId)))
+        throw new Error("Invalid model badges");
+      const config = additions.length
+        ? provider
+            .withPersonalModelIds(ids)
+            .withModelOrder(normalizeModelOrder(inherited, ids, provider.modelOrder ?? []))
+        : provider;
       return {
-        providers: additions.length
-          ? current.providers.set(
-              id,
-              provider
-                .withPersonalModelIds(ids)
-                .withModelOrder(normalizeModelOrder(inherited, ids, provider.modelOrder ?? [])),
-            )
-          : current.providers,
+        providers: current.providers.set(id, config, modelBadges),
         models: current.models.setExactMany(id, additions, confirmed),
         providerOrder: current.providerOrder,
       };
@@ -453,7 +463,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     expectedPersonalRevision: string,
     useRecommendedConfig?: boolean,
     membership?: ProviderModelMembership,
-    pendingConfirmation = false,
+    pendingConfirmationList: readonly ConfirmationField[] = [],
   ): Promise<ProviderConfigLayerSnapshot> {
     const normalizedProviderId = normalizeId("providerId", providerId);
     const originalId = normalizeId("modelId", originalModelId);
@@ -511,9 +521,15 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
         models = models.renameExactModel(normalizedProviderId, originalId, nextId);
       }
       models =
-        recommended && isStructurallyEmpty(config.toJSON())
+        recommended && !pendingConfirmationList.length && isStructurallyEmpty(config.toJSON())
           ? models.deleteExact(normalizedProviderId, nextId)
-          : models.setExact(normalizedProviderId, nextId, config, recommended, pendingConfirmation);
+          : models.setExact(
+              normalizedProviderId,
+              nextId,
+              config,
+              recommended,
+              pendingConfirmationList,
+            );
       return { providers, models, providerOrder: current.providerOrder };
     });
   }

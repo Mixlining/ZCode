@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dialog.js";
 import { Input } from "@/components/ui/input.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import type { ModelConfigObject } from "@zcode/provider";
+import type { ConfirmationField, ModelConfigObject } from "@zcode/provider";
+import { AutofillTag, ConfirmationSummary, ModelEditorAdvanced } from "./discovery/contract.js";
 import type {
   ProviderModelDraftValues,
   ProviderModelDraftCommitResult,
@@ -37,8 +38,6 @@ import {
   ModelConfigInputLabel,
 } from "@/settings/model-provider-section/ModelConfigHelp.js";
 
-import { ModelEditorAdvanced } from "@/settings/model-provider-section/ModelEditorAdvanced.js";
-
 export function selectFocusedInputText(event: Pick<FocusEvent<HTMLInputElement>, "currentTarget">) {
   event.currentTarget.select();
 }
@@ -50,6 +49,7 @@ export function ProviderModelMetadataDialog({
   draftErrorMessage,
   draftErrorField,
   personalConfig,
+  pendingConfirmationList,
   overrideFields,
   inheritedConfig,
   onOpenChange,
@@ -68,6 +68,7 @@ export function ProviderModelMetadataDialog({
   draftErrorMessage: string | null;
   draftErrorField?: Extract<ProviderModelDraftCommitResult, { status: "invalid" }>["field"] | null;
   personalConfig?: ModelConfigObject;
+  pendingConfirmationList?: readonly ConfirmationField[];
   overrideFields?: ReadonlySet<string>;
   inheritedConfig?: ModelConfigObject;
   onOpenChange: (open: boolean) => void;
@@ -81,14 +82,25 @@ export function ProviderModelMetadataDialog({
   onModelIdBlur?: () => void;
 }) {
   const { intl } = useZCodeIntl();
-  const [validationAttempt, setValidationAttempt] = useState(0);
+  const [focusRequest, setFocusRequest] = useState<{
+    field?: NonNullable<typeof draftErrorField>;
+  }>();
   const commit = async () => {
     const result = await onCommit();
-    if (!result) setValidationAttempt((value) => value + 1);
+    // 校验失败和摘要跳转共用同一次展开、滚动与聚焦流程。
+    setFocusRequest(result ? undefined : {});
   };
+  const changeOpen = (next: boolean) => {
+    setFocusRequest(undefined);
+    onOpenChange(next);
+  };
+  const pending = pendingConfirmationList ?? [];
   const contextWindowInputId = useId();
   const maxOutputInputId = useId();
   const smart = draft.useRecommendedConfigValue !== false;
+  const inherited = smart ? inheritedConfig : undefined;
+  const contextWindow = inherited?.properties?.contextWindow ?? undefined;
+  const maxOutputTokens = inherited?.optionSpecs?.maxOutputTokens?.max ?? undefined;
   const activeOverrides = smart ? overrideFields : new Set<string>();
   const overridden = (field: string, legacy = false) =>
     smart && (activeOverrides ? activeOverrides.has(field) : legacy);
@@ -96,9 +108,9 @@ export function ProviderModelMetadataDialog({
     id: "settings.modelProvider.editModel",
   });
   // 新增模型时模型 ID 为空，如果沿用编辑态的上下文窗口自动聚焦，会让用户先落到默认数值字段。
-  // 编辑态仍保留上下文窗口自动聚焦和选中，方便直接修改已有模型配置。
+  // 有待核对项时保留顶部摘要可见，普通编辑仍自动选中上下文窗口。
   const shouldFocusModelIdInput = mode === "add";
-  const shouldFocusContextWindowInput = mode === "edit";
+  const shouldFocusContextWindowInput = mode === "edit" && !pending.length;
   const addModelConfigResolutionPending = smart && modelConfigResolutionPending;
   const compositionActiveRef = useRef(false);
   const handleTechnicalInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -126,7 +138,7 @@ export function ProviderModelMetadataDialog({
   };
   const maxOutputTokensInputDisabled = mode === "add" && !draft.idValue.trim();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       {mode === "edit" ? (
         <DialogTrigger asChild>
           <Button
@@ -171,7 +183,30 @@ export function ProviderModelMetadataDialog({
           inert={saving}
           className="min-h-0 min-w-0 -mr-3 space-y-4 overflow-y-auto pr-4"
           data-model-settings-scroll="true"
+          // 定位仅消费一次，避免用户手动展开高级区时再次跳到上个目标。
+          onFocusCapture={focusRequest ? () => setFocusRequest(undefined) : undefined}
         >
+          {pending.length > 0 && (
+            <ConfirmationSummary
+              pendingConfirmationList={pending}
+              values={{
+                contextWindow: draft.contextWindowValue.trim() || contextWindow,
+                maxOutputTokens: draft.maxOutputTokensValue.trim() || maxOutputTokens,
+                reasoningLevels: draft.reasoningLevelValuesValue,
+                supportsImage: draft.inputFormatValue.supportsImage,
+              }}
+              onLocate={(key) =>
+                setFocusRequest({
+                  field:
+                    key === "supportsImage"
+                      ? "inputFormat"
+                      : key === "reasoningLevels"
+                        ? "reasoningLevelValues"
+                        : key,
+                })
+              }
+            />
+          )}
           <ModelSettingsGroup group="basic">
             <div data-model-identity-row="true" className="flex flex-col gap-4">
               <div className="min-w-0 flex-1">
@@ -202,9 +237,10 @@ export function ProviderModelMetadataDialog({
           </ModelSettingsGroup>
           <ModelSettingsGroup group="tokens">
             <div className="space-y-3">
-              <div>
-                <div className="mb-1 block text-ui-base text-foreground-subtle">
+              <div data-model-context-window="true">
+                <div className="mb-1 flex flex-wrap items-center gap-2 text-ui-base text-foreground-subtle">
                   <ModelConfigInputLabel field="contextWindow" htmlFor={contextWindowInputId} />
+                  {pending.includes("contextWindow") && <AutofillTag />}
                 </div>
                 <Input
                   {...TECHNICAL_INPUT_ATTRIBUTES}
@@ -225,12 +261,7 @@ export function ProviderModelMetadataDialog({
                       personalConfig?.properties?.contextWindow !== undefined,
                     ),
                   )}
-                  placeholder={
-                    draft.useRecommendedConfigValue === false ||
-                    inheritedConfig?.properties?.contextWindow === undefined
-                      ? undefined
-                      : String(inheritedConfig.properties.contextWindow)
-                  }
+                  placeholder={contextWindow?.toString()}
                   onChange={(event) => {
                     onDraftChange({ contextWindowValue: event.target.value });
                   }}
@@ -245,10 +276,11 @@ export function ProviderModelMetadataDialog({
           <ModelSettingsGroup group="tokens">
             <div className="space-y-3">
               <div data-model-max-output="true">
-                <div className="mb-1 flex items-center gap-2">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
                   <div className="text-ui-base text-foreground-subtle">
                     <ModelConfigInputLabel field="maxOutputTokens" htmlFor={maxOutputInputId} />
                   </div>
+                  {pending.includes("maxOutputTokens") && <AutofillTag />}
                   {addModelConfigResolutionPending ? (
                     <span
                       className="inline-flex shrink-0 items-center text-foreground-subtlest"
@@ -279,12 +311,7 @@ export function ProviderModelMetadataDialog({
                       personalConfig?.optionSpecs?.maxOutputTokens?.max !== undefined,
                     ),
                   )}
-                  placeholder={
-                    draft.useRecommendedConfigValue === false ||
-                    inheritedConfig?.optionSpecs?.maxOutputTokens?.max === undefined
-                      ? undefined
-                      : String(inheritedConfig.optionSpecs.maxOutputTokens.max)
-                  }
+                  placeholder={maxOutputTokens?.toString()}
                   disabled={maxOutputTokensInputDisabled}
                   aria-label={intl.formatMessage({
                     id: "settings.modelProvider.maxOutputTokens",
@@ -302,7 +329,10 @@ export function ProviderModelMetadataDialog({
           <ModelEditorAdvanced
             open={open}
             errorField={draftErrorField}
-            validationAttempt={validationAttempt}
+            focusRequest={focusRequest}
+            initiallyExpanded={
+              pending.includes("supportsImage") || pending.includes("reasoningLevels")
+            }
           >
             <ModelSettingsGroup group="modalities">
               <div className="space-y-3">
@@ -312,6 +342,7 @@ export function ProviderModelMetadataDialog({
                     <ModelConfigHelp field="inputModalities" />
                   </div>
                   <ProviderModelInputModalityOptions
+                    pendingImage={pending.includes("supportsImage")}
                     value={draft.inputFormatValue}
                     onChange={(inputFormatValue) => onDraftChange({ inputFormatValue })}
                     personalValue={personalConfig?.properties?.inputFormat}
@@ -355,6 +386,7 @@ export function ProviderModelMetadataDialog({
               </div>
             </ModelSettingsGroup>
             <ProviderModelReasoningSettings
+              pendingLevels={pending.includes("reasoningLevels")}
               draft={draft}
               personalConfig={personalConfig}
               overrideFields={activeOverrides}
@@ -366,11 +398,13 @@ export function ProviderModelMetadataDialog({
         <ModelConfigDraftFeedback error={draftErrorMessage} matched={modelDefaultsLoaded} />
         <ProviderModelMetadataDialogActions
           leadingAction={<ModelConfigRestoreButton disabled={saving} onRestore={onRestore} />}
-          saveLabel={intl.formatMessage({ id: "common.save" })}
+          saveLabel={intl.formatMessage({
+            id: pending.length ? "settings.modelProvider.discovery.saveConfirm" : "common.save",
+          })}
           cancelLabel={intl.formatMessage({ id: "common.cancel" })}
           saving={saving}
           onSave={() => void commit()}
-          onCancel={() => onOpenChange(false)}
+          onCancel={() => changeOpen(false)}
         />
       </DialogContent>
     </Dialog>

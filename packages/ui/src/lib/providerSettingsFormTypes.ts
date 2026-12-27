@@ -1,6 +1,8 @@
 import { isApiKeyAccess } from "@zcode/provider";
 import type {
   ConfigValidationIssue,
+  ConfirmationField,
+  ModelBadge,
   AccountProviderState,
   ModelConfigObject,
   ProviderConfigObject,
@@ -35,7 +37,8 @@ export interface ProviderSettingsFormModel {
   kind: "candidate";
   modelId: string;
   builtin: boolean;
-  pendingConfirmation?: boolean;
+  pendingConfirmationList?: readonly ConfirmationField[];
+  badges?: readonly ModelBadge[];
   /** Personal Rule 叠加前的 Built-in Rule 解析结果，用于编辑器表达继承与稀疏覆盖。 */
   inheritedConfig?: ModelConfigObject;
   personalConfig: ModelConfigObject;

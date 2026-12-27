@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, LoaderCircle } from "lucide-react";
-import type {
-  DiscoveryAction,
-  DiscoveryReview,
-  DiscoveryField,
-  DiscoveryFields,
-  DiscoveryRow,
-} from "@zcode/provider";
-import { effectiveFields, localDiscoveryFields, type ModelConfigObject } from "@zcode/provider";
-import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+import type { DiscoveryAction, DiscoveryReview } from "@zcode/provider";
+import { formatField, ModelDiscoveryBadges } from "./ModelDiscoveryHints.js";
 import { Button } from "@/components/ui/button.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Input } from "@/components/ui/input.js";
@@ -29,44 +22,6 @@ import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 export interface DiscoveryActions {
   load(providerId: string): Promise<DiscoveryReview>;
   apply(providerId: string, revision: number, action: DiscoveryAction): Promise<number>;
-}
-
-export function PendingBadge({
-  onClick,
-  personalConfig,
-}: {
-  onClick?: () => void;
-  personalConfig?: ModelConfigObject;
-}) {
-  const { intl } = useZCodeIntl();
-  const label = intl.formatMessage({ id: "settings.modelProvider.discovery.pending" });
-  const hint = intl.formatMessage({ id: "settings.modelProvider.discovery.hint" });
-  const detail = personalConfig
-    ? localDiscoveryFields(effectiveFields(personalConfig))
-        .map((field) => intl.formatMessage({ id: labels[field] }))
-        .join(intl.formatMessage({ id: "common.listSeparator" }))
-    : undefined;
-  const style =
-    "inline-flex shrink-0 items-center rounded-full border border-transparent bg-warning-surface px-1.5 py-px text-ui-xs font-medium leading-normal text-warning-surface-foreground";
-  return onClick ? (
-    <ControlHintTooltip title={hint} description={detail}>
-      <button
-        type="button"
-        className={
-          style +
-          " cursor-pointer hover:underline focus-visible:ring-2 focus-visible:ring-input-border-focused"
-        }
-        onClick={onClick}
-        aria-label={[label, hint, detail].filter(Boolean).join(" · ")}
-      >
-        {label}
-      </button>
-    </ControlHintTooltip>
-  ) : (
-    <span className={style} title={hint}>
-      {label}
-    </span>
-  );
 }
 
 type Advance = (action?: DiscoveryAction) => void;
@@ -213,8 +168,7 @@ export function ModelDiscoveryButton({
               <ChangedModel model={changed} advance={advance} />
             ) : (
               <ChooseModels
-                rows={step.review.rows}
-                confirmed={step.review.confirmed}
+                review={step.review}
                 hasReview={total > 0}
                 advance={advance}
                 close={() => toggle(false)}
@@ -228,14 +182,12 @@ export function ModelDiscoveryButton({
 }
 
 function ChooseModels({
-  rows,
-  confirmed,
+  review: { rows, confirmed, badgeChanges },
   hasReview,
   advance,
   close,
 }: {
-  rows: DiscoveryRow[];
-  confirmed: string[];
+  review: DiscoveryReview;
   hasReview: boolean;
   advance: Advance;
   close: () => void;
@@ -252,18 +204,25 @@ function ChooseModels({
   );
   const selectable = visible.filter((row) => !row.existing);
   const count = selectable.filter((row) => selected.has(row.modelId)).length;
-  function select(items: DiscoveryRow[], checked: boolean) {
+  function select(items: DiscoveryReview["rows"], checked: boolean) {
     const next = new Set(selected);
     for (const row of items)
       if (checked) next.add(row.modelId);
       else next.delete(row.modelId);
     setSelected(next);
   }
+  const hasUpdates = confirmed.length > 0 || badgeChanges > 0;
   function submit() {
     const models = rows
       .filter((row) => selected.has(row.modelId))
       .map(({ modelId, fields }) => ({ modelId, fields }));
-    advance(models.length || confirmed.length ? { kind: "import", models, confirmed } : undefined);
+    // 搜索和默认过滤只影响展示，不能让隐藏的已有模型丢失声明。
+    const modelBadges = rows.flatMap(({ modelId, badges, existing }) =>
+      badges?.length && (existing || selected.has(modelId)) ? [{ modelId, badges }] : [],
+    );
+    advance(
+      models.length || hasUpdates ? { kind: "import", models, confirmed, modelBadges } : undefined,
+    );
   }
   const placeholder = intl.formatMessage({ id: "settings.modelProvider.discovery.search" });
   return (
@@ -302,34 +261,43 @@ function ChooseModels({
         </label>
       </div>
       <div className="max-h-[45dvh] overflow-y-auto rounded-lg border border-input-border bg-input p-1">
-        {visible.map((row) => (
-          <label
-            key={row.modelId}
-            className="flex items-center gap-2 rounded-md px-2 py-2 text-ui-base hover:bg-surface-hover"
-          >
-            <Checkbox
-              disabled={row.existing}
-              checked={row.existing || selected.has(row.modelId)}
-              onCheckedChange={(v) => select([row], v === true)}
-              aria-label={row.modelId}
-            />
-            <span className="min-w-0 flex-1 break-all font-mono">{row.modelId}</span>
-            <span className="flex max-w-[55%] flex-wrap items-center justify-end gap-1.5">
-              {row.contextWindow && (
-                <span className="rounded-md border border-border bg-surface px-1.5 font-mono text-ui-sm text-foreground-subtle">
-                  {formatModelContextWindowLabel(row.contextWindow, locale)}
-                </span>
-              )}
-              {row.vision && <ModelInputCapabilityBadge />}
-              {row.pendingConfirmation && <PendingBadge />}
-              {row.existing && (
-                <span className="text-ui-sm text-foreground-subtle">
-                  {intl.formatMessage({ id: "settings.modelProvider.discovery.added" })}
-                </span>
-              )}
-            </span>
-          </label>
-        ))}
+        {visible.map((row) => {
+          const contextWindow = row.fields.contextWindow ?? row.local.contextWindow;
+          return (
+            <label
+              key={row.modelId}
+              className="flex items-center gap-2 rounded-md px-2 py-2 text-ui-base hover:bg-surface-hover"
+            >
+              <Checkbox
+                disabled={row.existing}
+                checked={row.existing || selected.has(row.modelId)}
+                onCheckedChange={(v) => select([row], v === true)}
+                aria-label={row.modelId}
+              />
+              <span className="min-w-0 flex-1 break-all font-mono">{row.modelId}</span>
+              <span className="flex max-w-[55%] flex-wrap items-center justify-end gap-1.5">
+                {contextWindow && (
+                  <span className="rounded-md border border-border bg-surface px-1.5 font-mono text-ui-sm text-foreground-subtle">
+                    {formatModelContextWindowLabel(contextWindow, locale)}
+                  </span>
+                )}
+                {(row.fields.supportsImage ?? row.local.supportsImage) && (
+                  <ModelInputCapabilityBadge />
+                )}
+                <ModelDiscoveryBadges
+                  badges={row.badges}
+                  values={row.local}
+                  pendingConfirmationList={row.pendingConfirmationList}
+                />
+                {row.existing && (
+                  <span className="text-ui-sm text-foreground-subtle">
+                    {intl.formatMessage({ id: "settings.modelProvider.discovery.added" })}
+                  </span>
+                )}
+              </span>
+            </label>
+          );
+        })}
         {!visible.length && (
           <p className="py-6 text-center text-ui-base text-foreground-subtle">
             {intl.formatMessage({ id: "settings.modelProvider.discovery.empty" })}
@@ -344,8 +312,16 @@ function ChooseModels({
           )}
         </p>
       )}
+      {badgeChanges > 0 && (
+        <p className="text-ui-base text-foreground-subtle">
+          {intl.formatMessage(
+            { id: "settings.modelProvider.discovery.badgeUpdates" },
+            { count: badgeChanges },
+          )}
+        </p>
+      )}
       <DialogFooter>
-        {(selected.size > 0 || confirmed.length > 0 || hasReview) && (
+        {(selected.size > 0 || hasUpdates || hasReview) && (
           <Button variant="outline" onClick={close}>
             {intl.formatMessage({ id: "common.cancel" })}
           </Button>
@@ -357,7 +333,7 @@ function ChooseModels({
                 { count: selected.size },
               )
             : intl.formatMessage({
-                id: confirmed.length
+                id: hasUpdates
                   ? "common.confirm"
                   : hasReview
                     ? "settings.modelProvider.discovery.check"
@@ -439,14 +415,6 @@ function ChangedModel({
   const { intl, locale } = useZCodeIntl();
   const { keys } = model;
   const [selected, setSelected] = useState(() => new Set(keys));
-  function format(value: DiscoveryFields[DiscoveryField]) {
-    if (typeof value === "boolean")
-      return intl.formatMessage({
-        id: value ? "settings.resourceFilter.enabled" : "settings.resourceFilter.disabled",
-      });
-    if (typeof value === "number") return value.toLocaleString(locale);
-    return value?.join(" / ") ?? "—";
-  }
   function submit() {
     advance({
       kind: "update",
@@ -482,8 +450,10 @@ function ChangedModel({
               />
               {intl.formatMessage({ id: labels[key] })}
             </span>
-            <span className="text-foreground-subtle">{format(model.local[key])}</span>
-            <span className="font-medium">{format(model.remote[key])}</span>
+            <span className="text-foreground-subtle">
+              {formatField(model.local[key], intl, locale)}
+            </span>
+            <span className="font-medium">{formatField(model.remote[key], intl, locale)}</span>
           </label>
         ))}
       </div>

@@ -5483,8 +5483,20 @@ const ptBR: Record<string, string> = {
     "Nenhum modelo configurado. Adicione um modelo para usá-lo no chat.",
   "settings.modelProvider.discovery.fetch": "Buscar modelos",
   "settings.modelProvider.discovery.pending": "Revisar",
-  "settings.modelProvider.discovery.hint":
-    "Algumas capacidades foram preenchidas por regras locais. Revise e salve as configurações.",
+  "settings.modelProvider.discovery.pendingCount": "Revisar {count} ajustes",
+  "settings.modelProvider.discovery.output": "Saída máxima",
+  "settings.modelProvider.discovery.reasoning": "Níveis de raciocínio",
+  "settings.modelProvider.discovery.autofill": "Preenchido pelo ZCode",
+  "settings.modelProvider.discovery.hint": "Revise os ajustes preenchidos pelo ZCode",
+  "settings.modelProvider.discovery.saveConfirm": "Salvar e confirmar",
+  "settings.modelProvider.discovery.systemPromptUpdate": "Atualizar instruções",
+  "settings.modelProvider.discovery.toolAddition": "Adicionar ferramentas",
+  "settings.modelProvider.discovery.systemPromptHint":
+    "O provedor permite atualizar as instruções do sistema durante a conversa. Suas configurações continuam valendo.",
+  "settings.modelProvider.discovery.toolHint":
+    "O provedor permite adicionar ferramentas declaradas previamente durante a conversa. Não é possível removê-las.",
+  "settings.modelProvider.discovery.badgeUpdates":
+    "Ao continuar, os indicadores de recursos de {count} modelos serão atualizados.",
   "settings.modelProvider.discovery.search": "Buscar ID do modelo",
   "settings.modelProvider.discovery.select": "Selecionar todos os novos",
   "settings.modelProvider.discovery.showAll": "Mostrar todos",
@@ -5503,7 +5515,7 @@ const ptBR: Record<string, string> = {
   "settings.modelProvider.discovery.failed":
     "Não foi possível obter a lista completa. Confira a URL da API, a chave, os cabeçalhos e a conexão.",
   "settings.modelProvider.discovery.verified":
-    "Ao continuar, a etiqueta “Revisar” será removida dos modelos verificados com os dados do provedor ({count}).",
+    "Ao continuar, os ajustes que coincidem com os dados do provedor sairão da revisão em {count} modelos.",
   "settings.modelProvider.discovery.saveFailed":
     "O salvamento foi interrompido ou as configurações mudaram. Busque os modelos novamente para conferir o que foi salvo.",
   "settings.modelProvider.addModel": "Adicionar modelo",

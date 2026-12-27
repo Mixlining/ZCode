@@ -154,7 +154,9 @@ modules:
     layers: { adapters: . }
     owner: settings
   - id: model-discovery-ui
-    roots: [packages/ui/src/settings/model-provider-section/discovery]
+    roots:
+      - packages/ui/src/settings/model-provider-section/discovery
+      - packages/ui/src/settings/model-provider-section/ModelEditorAdvanced.tsx
     managed: true
     requires: [ui, provider]
     publicEntrypoints: [packages/ui/src/settings/model-provider-section/discovery/contract.ts]

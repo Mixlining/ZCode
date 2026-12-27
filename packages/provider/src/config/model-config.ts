@@ -24,6 +24,7 @@ import {
   personalModelConfigRulesSchema,
   builtinModelConfigRulesSchema,
   type ProviderModelConfigRuleData,
+  type ConfirmationField,
   type ManualProviderModelConfigRuleData,
   type TemplateModelConfigRuleData,
   type ModelMatchConfigRuleData,
@@ -362,11 +363,16 @@ export interface ModelConfigRuleResolutionInput {
   readonly baseUrl?: string | null;
 }
 
+export interface ModelConfirmation {
+  modelId: string;
+  fields: readonly ConfirmationField[];
+}
+
 export interface PersonalModelEntry {
   modelId: string;
   config: ModelConfig;
   useRecommendedConfig?: boolean;
-  pendingConfirmation?: boolean;
+  pendingConfirmationList?: readonly ConfirmationField[];
 }
 
 export class ModelConfigRules {
@@ -433,17 +439,17 @@ export class ModelConfigRules {
     modelId: string,
     config: ModelConfig,
     useRecommendedConfig?: boolean,
-    pendingConfirmation?: boolean,
+    pendingConfirmationList?: readonly ConfirmationField[],
   ): ModelConfigRules {
     return this.setExactMany(providerId, [
-      { modelId, config, useRecommendedConfig, pendingConfirmation },
+      { modelId, config, useRecommendedConfig, pendingConfirmationList },
     ]);
   }
 
   setExactMany(
     providerId: string,
     entries: readonly PersonalModelEntry[],
-    confirmed: readonly string[] = [],
+    confirmed: readonly ModelConfirmation[] = [],
   ): ModelConfigRules {
     const previous = new Map(
       this.#rules
@@ -451,25 +457,26 @@ export class ModelConfigRules {
         .filter((rule) => rule.providerId === providerId)
         .map((rule) => [rule.modelId, rule]),
     );
-    const verified = new Set(confirmed);
-    for (const modelId of verified) {
-      if (!previous.get(modelId)?.pendingConfirmation)
+    const verified = new Map<string, readonly ConfirmationField[]>();
+    for (const { modelId, fields } of confirmed) {
+      const pending = previous.get(modelId)?.pendingConfirmationList;
+      if (!pending || verified.has(modelId) || !fields.every((key) => pending.includes(key)))
         throw new Error("Invalid model confirmation");
+      verified.set(modelId, fields);
     }
     const replacements = new Map<string, ExactModelConfigRule>();
-    for (const { modelId, config, useRecommendedConfig, pendingConfirmation } of entries) {
+    for (const { modelId, config, useRecommendedConfig, pendingConfirmationList } of entries) {
       const old = previous.get(modelId);
       const manual =
         useRecommendedConfig === undefined
           ? old?.type === "manual-provider-model"
           : !useRecommendedConfig;
       // 启停只更新 enabled；显式保存编辑弹窗才确认，不能由是否存在个人覆盖推断。
+      const pending = pendingConfirmationList ?? old?.pendingConfirmationList;
       const identity = {
         providerId,
         modelId,
-        ...((pendingConfirmation ?? old?.pendingConfirmation) && {
-          pendingConfirmation: true as const,
-        }),
+        ...(pending?.length && { pendingConfirmationList: pending }),
       };
       (manual ? manualProviderModelConfigRuleSchema : providerModelConfigRuleSchema).parse({
         ...identity,
@@ -489,9 +496,13 @@ export class ModelConfigRules {
         continue;
       }
       // 同值核实只清标记，不合并历史同名规则，不固化继承值，也不改变启停状态。
-      if (verified.has(rule.modelId)) {
-        const { pendingConfirmation: _pending, ...confirmedRule } = rule;
-        result.push(confirmedRule);
+      const fields = verified.get(rule.modelId);
+      if (fields) {
+        const { pendingConfirmationList, ...confirmedRule } = rule;
+        const remaining = pendingConfirmationList?.filter((key) => !fields.includes(key));
+        result.push(
+          remaining?.length ? { ...rule, pendingConfirmationList: remaining } : confirmedRule,
+        );
         continue;
       }
       const replacement = replacements.get(rule.modelId);
