@@ -14,8 +14,7 @@ export function useSourceServerManagementSnapshot(
   applySnapshot: (snapshot: SourceServerManagementSnapshot) => void;
   refresh: () => void;
 } {
-  // 远程 workspace 硬禁用由**调用点**用编译期常量传 `enabled: false` 关断（spec/remote-disable.md）。
-  // 守卫不写在本 hook 内：它是纯逻辑，单测要能真实驱动 getSnapshot 与事件订阅。
+  // 调用方在远程工作区禁用时传 enabled: false，避免向未注册的服务查询和订阅。
   const enabled = options.enabled ?? true;
   const onErrorRef = useRef(options.onError);
   onErrorRef.current = options.onError;

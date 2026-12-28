@@ -5,7 +5,7 @@ description: Use when the agent needs to discover the blast radius of a ZCode fe
 
 # Feature Boundary Planner
 
-Personal fork scope: root AGENTS.md takes precedence over the upstream E2E handoff workflow below. Use impact discovery to update specs and manual acceptance cases; implementation validation is static only. Phone remote, remote workspace, Bot and vendor entry points remain permanently disabled, including background resource creation.
+Follow the [root rules](../../../AGENTS.md) for supported features and validation. Record the manual scenarios identified below without starting the application.
 
 Use this skill from the ZCode repository root before implementation when a request needs feature-impact discovery, product-boundary clarification, coverage planning, or an E2E handoff.
 

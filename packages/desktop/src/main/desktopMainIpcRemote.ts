@@ -506,7 +506,7 @@ export function registerRemoteIpcHandlers(options: {
 
   ipcMain.handle(PlatformChannels.ConnectRemote, async (event, rawPayload: unknown) => {
     // 远程 workspace 硬禁用：入口即短路，不解析连接目标、不启动 SSH/WSL/Docker 探测、
-    // 不做远程资产安装。界面入口保留可见但点击无反应。禁用是永久的，见 spec/remote-disable.md。
+    // 不做远程资产安装。界面入口保留可见但点击无反应。
     if (REMOTE_WORKSPACE_DISABLED) {
       return { success: false, error: "远程工作区已禁用" };
     }
@@ -703,7 +703,7 @@ export function registerRemoteIpcHandlers(options: {
     async (event, rawPayload: unknown): Promise<BindRemoteWorkspaceSessionContextIpcResult> => {
       try {
         // 远程 workspace 硬禁用：Connect/探测类 IPC 已在源头关断，这里补上绑定通道的纵深防御，
-        // 避免渲染进程用伪造 sessionId 触发远端上下文写入。见 spec/remote-disable.md。
+        // 避免渲染进程用伪造 sessionId 触发远端上下文写入。
         if (REMOTE_WORKSPACE_DISABLED) {
           throw new Error("远程 workspace 在本构建中已禁用");
         }
@@ -751,7 +751,7 @@ export function registerRemoteIpcHandlers(options: {
 
   // 远程 workspace 硬禁用：以下四个探测入口会 spawn 子进程（wsl.exe / docker）或读取
   // SSH 配置，禁用后一律返回中性值，保证即使有未知调用方也不会新增进程。
-  // 这些能力只被远程 workspace 使用，见 spec/remote-disable.md。
+  // 这些能力只被远程 workspace 使用。
   ipcMain.handle(PlatformChannels.IsDockerAvailable, async () => {
     if (REMOTE_WORKSPACE_DISABLED) {
       return false;

@@ -4,7 +4,6 @@ name: Warm Windows build caches
 # 且 tag 触发的 run 会把条目写进隔离作用域（ref 形如 refs/heads/refs/tags/<tag>）。
 # 因此 tag 构建每次都是冷启动。本工作流在默认分支上写好共享条目，让每个 release tag 都能命中：
 # 它是 Windows 缓存的唯一写者，build-desktop-windows.yml 只恢复、不再写 pnpm store。
-# 规则与验收见 spec/desktop-main-static-contracts.md 的「CI 静态门禁」。
 on:
   workflow_dispatch:
   push:

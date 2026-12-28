@@ -22,7 +22,7 @@ export function ConversationShareMenu({
   );
   const active = useConversationShareSelectionStore((state) => state.drafts[taskId]?.open ?? false);
   const handleClick = () => {
-    // 厂商动作硬禁用：分享链路不出网，入口保留为死按钮（见 spec/vendor-disable.md）。
+    // 点击时直接返回，避免打开分享选择器。
     if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
     if (publishing) return;
     if (active) closeShare(taskId);

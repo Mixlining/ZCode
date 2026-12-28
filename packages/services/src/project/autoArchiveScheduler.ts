@@ -4,7 +4,7 @@ import { createServiceLogger } from "#src/logger/serviceLogger.js";
 
 /**
  * 扫描只在「自动归档已开启」时运行；间隔取 1 小时——归档本身以天为粒度，
- * 更短的轮询只会带来无收益的周期性开销（见 spec/upstream-3.16.1-merge.md）。
+ * 更短的轮询只会带来无收益的周期性开销。
  */
 export const TASK_AUTO_ARCHIVE_SCAN_INTERVAL_MS = 60 * 60 * 1000;
 

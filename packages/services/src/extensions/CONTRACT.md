@@ -4,7 +4,7 @@
 
 数据泵只在有扩展消费者时订阅 CLI 和 Renderer 报告，最后一个消费者退订时释放聚合缓存。会话读取最后一个登记结束后释放本地连接 scope；后续读取按需重建，不保留空闲工作区与 runtime 监听。
 
-dev 按需进程约束见 `spec/upstream-3.18.1-merge.md`：本门面持有有效清单、授权和激活需求，经 L0 `extension-host/demand` 只向 Main 报告是否需要运行。已启用且授权有效的 onAvailable 立即构成需求，命令/视图在实际触发时持有需求，直到插件禁用、卸载或授权失效。静态声明不启动进程。首次懒激活共享牵线与声明同步等待，需求撤销、故障或销毁明确结束等待；不加轮询与超时。Main 的 idle 是无需求而非崩溃。授权不足的代码不下发执行。
+本门面持有有效清单、授权和激活需求，经 L0 `extension-host/demand` 只向 Main 报告是否需要运行。已启用且授权有效的 onAvailable 立即构成需求，命令/视图在实际触发时持有需求，直到插件禁用、卸载或授权失效。静态声明不启动进程。首次懒激活共享牵线与声明同步等待，需求撤销、故障或销毁明确结束等待；不加轮询与超时。Main 的 idle 是无需求而非崩溃。授权不足的代码不下发执行。
 
 - 插件访问 App 的唯一适配层。业务服务不知道插件存在；能力只经能力网关（`capabilityGateway.ts`）：查表 → 校验入参 → 清单声明的档位（`not-declared`）→ 声明的协议版本（`incompatible`）→ 用户授权（`not-granted`）→ 审计 → 分派。网关按连接（扩展进程代际）创建，调用上下文带 `{ pluginId, gen }`。处理函数表写成 `satisfies CapabilityHandlerMap`，少一个能力就编译失败。审计：调用按 debug 记一行，订阅记开始与结束，不记入参与事件内容。
 - 会话能力（`sessionsBackend.ts`，§17.2、§17.3，① 调现有服务）：`AppControlService` 由 `createLocalServices` 的 `onAppControlServiceCreated` 交进来（依赖 `appControl`），不在任何 RPC 频道上。每次调用以客户端类调用方 `bindClient`（`clientId = extension:<pluginId>`，`connectionId = extension-host:<gen>:<pluginId>`），`assertCurrent` 检查代际与授权，结束时再查一次（换代 `cancelled`、撤销 `not-granted`）。session-control 错误码按名映射，其余 `internal`（日志只记错误类型）。换代或断开中止全部在途调用，撤销中止该插件的；每插件同时最多 4 个 wait。

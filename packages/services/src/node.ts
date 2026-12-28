@@ -1333,7 +1333,6 @@ export function createLocalServices(options: {
   /**
    * 自动化写入（新建/改期/启停/立即运行）后请求宿主唤醒 scheduler。
    * scheduler 进程在没有待触发工作时会自行退出，唤醒是它重新拉起并认领写入的唯一入口。
-   * 见 spec/upstream-3.16.1-merge.md 的「后台资源」：scheduler 空闲自退是既有正确机制。
    */
   onAutomationSchedulerWakeRequested?: (automationId: string) => void;
   // 注入点：默认 resolver 已能覆盖 dev/桌面/SSH 远端三类形态；
@@ -1542,7 +1541,7 @@ export function createLocalServices(options: {
       // 继续旧版快照检查；不得猜默认路径，否则自定义会话库的存量用户被漏判。
       // 跳过/命中各留一条 debug（评审 SG-02）：判定每登录一次至多一条，线上复核
       // "走了哪个证据源"有据可依；不记录完整路径，避免 home 路径进日志。
-      // 本构建不自动弹引导（见 spec/upstream-3.16.1-merge.md）：不读取 CLI 配置与会话库，
+      // 本构建不自动弹引导：不读取 CLI 配置与会话库，
       // 启动期不触及应用数据目录之外的本机文件；引导只经帮助菜单手动打开。
       hasAgentSessionRow: null,
       resolveLegacyTaskSessionsDir: () => join(resolveAppConfigDir(), "sessions"),
@@ -2889,7 +2888,7 @@ export function createLocalServices(options: {
     sourceServerId: options?.projectStorageHostId ?? "local",
   });
   // Bot 硬禁用时不构造 BotsRepo、Provider 适配器与远端桥接：构造即挂监听，启动期还会读
-  // Bot 配置与状态。实现全部保留，仅跳过构造（见 spec/remote-disable.md）。
+  // Bot 配置与状态。实现全部保留，仅跳过构造。
   const botRuntime = BOTS_DISABLED
     ? null
     : (() => {
@@ -3199,7 +3198,7 @@ export function createLocalServices(options: {
     services.register(IUserConfigSyncService, createUserConfigSyncService());
   }
   // Bot 硬禁用时不注册 IBotsService：同进程消费方经 getOptional 自然降级，
-  // renderer 侧由各自的 BOTS_DISABLED 守卫兜住（见 spec/remote-disable.md）。
+  // renderer 侧由各自的 BOTS_DISABLED 守卫兜住。
   if (!BOTS_DISABLED) {
     services.register(
       IBotsService,

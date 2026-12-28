@@ -15,7 +15,7 @@
 ## 接入策略
 
 - `react/exhaustive-deps` 先设为 `warn`，存量诊断逐项复核后修复。
-- `react/rules-of-hooks` 统一为 `error`。2026-11-13 合并适配已修复首次登记的七个文件，删除全部调用位置降级例外；不放宽其他规则或新增豁免。
+- `react/rules-of-hooks` 按错误处理，不增加文件级豁免。
 - `pnpm lint` 自动执行这些检查；CI/pre-push 沿用同一入口。
 - 不使用 `lint:fix` 批量修复 Hooks。新增依赖可能重建订阅或扩大渲染范围，删除依赖
   可能移除业务上的失效条件，均须结合 owner、调用方与运行时场景判断。
@@ -37,8 +37,8 @@
 ## 验收
 
 工程回归：`node --test scripts/test/react-hooks-lint.test.mjs scripts/test/source-size-policy.test.mjs`。
-该回归也纳入现有 `test:architecture` 入口。验证缺失/多余依赖可见、普通文件非法
-Hook 调用阻断、原七个例外文件同样阻断非法 Hook 调用、包内运行继承配置，以及原有插件规则不丢失。
+该回归已纳入 `test:architecture`，检查能否发现缺失和多余的依赖、阻断非法 Hook 调用，
+以及各包能否继承配置并保留原有插件规则。
 正确的精确依赖和完整对象依赖均保持规则原有语义，不把静态检查包装成性能证明。
 
 专项扫描使用独立的临时配置，只启用两条 Hooks 规则。Oxlint 1.60.0 的 `--no-ignore`

@@ -2324,7 +2324,7 @@ export function useRemoteWorkspaceHistory({
 
   useEffect(() => {
     // 远程 workspace 硬禁用：Main 侧唯一发送方在远程 session manager 内，而 session 创建
-    // 已被守卫挡住，该订阅永不触发，因此不注册这条常驻监听。见 spec/remote-disable.md。
+    // 已被守卫挡住，该订阅永不触发，因此不注册这条常驻监听。
     if (REMOTE_WORKSPACE_DISABLED) {
       return;
     }
@@ -2335,7 +2335,7 @@ export function useRemoteWorkspaceHistory({
 
   useEffect(() => {
     // 远程 workspace 硬禁用：重连事件只由 Main 的远程 session manager 发出，而该 manager
-    // 在禁用时不构造；订阅永不触发，因此不注册。见 spec/remote-disable.md。
+    // 在禁用时不构造；订阅永不触发，因此不注册。
     if (REMOTE_WORKSPACE_DISABLED) {
       return;
     }
@@ -2449,7 +2449,7 @@ export function useRemoteWorkspaceHistory({
           isCurrent,
         }) => {
           // 远程 workspace 硬禁用：正常路径已由连接入口拦住，这里拒绝伪造的已有 session，
-          // 保证「不构造远程会话工作区」的边界不依赖上游调用顺序。见 spec/remote-disable.md。
+          // 保证「不构造远程会话工作区」的边界不依赖上游调用顺序。
           if (REMOTE_WORKSPACE_DISABLED) {
             throw new Error("Remote workspace is disabled in this build");
           }

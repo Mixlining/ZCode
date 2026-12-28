@@ -14,7 +14,6 @@ import type {
 } from "@zcode/contracts/telemetry";
 
 /**
- * 2026-11 OTel 移除（spec/dependency-upgrade-2026-11.md）：
  * 保留 `NoopAgentExecutionTelemetry` 作为 CLI 的默认 Telemetry Port 实现；
  * 这里不再创建 Span、Queue、Timer 或任何 OTel SDK 对象。
  *

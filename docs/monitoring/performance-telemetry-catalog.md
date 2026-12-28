@@ -1,8 +1,6 @@
 # 性能埋点事件字典
 
-> **2026-11 更新：第一方 OTel 已移除**（`spec/dependency-upgrade-2026-11.md`）。
-> 本文中的 CLI Agent OTLP Trace / Metric、`zcode-local-ttft` 与 `@zcode/telemetry` 通道均为
-> 历史记录，当前不再产生数据；保留本文用于追溯历史口径。
+> 以下为历史资料。本分支已移除第一方 OpenTelemetry。
 
 > 跨通道速查清单，回答"性能相关埋点有哪些、各自上报什么"。
 > 详细口径与边界见 [performance-monitoring.md](./performance-monitoring.md)；本表只做索引与字段速查。

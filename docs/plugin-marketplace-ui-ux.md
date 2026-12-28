@@ -39,9 +39,7 @@ CLI 市场目录 ─────────────────────
 
 公开与社区分段共同使用官方市场 `zcode-plugins-official`（内置插件 + CDN zip 插件，目录源
 `https://cdn-zcode.z.ai/zcode/official-plugin/marketplace.json`），按发布条目 `publisherType` 区分维护归属；个人分段承载其余一切
-个人来源（claude-plugins-official、用户自加市场、inline）。`claude-plugins-official` 不在默认
-补种列表内，并按普通第三方个人来源处理：可从任意来源手动添加，移除后不会被重新补种，
-没有专用展示名、置顶、图标增强、30 秒超时或刷新失败静默。
+个人来源（包括 `claude-plugins-official`、用户自加市场和 inline）。
 
 ### 官方市场单一身份与合并合同
 
@@ -150,25 +148,10 @@ flowchart TD
 ### 1. 顶栏
 
 - 标题与操作组同一行：左侧标题，右侧操作组；窄宽度时换行。全部按钮使用 `secondary`，纯图标按钮 `icon-lg`，文字按钮 `lg`。顺序如下：
-  - **刷新**（Manual Refresh）：触发 `plugins/marketplace/update(null)`（全部市场），复用现有 loading 态；不受自动刷新节流限制。
-  - **目录自动刷新**（Catalog Auto-Refresh）：进入商店页后只刷新 `zcode-plugins-official`，
-    判据为 `now - max(lastUpdated, lastAttemptAt) >= 10 分钟`。`lastUpdated` 来自 Host 用户级
-    目录持久化；`lastAttemptAt` 是 Renderer 模块内的尝试时间，发起时占位，跨页面重新挂载保留，
-    进程重启清零。窗口内的失败、在途请求不因重进页面重复发起；成功的手动刷新会更新持久时间。
-    不新增定时轮询，不自动拉取 `claude-plugins-official` 或个人来源，避免未加载的 GitHub
-    市场每次进入都执行长超时请求。自动刷新不弹发现更新的 toast，沿用现有 loading/错误反馈。
-    桌面与 Web 共用此 UI 和服务，不改变 user inventory、workspaceIdentity 或请求路由。
+  - **刷新** 由用户手动触发，更新全部市场。进入或重新打开商店不自动刷新目录。
   - **齿轮**：进入**市场源管理**——现有 marketplace source 管理能力换位置（列出已有源：
     更新/校验/删除/诊断）。「添加」不放这里。
-    市场源行按以下规则排序：`zcode-plugins-official` 固定置顶；其余个人来源（含
-    `claude-plugins-official`）按 `lastUpdated` 倒序排列；缺少 `lastUpdated` 的市场沉底；
-    同一时间按本地化展示名称稳定排序。
-    只有 `zcode-plugins-official` 不可移除（它在默认补种列表内，移除后会被重新补种）；
-    `claude-plugins-official` 与其它个人来源一样可移除，移除后不会复活。
-    `claude-plugins-official` 不再有专用展示名、固定置顶、图标增强或刷新失败静默；
-    它和普通第三方市场使用同一套新增、刷新、错误提示与删除行为。
-    规则原文见
-    [默认市场源硬约束](./claude-code-marketplace-plugin-compat.md#默认市场源硬约束)。
+    仅 `zcode-plugins-official` 固定置顶且不可移除。个人来源按最近更新时间倒序排列，缺失时间的沉底，同一时间按本地化名称稳定排序。见[市场来源兼容规则](./claude-code-marketplace-plugin-compat.md#claude-官方市场按普通个人来源处理)。
   - **添加**：下拉菜单，包含创建插件和添加市场源，收编现有 AddMarketplacePopover 的
     github / git / URL / 本地路径（含拖放）能力。零后端新增。
   - **插件管理**：`secondary + lg + font-medium` 文字按钮，进入市场内管理视图。
@@ -296,16 +279,7 @@ flowchart TD
 
 ## 数据模型与 schema 扩展
 
-### Claude 官方市场图标补齐（已停用）
-
-`claude-plugins-official` 已按普通个人市场处理，不再享受 CDN 图标补齐：
-
-- 生产路径不再拉取 `icon-sources.json`，不再为缺失 `icon` 的条目回填，也不再在
-  `plugins/overview` 时做后台 icon-only enrich。
-- marketplace 条目自带的 `icon` 仍按通用 listing 规则展示；缺失时使用统一降级图标。
-- 旧实现（`applyClaudePluginIcons`、`loadClaudePluginIconSources`、
-  `enrichCachedClaudeMarketplaceIcons` 等）保留为死代码，仅用于降低上游同步成本；
-  不得从生产入口重新调用，也不得为“将来恢复”预留开关。
+个人市场使用条目自带的图标，缺失时显示通用图标，不额外联网补齐。
 
 ### CDN / 市场目录条目新增字段（全部可选）
 
@@ -345,7 +319,7 @@ flowchart TD
 
 ### 按登录区域定向展示（2026-11-17）
 
-市场目录条目可以声明只给国内或只给海外用户看。商店按当前登录入口只显示对应插件。
+> 以下为上游区域规则。[本分支](../CUSTOMIZATION.md)固定使用未登录状态，不读取账号或按区域过滤目录。
 
 字段与缺省：
 
@@ -509,12 +483,11 @@ sequenceDiagram
 - [ ] 可更新：卡片标题「可更新」角标 + 行内「更新」胶囊、管理已安装视图行内角标与按钮同时出现；无更新或孤立插件三处都不出现。
 - [ ] 全部更新：有可更新插件时「已安装」标题右侧出现「全部更新（N）」，点击后串行更新全部可更新插件；失败不中断并汇总提示；无可更新插件时按钮不出现。
 - [ ] 顶栏：刷新触发全市场 update；齿轮打开市场源管理（更新/校验/删除）；「添加」菜单包含创建插件和添加市场，github/git/URL/本地路径与拖放沿用原能力。
-- [ ] 目录自动刷新：进入商店页自动刷新官方市场且只刷官方市场；10 分钟内重进不再刷新；刷新失败或在飞时重进不重复发起；手动刷新不受节流影响（PLM-LC-018/019）。
+- [ ] 首次进入、离开再返回、上次刷新失败后重进，均不自动请求目录。手动刷新仍逐个更新市场。
 - [ ] 空 storage 只出现 `zcode-plugins-official`；手动添加 `claude-plugins-official`（任意来源）成功并进入个人分段；删除后重启不复活；存量记录保留。
 - [ ] claude 市场与普通第三方一致：不固定置顶、不使用专用展示名/图标增强、刷新失败显示错误；手动添加 `zcode-plugins-official` 仍被拒绝。
 - [ ] 已卸载内置插件出现在公开分段并可恢复安装。
-- [ ] 按登录区域定向展示：`zai` 登录看不到仅 `cn` 插件；`zai_cn`/`bigmodel` 登录看不到仅 `global` 插件；未标注插件与未登录时全部显示；登录信息读取中或读取失败时只隐藏带 `regions` 的插件；已安装插件不受影响（PLM-REGION-001，`plugins/marketplace/plugin-store-login-region.test.ts`）。
-- [ ] 目录自动刷新：只刷新过期的 ZCode 官方目录；十分钟内重进、失败后重进不重复发起；手动刷新绕过节流（PLM-LC-018/019）。
+- [ ] 商店不读取官方登录状态，按未登录状态展示，已安装插件仍可管理。
 
 详情页：
 

@@ -430,12 +430,7 @@ export class BigModelCodingPlanSubscriptionProvider {
   }
 
   /**
-   * 动态工作流快照：与闲时任务同走 client/configs，零新增请求。三条边界：
-   *   1. 本构建不读远端也不读环境变量（REMOTE_ROLLOUT_DISABLED 硬关闭，见
-   *      spec/vendor-disable.md 的变动历史），直接返回缺省档位，不发任何请求；
-   *   2. forceRefresh 与 Off-Peak 同义，清掉快照后重拉（上游灰度翻转最长 1h 不可见）；
-   *   3. 请求失败按需加载：返回 onDemand 并 warn，绝不把异常抛给调用方——
-   *      调用方在 session create/client 就绪路径上，读取失败不能阻断普通聊天。
+   * 灰度请求已关闭，用户档位由设置层叠加，读取快照不能阻塞普通聊天。
    */
   async getDynamicWorkflowClientConfig(options?: {
     forceRefresh?: boolean;

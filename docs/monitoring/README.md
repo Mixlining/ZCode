@@ -1,8 +1,6 @@
 # Monitoring 文档入口
 
-本目录保留 App/RUM、Conversation 业务事件、资源监控、产品专项埋点和测试监控。
-第一方 OpenTelemetry 执行链路已于 2026-11 移除（`spec/dependency-upgrade-2026-11.md`），
-[`docs/trace/`](../trace/README.md) 仅作为历史设计资料保留。
+本目录与 [Trace](../trace/README.md) 保留历史设计和指标定义。本分支的[隐私与联网约定](../../CUSTOMIZATION.md)适用，以下资料不代表当前采集行为。
 
 ## App、Renderer 与进程
 

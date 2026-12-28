@@ -2,9 +2,7 @@
 
 Status: retired (2026-11)
 
-> **2026-11 已退役**（`spec/dependency-upgrade-2026-11.md`）：桌面本地 TTFT 观测固定为 no-op，
-> `localTtftExporter`、OTLP receiver/fixture 与 TTFT E2E 均已删除，`zcode-local-ttft`
-> 不再产生新数据。本文与下方证据保留为历史记录。
+> 以下为历史资料。本分支不采集或导出 TTFT。
 
 [父合同](ttft-stage-telemetry.md) · [Grafana 看板模板](dashboards/local-ttft.json) · [怎么读一条 Trace](local-ttft-trace-reading.md) · [上线清单](local-ttft-rollout-checklist.md)
 

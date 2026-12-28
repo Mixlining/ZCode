@@ -13,6 +13,8 @@
 
 ZCode is an AI coding workspace with desktop, browser, and terminal interfaces. This repository contains the clients, backend services, shared UI, and Agent CLI and runtime source code.
 
+This is a personal fork of `main` for local development with a model provider of my choice. See the [customization principles (Chinese)](CUSTOMIZATION.md) for feature scope and design decisions.
+
 ## Updates
 
 - **2026-12-07**: Updated to ZCode v4.2.0.
@@ -44,15 +46,11 @@ The Agent CLI and runtime source code lives in [apps/zcode-cli/](apps/zcode-cli/
 
 Additional setup and build commands:
 
-| Command                        | Purpose                                                                                                                             |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`                 | Install dependencies                                                                                                                |
-| `pnpm prepare:desktop-runtime` | Prepare desktop runtime assets, including remote assets by default                                                                  |
-| `pnpm prepare:remote-assets`   | Prepare remote runtime assets separately                                                                                            |
-| `pnpm bootstrap:with-remote`   | Set up dependencies and local and remote assets, then build the relevant packages sequentially; skip the desktop application bundle |
-| `pnpm build`                   | Recursively run each workspace package's build script, including its asset preparation steps                                        |
-
-The default `bootstrap` skips remote asset preparation and is suitable for local desktop development. Run the corresponding preparation command when working with remote workspaces or validating remote distribution assets.
+| Command                        | Purpose                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `pnpm install`                 | Install dependencies                                                                         |
+| `pnpm prepare:desktop-runtime` | Prepare local desktop runtime assets                                                         |
+| `pnpm build`                   | Recursively run each workspace package's build script, including its asset preparation steps |
 
 ## Development and Usage
 
@@ -155,6 +153,8 @@ See [third-party/README.md](third-party/README.md) for notice generation, distri
 
 ### Desktop
 
+The [Windows release workflow](.github/workflows/build-desktop-windows.yml) uses stable `vX.Y.Z` tags for versioning and provides an installer and checksums. Production builds share the upstream application identity and may reuse an existing installation and data directory.
+
 ```bash
 pnpm bundle:desktop
 
@@ -218,7 +218,7 @@ Open `http://127.0.0.1:3030` to validate the complete flow, with one backend ser
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `packages/desktop`                                   | Electron Main, Host, Renderer, and desktop packaging                                    |
 | `packages/web`                                       | Web client                                                                              |
-| `packages/server`                                    | HTTP / WebSocket services and remote connections                                        |
+| `packages/server`                                    | HTTP and WebSocket services for local Web mode                                          |
 | `packages/zcode-server-cli`                          | Standalone server startup and process management                                        |
 | `packages/ui`                                        | Shared React components, hooks, and Zustand state                                       |
 | `packages/services`                                  | Business services and persistence                                                       |
@@ -227,6 +227,6 @@ Open `http://127.0.0.1:3030` to validate the complete flow, with one backend ser
 | `apps/zcode-cli`                                     | Agent CLI, TUI, runtime, and tools                                                      |
 | `scripts`, `config`, `third-party`                   | Build and maintenance scripts, built-in configuration, and third-party notice materials |
 
-## Project Notice
+## Upstream Notice
 
-See [NOTICE.md](NOTICE.md) for feature and promotion scope, maintenance policy, execution and data risks, licensing, and third-party copyright information.
+[NOTICE.md](NOTICE.md) retains the upstream feature descriptions, risk disclosures, and third-party notices.

@@ -2,10 +2,7 @@
 
 Status: retired (2026-11)
 
-> **2026-11 已退役**（`spec/dependency-upgrade-2026-11.md`）：`packages/desktop/src/renderer/src/local-ttft/initialize.ts`
-> 已改为 hard-disable no-op，桌面 Main 的 local TTFT exporter、OTLP receiver/fixture 与
-> local-logs E2E 均已删除。本文保留为历史设计资料；`packages/shared/src/local-ttft/contract.ts`
-> 协议契约仍保留，但不再有生产者。
+> 以下为历史资料。本分支不采集或导出 TTFT。
 
 Issue-Tracker: local-markdown
 

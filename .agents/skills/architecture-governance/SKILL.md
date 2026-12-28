@@ -5,8 +5,6 @@ description: Check ZCode module and layer boundaries for code changes. Generate 
 
 # Architecture governance
 
-Personal fork scope: follow the root AGENTS.md static-only validation policy. Preserve upstream test assets, but do not run unit tests, E2E, application builds or the app during implementation. Record manual acceptance scenarios in specs. Remote, Bot and vendor protocols remain for merge compatibility; they do not authorize new callers or service construction.
-
 Use this skill before editing code in the ZCode repository. It is a design guide as well as a gate: the goal is to make the intended architecture obvious before code is generated, so the checker confirms a decision instead of discovering it for the first time.
 
 ## Before writing code

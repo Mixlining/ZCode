@@ -44,7 +44,7 @@ export function useReconnectingRemoteWorkspaceLogs({
 
   useEffect(() => {
     // 远程 workspace 硬禁用：该事件的唯一发送方在远程 session manager 内，而 session
-    // 创建已被守卫挡住，订阅永不触发，因此不注册这条常驻监听。见 spec/remote-disable.md。
+    // 创建已被守卫挡住，订阅永不触发，因此不注册这条常驻监听。
     if (REMOTE_WORKSPACE_DISABLED) {
       return;
     }

@@ -5,8 +5,7 @@ import { logger } from "@/logger.js";
 
 /**
  * 事件只触发重读，关闭页面后仍从同一个 Host owner 查询；不在 UI 累积历史。
- * 远程 workspace 硬禁用由调用点传 `enabled: false` 关断（spec/remote-disable.md）；
- * 守卫不写在本 hook 内，否则单测无法真实驱动这次查询。
+ * 调用方在远程工作区禁用时传 enabled: false，避免查询未注册的服务。
  */
 export function useSourceServerOperationLogs(
   management: ISourceServerManagementService | undefined,

@@ -2,9 +2,7 @@
 
 修改 main/host/services 的进程职责、工作区隔离、session/task、输入队列、stream、snapshot 或远控链路前读取。这里只保留跨模块约束；具体实现以对应当前事实文档和契约为依据。
 
-## 个人分支适用范围
-
-本分支的手机远控、Bot 与 SSH/WSL/Docker/Server workspace 永久硬禁用，不构造远程连接注册表、shared-host attachments 或 relay 管理器。下文远控描述仅解释保留协议的上游语义，不授权新增调用方。实施只覆盖本地链路并执行根 AGENTS.md 的静态检查；人工验收写入 spec，不运行应用、单测或 E2E。普通 Web `/ws` 继续可用。
+> [本分支](../../CUSTOMIZATION.md)只接入本地工作区。下文的远控描述仅说明上游协议。新增内部调用复用本机连接的身份、握手和释放边界，不接入远程或手机通道。
 
 ## 进程归属
 

@@ -370,7 +370,7 @@ OpenAI-compatible 回放一致的契约：
 - 有副作用的工具不依赖 AI SDK 的 approval 作为唯一安全边界。
 - header 注入发生在 adapter per-request 调用层，而不是 provider 静态配置层；同一个 provider factory 会被多个 session/turn 复用，不能把动态 `traceId` 固化在 provider config 中。
 
-模型适配器逐请求生成以下归因字段。除会话兼容头外，归因字段只供本地使用。完整规则见[模型请求头规格](../../../../../../spec/model-request-headers.md)。
+模型适配器逐请求生成以下归因字段。除会话兼容头外，归因字段只供本地使用。[内部保留头](../../../../../../packages/shared/src/model-provider-types.ts)在发送前统一过滤，用户配置的同名值也不例外。
 
 - `x-request-id`：必填，等于当前物理 model request 的 `requestId`。
 - `x-zcode-trace-id`：必填，等于当前 model request 的 `traceId`。

@@ -452,7 +452,7 @@ function resolveDefaultWsOrigin(): string {
 async function resolveWebBootstrap(): Promise<WebBootstrapResult> {
   const params = new URLSearchParams(window.location.search);
   // 手机远控硬禁用：?remote= 会建立 web-remote-replayable 连接，直接忽略该参数并回落到
-  // 普通 /ws 通道。禁用是永久的，见 spec/remote-disable.md。
+  // 普通 /ws 通道。
   const remoteId = PHONE_REMOTE_DISABLED ? null : params.get("remote");
   const wsUrl = remoteId
     ? `${resolveDefaultWsOrigin()}/ws/remote/${remoteId}`
@@ -1835,7 +1835,6 @@ async function bootstrapExternalRelayWebRemoteControl(
 /**
  * 永久禁用域的路由在入口直接 404：桌面安装包不发布也不托管本页面，
  * 只有自建 Web 部署可达。返回 404 让用户看到明确结论，而不是登录页/网络错误。
- * 见 spec/upstream-3.16.1-merge.md。
  */
 function renderDisabledRouteNotFound(): void {
   document.title = "404 Not Found";

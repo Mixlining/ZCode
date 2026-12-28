@@ -1,8 +1,6 @@
 # Tool Change Chain Spec
 
-## dev v3.18.1 同步边界
-
-本次接收上游 CLI 八个会话控制工具与 App 本地控制能力，模型工具 schema、描述、权限、owner admission 与结果字节遵循上游规格；不能借会话发现读取旧远程 Source 目录或启动远端连接。Coding Plan、闲时工具、Sites、官方 MCP 鉴权和诊断开关继续从源头硬禁用，普通本地工具与 cron 保留。共享 session-control 的 App 业务单测按根规则退役，CLI 契约、owner、sessionId、wait 与回归证据归入 bootstrap 的现有 `tests/cli-session-control` 独立入口；不把混合业务测试列入 engineering。验收与人工场景见根目录 `spec/upstream-3.18.1-merge.md`，本轮不运行应用、App/CLI 单测、E2E 或制品构建。
+> 本地会话发现不得读取旧远程目录或建立连接。工具的适用范围见[定制化改造原则](../../../../../../CUSTOMIZATION.md)。
 
 工具 schema、顺序与描述是固定字节（tools 段字节进入缓存前缀）：`@zcode/contracts` 里的工具 JSON Schema 都由
 `toToolJsonSchema` 生成，规则见下面「工具 JSON Schema 生成」；core 里的会话控制工具与 ReadTopicResource 直接调用
@@ -1439,7 +1437,7 @@ interrupted 冷恢复，不保证原始输出。Desktop continuous 与手机 rep
 - 修改 MCP、plugin、subagent、background task 等动态或间接 tool 接入。
 
 Skill tool 的 telemetry 增量遵循独立规范
-[Skill `agent_step` telemetry](../../../../../docs/monitoring/skill-agent-step-telemetry.md)：
+[Skill `agent_step` telemetry](../../../../../../docs/monitoring/skill-agent-step-telemetry.md)：
 resolved skill metadata 只能作为 telemetry-only 字段沿 session event、V4 fact 和既有
 `agent_step` 收口链路传播；不得新增 skill description step，也不得把 SKILL.md 正文写入
 高频埋点。非 `Skill` tool step 不得继承 `skill_*` 字段。
@@ -1635,7 +1633,7 @@ MCP 动态 tool 还需要额外确认：
   authority gate 后将其投影到 versioned tool-result display；live、persisted、desktop
   continuous 与 web-remote replayable 必须消费同一字段，禁止 UI 反向解析普通结果文本。
   具体契约见
-  [CUA 目标应用展示元数据 Spec](../../../../../docs/cua/2026-08-19-cua-target-app-display-metadata-spec.md)。
+  [CUA 目标应用展示元数据 Spec](../../../../../../docs/cua/2026-08-19-cua-target-app-display-metadata-spec.md)。
 
 插件兼容动态 tool 还需要额外确认：
 
@@ -2072,7 +2070,7 @@ Tool Agent Trace 统一在单调用 Executor 外层建立，handler 不单独埋
   background task 语义。
 
 对应执行 Trace 主规范见
-[`../../../../../docs/trace/cli-agent-telemetry.md`](../../../../../docs/trace/cli-agent-telemetry.md)。
+[CLI Agent 遥测历史设计](../../../../../../docs/trace/cli-agent-telemetry.md)。
 
 ### 8. I/O Adapter 与跨平台边界
 
@@ -2367,7 +2365,7 @@ history。重点检查：
 
 官方 CUA 的子 Agent 限制不是 prompt 约束，而是 provider-visible surface 与 producer
 execution backstop 的双层 tool 边界。实现细节和稳定错误见
-[`docs/cua/2026-08-18-subagent-computer-use-unavailable-spec.md`](../../../../../docs/cua/2026-08-18-subagent-computer-use-unavailable-spec.md)。
+[`docs/cua/2026-08-18-subagent-computer-use-unavailable-spec.md`](../../../../../../docs/cua/2026-08-18-subagent-computer-use-unavailable-spec.md)。
 
 - Core 必须使用 `computeOfficialCuaServerNames` 的 authority 结果，不得按 server/tool 字符串匹配。
 - wildcard child 过滤 borrowed MCP snapshot；explicit CUA server/tool/selector/Skill 在模型请求前失败。

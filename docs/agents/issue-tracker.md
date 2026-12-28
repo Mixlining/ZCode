@@ -16,7 +16,9 @@
 - “apply ready-for-agent label”：写入 `Status: ready-for-agent`，不创建远端标签。
 - Issue 工作流不调用 GitHub/GitLab 的创建或更新接口。MR 工作流继续遵守项目已有 MR 规则，两者相互独立。
 
-## 当前 Issue
+## 上游工单索引
+
+下列状态、依赖和发布审批记录仅描述上游安排。个人分支的开发范围以[定制化改造原则](../../CUSTOMIZATION.md)为准。
 
 - [桌面本地消息 TTFT 分阶段遥测](../monitoring/ttft-stage-telemetry.md)
 - [Web 远控接入 Relay V2：手机登录后连接桌面](../issues/web-remote-control-relay-v2/01-relay-v2-login-pairing.md)

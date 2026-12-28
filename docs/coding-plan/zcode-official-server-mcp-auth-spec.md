@@ -1,8 +1,6 @@
 # ZCode Official Server MCP 鉴权与额度状态规格
 
-个人分支约束：`CODING_PLAN_DISABLED = true` 时不装配官方身份解析器或可信来源注册表，
-所有反向鉴权请求在路由前返回 `official_auth_unavailable`，不读取旧 OAuth/JWT。
-下文保留上游协议语义；本构建执行 `spec/vendor-disable.md` 的永久硬禁用规则。
+> 以下为上游协议。本分支[关闭官方 MCP 鉴权](../../CUSTOMIZATION.md)，反向鉴权在读取凭据前返回 `official_auth_unavailable`。
 
 > 状态：当前实现事实（2026-08-22）
 >

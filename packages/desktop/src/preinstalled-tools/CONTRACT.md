@@ -23,7 +23,7 @@ owner 完整投影 → coordinator {autoInstallEnabled, tools[]} → Main → pr
 - 可选 rewrite 在必需文件核对后、移入最终目录前执行：`staging → 文本/二进制前缀改写 → 仅重签改写过的 Mach-O → 最终目录运行检查 → 原子发布`。原 binary 补零放在 NUL 字符串末尾，保留路径后缀与总字节数；按 UTF-8 字节判断路径超长并报告 unsupported。每个文件的 IO 与重签均服从同一 flight 的取消信号。
 - 安装记录原子 rename 是唯一发布点。最后取消检查与发布准入之间无 await；已准入发布先结算。发布后的清理失败不撤销有效记录。
 - 旧 flight 的进度不覆盖新操作；清理与归属释放后才推送可重试状态。
-- 初始化目录/设置故障保留在 worker 为可重试失败，不形成重启循环。worker 在无活跃任务（初始化、准备队列、删除、设置写入、入口写入及在途请求均结束）满 15 秒后发送 `idle-exit` 并优雅退出，Main 清空句柄；后续打开弹窗或发送命令时按需以 `autoPrepare=false` 重新拉起，若请求撞上退场窗口则等待旧进程退出后重放。worker 报告 initialized 后意外崩溃时不再自动后台重拉，清空句柄并留待下次交互按需拉起清 staging；initialized 之前退出视为启动失败，永久停止重拉，查询与命令以错误结束（详见 `spec/preinstalled-tools-idle-exit.md`）。
+- 初始化目录/设置故障保留在 worker 为可重试失败，不形成重启循环。worker 在无活跃任务（初始化、准备队列、删除、设置写入、入口写入及在途请求均结束）满 15 秒后发送 `idle-exit` 并优雅退出，Main 清空句柄；后续打开弹窗或发送命令时按需以 `autoPrepare=false` 重新拉起，若请求撞上退场窗口则等待旧进程退出后重放。worker 报告 initialized 后意外崩溃时不再自动后台重拉，清空句柄并留待下次交互按需拉起清 staging；initialized 之前退出视为启动失败，永久停止重拉，查询与命令以错误结束。
 
 - 04：每个 owner 从有效安装记录派生 installed；目标变化只排队准备新资源，入口在原子发布前继续指向旧版本。真正 App 启动才按占用检查回收非记录版本及移出 catalog 的工具；worker 重启只重建入口和清理 staging。
 

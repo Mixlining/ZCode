@@ -249,7 +249,6 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
       params.connectionServices.promptAttachmentTransferService,
     );
   // Bot 硬禁用时不注册 IBotsService：远端集合同样不暴露该 channel。
-  // 禁用是永久的，见 spec/remote-disable.md 与 spec/vendor-disable.md。
   if (!BOTS_DISABLED) {
     services.register(IBotsService, params.connectionServices.botsService);
   }

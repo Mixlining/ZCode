@@ -1,26 +1,5 @@
-# 桌面厂商能力的构建期硬禁用
+# 桌面构建边界
 
-本分支永久关闭 ARMS、远程遥测、内存诊断和自动更新。环境变量、私有默认配置、
-运行时设置或远端配置均不能开启这些能力；当前合同以 `spec/vendor-disable.md`、
-`spec/dependency-upgrade-2026-11.md` 和源码编译期常量为准。
+[定制化改造原则](../../CUSTOMIZATION.md)约定了本分支的功能范围。运行时配置不能覆盖[编译期常量](../../packages/shared/src/env.ts)。
 
-| 能力               | 当前所有者与边界                                                                                                             |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| ARMS RUM           | 启动模块及专用代码已移除，Main 不初始化 SDK 或更新用户身份                                                                   |
-| 事件上报与内存诊断 | shared/env.ts 的 `ZCODE_TELEMETRY_ENABLED = false`、`MEMORY_DIAGNOSTICS_ENABLED = false`；不创建采样、队列、定时器或网络调用 |
-| 第一方 OTel        | 声明、SDK、exporter 与构建期 OTLP 注入已移除；telemetry 包及 UI wrapper 仅保留 no-op 接口                                    |
-| 自动更新           | `ZCODE_AUTO_UPDATE_ENABLED = false` 与 Main 的 `AUTO_UPDATE_HARD_DISABLED = true`；不检查、不下载、不安装更新                |
-
-```text
-编译期硬编码常量 → 装配处不构造 / 不注册 → 调用入口直接返回
-```
-
-除已明确移除的模块外，禁用功能的实现、协议与文案保留，以降低上游同步冲突。
-保留实现不代表存在可用入口，也不能新增后台资源。自动更新脚本中的 PowerShell
-签名兼容修复可正常同步，但不改变自动更新的禁用状态。
-
-本地崩溃日志、用户自行配置的模型端点、内置供应商目录和手动插件下载，继续遵守
-各自既有合同与 `spec/vendor-disable.md` 的明确例外。
-
-验收：检查编译期常量、服务装配、Main 启动和调用入口；环境变量或私有配置不能
-改变上述禁用值。执行类型、Lint/Oxlint、格式与架构门禁，运行时场景按合并规格另行验收。
+桌面更新还涉及 [Main](../../packages/desktop/src/main/autoUpdater.ts)、[资源准备](../../packages/desktop/scripts/ensure-local-runtime-assets.mjs)和[打包](../../packages/desktop/electron-builder.config.js)。同步时核对这三处与桌面包脚本，跳过更新专用工具，保留本地运行和安装所需的辅助程序。

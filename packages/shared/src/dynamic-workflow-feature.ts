@@ -3,7 +3,7 @@
 // ============================================================
 // 上游由服务端 `/api/v1/client/configs` 下发 `data.configs.dynamicWorkflow.mode`。
 // 本构建不读服务端（REMOTE_ROLLOUT_DISABLED 永久关闭该通道），也不读任何环境变量：
-// 档位只有用户设置与下面的缺省值两个来源。决策记录见 spec/vendor-disable.md 的变动历史。
+// 档位只有用户设置与下面的缺省值两个来源。
 
 // 这里只放三端（Host services、Desktop main、UI）共用的取值域、归一化与快照形状；
 // 读取设置与下发都在各自的 owner 里，不在 shared 层发请求。

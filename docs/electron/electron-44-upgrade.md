@@ -1,9 +1,6 @@
 # Electron 44 升级规格
 
-## 当前 pin（2026-12）
-
-- Electron 精确 pin 为 `44.13.3`（Chromium `152.0.7977.169`，内置 Node `24.24.0`），唯一来源仍是 `packages/desktop/package.json`。44.13.3 相对 44.12.1 含安全/运行补丁及内置 Node 24.24.0 更新，Chromium 与 ABI（`149`）均未变化。
-- 本文以下的 `44.7.0` smoke、artifact 与兼容性证据均为历史记录，不随当前 pin 更新，也不删除。
+> 本文记录当时的升级与验收。当前版本见[桌面包声明](../../packages/desktop/package.json)与[锁文件](../../pnpm-lock.yaml)。
 
 ## 目标与边界
 

@@ -19,17 +19,14 @@ _Avoid_: 预装插件、bundled plugin（口语可用，文档统一"内置"）
 _Avoid_: 网络插件、在线插件
 
 **Personal Source（个人来源）**:
-用户自行添加的一切插件来源：claude-plugins-official、git/GitHub/URL/本地目录市场、inline 插件。
-claude-plugins-official 是普通个人来源：不默认补种，用户可从任意来源手动添加，移除后不复活；
-不再有官方保留 id、专用展示名、置顶、图标增强、30 秒超时或刷新失败静默。
-_Avoid_: 把 claude-plugins-official 当作官方市场或特殊弱依赖市场
+用户自行添加的 Git、GitHub、URL、本地目录市场或 inline 插件。
+`claude-plugins-official` 也属于[个人来源](docs/claude-code-marketplace-plugin-compat.md#claude-官方市场按普通个人来源处理)。
 
 **Catalog Auto-Refresh（目录自动刷新）**:
-进入商店页时对 Official Marketplace 目录的节流后台刷新，用户无感知；只覆盖官方市场。
-_Avoid_: 与 Manual Refresh 混用；把它称作"检查更新"（更新角标只是刷新的副产物）
+上游进入商店时的后台目录请求。[本分支](CUSTOMIZATION.md)永久关闭此行为。
 
 **Manual Refresh（手动刷新）**:
-商店页顶栏刷新按钮触发的全市场刷新，不受自动刷新节流影响。
+用户点击商店顶栏的刷新按钮，更新全部市场的目录。
 _Avoid_: 刷新、检查更新（口语可用，文档统一"手动刷新"）
 
 **Session Reload（会话重载）**：重建同一任务的运行实例，保留任务身份与历史。安装后的自动重载等待当前工作安全结束；不重放上一条请求。与刷新市场目录分别表述。
@@ -54,8 +51,7 @@ _Avoid_: 第三方 tab、我的 tab
 _Avoid_: 与 Recommended 混用
 
 **Recommended（推荐）**:
-已下线。个人分段不再置顶策展名单；仓内 `recommendedPlugins.json` 仅保留为历史兼容死配置，
-生产代码不得再据此判断默认市场、归属或排序。
+个人分段已停用的精选名单，不参与市场归属或排序。
 _Avoid_: 与 Featured 混用
 
 **Manage Installed View（插件管理）**:

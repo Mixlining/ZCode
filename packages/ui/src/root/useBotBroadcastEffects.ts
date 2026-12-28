@@ -66,7 +66,7 @@ export function useBotBroadcastEffects(
 ) {
   useEffect(() => {
     // Bot 硬禁用：本 hook 只消费 BOT_TASK_* 广播，而没有 IBotsService 就不会有发送方，
-    // 因此不注册这条常驻监听，避免每条广播都空跑一次 bot 解析。见 spec/remote-disable.md。
+    // 因此不注册这条常驻监听，避免每条广播都空跑一次 bot 解析。
     if (BOTS_DISABLED) {
       return;
     }

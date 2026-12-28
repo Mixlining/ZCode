@@ -1,6 +1,6 @@
 # 服务开发规则
 
-本文件补充[根规则](../../AGENTS.md)。修改 Agent/session/runtime 或进程职责时，先读 [runtime 边界](../../docs/agents/runtime-boundaries.md)。本分支只验证本地链路；手机远控、Bot 与远程 workspace 保留协议边界但永久硬禁用，不恢复服务装配。
+本文件补充[根规则](../../AGENTS.md)。修改 Agent/session/runtime 或进程职责时，先读 [runtime 边界](../../docs/agents/runtime-boundaries.md)。
 
 ## 日志
 

@@ -2,9 +2,7 @@
 
 Status: retired (2026-11)
 
-> **2026-11 已退役**（`spec/dependency-upgrade-2026-11.md`）：桌面本地 TTFT 观测固定为 no-op，
-> `localTtftExporter`、OTLP receiver/fixture、TTFT E2E 与构建期 OTLP 注入均已删除。
-> 本文保留为历史上线记录，阶段 1~4 不再执行。
+> 以下为历史资料。本分支不采集或导出 TTFT。
 
 [父合同](ttft-stage-telemetry.md) · [查询与诊断合同](local-ttft-queries.md) · [看板模板](dashboards/local-ttft.json) · [怎么读一条 Trace](local-ttft-trace-reading.md) · [平台验收证据](local-ttft-platform-evidence.json) · [Ticket 01](../issues/ttft-stage-telemetry/01-local-send-stage-observability.md) · [Ticket 02](../issues/ttft-stage-telemetry/02-queued-retry-and-failure-diagnostics.md)
 

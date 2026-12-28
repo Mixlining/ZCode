@@ -90,7 +90,6 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "settings.personalization.title",
     groupId: "agentCapabilities",
   },
-  // 系统提示词设置（仅桌面本地端编辑）：紧邻个性化下方（spec/desktop-system-prompt-settings.md）。
   {
     id: "systemPrompts",
     icon: ScrollText,

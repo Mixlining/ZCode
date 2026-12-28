@@ -2056,7 +2056,7 @@ async function createWindowRemoteConnectionHandle(params: {
   confirmSourceServerInstall?: boolean;
 }): Promise<WindowRemoteConnectionHandle<ServiceCollection, HostRemoteConnectionCapabilities>> {
   // 远程 workspace 硬禁用：这里是不构造远程服务集合与连接注册表的唯一收口，
-  // 因此不加载 @zcode/server/remote、不触发远程资产安装与下载。见 spec/remote-disable.md。
+  // 因此不加载 @zcode/server/remote、不触发远程资产安装与下载。
   if (REMOTE_WORKSPACE_DISABLED) {
     throw new Error("远程工作区已禁用");
   }
@@ -4616,8 +4616,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           );
           services.register(IZCodeTaskService, reportingZCodeTaskService);
         }
-        // 远程 workspace 硬禁用：不构造 worktree router 与 Source Server directory/manager/管理服务——
-        // 三者构造即注册状态订阅、持有启动快照与连接状态；见 spec/remote-disable.md。
+        // 远程服务在构造时就会订阅状态并持有快照，必须在构造前跳过。
         if (!REMOTE_WORKSPACE_DISABLED) {
           // base attachment 的 managed-worktrees 换成 router（docs/git/worktree.md §6.1）：本地与远程项目
           // 走同一个频道，router 按 workspaceIdentity 选设备。必须在 base attachment 暴露服务之前注册。

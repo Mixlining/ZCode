@@ -1,8 +1,6 @@
 # CLI Agent Trace
 
-> **2026-11 更新：第一方 OTel 已移除**（`spec/dependency-upgrade-2026-11.md`）。
-> `@zcode/telemetry`、桌面 Main/Renderer 的 OTLP 导出链路与相关构建注入均已删除，CLI 只保留
-> no-op Telemetry Port。以下内容是历史设计资料，保留用于追溯，不再描述当前运行行为。
+> 以下为历史资料。本分支已移除第一方 OpenTelemetry。
 
 本目录曾定义 `apps/zcode-cli` 内部 Agent 的 OpenTelemetry 执行链路。文档分为核心规范和专题参考
 两个层级：核心规范定义稳定的设计、边界和接入方式；专题参考展开底层概念、完整字段以及运行时与

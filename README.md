@@ -13,6 +13,8 @@
 
 ZCode 是 AI 编程工作台，提供桌面应用、浏览器界面和终端 Agent。本仓库包含客户端、后端服务、共享 UI，以及 Agent CLI 与运行时源码。
 
+这是基于上游 `main` 的个人自用分支，使用自配模型在本机工作。功能边界与开发取舍见[定制化改造原则](CUSTOMIZATION.md)。
+
 ## 更新
 
 - **2026-12-07**：更新至 ZCode v4.2.0 版本。
@@ -44,15 +46,11 @@ Agent CLI 与运行时源码位于 [apps/zcode-cli/](apps/zcode-cli/)，作为�
 
 根据需要选择其他初始化或构建入口：
 
-| 命令                           | 用途                                                              |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `pnpm install`                 | 安装依赖                                                          |
-| `pnpm prepare:desktop-runtime` | 准备桌面运行资源，默认包含远程资源准备                            |
-| `pnpm prepare:remote-assets`   | 单独准备远程运行资源                                              |
-| `pnpm bootstrap:with-remote`   | 初始化依赖、本地与远程资源，并串行构建相关包；跳过桌面应用 bundle |
-| `pnpm build`                   | 递归执行各 workspace 包的构建脚本，包括包内的资源准备步骤         |
-
-默认 `bootstrap` 跳过远程资源准备，适合本地桌面开发。使用远程工作区或验证远程发行资源时，再运行对应准备命令。
+| 命令                           | 用途                                                      |
+| ------------------------------ | --------------------------------------------------------- |
+| `pnpm install`                 | 安装依赖                                                  |
+| `pnpm prepare:desktop-runtime` | 准备本机桌面运行资源                                      |
+| `pnpm build`                   | 递归执行各 workspace 包的构建脚本，包括包内的资源准备步骤 |
 
 ## 开发与运行
 
@@ -72,10 +70,6 @@ pnpm dev:desktop:test
 ```bash
 ZCODE_DATA_BASE_DIR="$HOME/.zcode-dev-home" pnpm dev:desktop:test
 ```
-
-### 远程功能（SSH/WSL）
-
-先执行 `pnpm bootstrap:with-remote` 准备远程资源（mock-cdn），再 `pnpm dev:desktop`；连接远程项目时资源选择「本地下载后上传」。开发态资源取自本地 `packages/desktop/mock-cdn` 和本地构建产物，经 SFTP 上传到远程，不访问 CDN。
 
 ### Web 开发
 
@@ -159,6 +153,8 @@ node apps/zcode-cli/packages/cli/dist/zcode.cjs --help
 
 ### 桌面版
 
+[Windows 发布工作流](.github/workflows/build-desktop-windows.yml)按稳定版标签 `vX.Y.Z` 确定发行版本，并提供安装包和校验和。正式版与上游使用相同的应用身份，安装前请留意已有安装和数据目录。
+
 ```bash
 pnpm bundle:desktop
 
@@ -228,7 +224,7 @@ node dist/zcode/debug/zcode/bin/zcode.mjs --web \
 | ---------------------------------------------------- | ------------------------------------------ |
 | `packages/desktop`                                   | Electron Main、Host、Renderer 与桌面打包   |
 | `packages/web`                                       | Web 客户端                                 |
-| `packages/server`                                    | HTTP / WebSocket 服务与远程连接            |
+| `packages/server`                                    | 本机 Web 的 HTTP 与 WebSocket 服务         |
 | `packages/zcode-server-cli`                          | 独立 Server 启动与进程管理                 |
 | `packages/ui`                                        | 共享 React 组件、hooks 与 Zustand 状态     |
 | `packages/services`                                  | 业务服务与持久化                           |
@@ -237,6 +233,6 @@ node dist/zcode/debug/zcode/bin/zcode.mjs --web \
 | `apps/zcode-cli`                                     | Agent CLI、TUI、运行时与工具               |
 | `scripts`、`config`、`third-party`                   | 构建维护脚本、内置配置与第三方声明材料     |
 
-## 项目声明
+## 上游声明
 
-功能与优惠范围、维护规则、执行与数据风险，以及许可和第三方版权说明，详见 [NOTICE.md](NOTICE.md)。
+[NOTICE.md](NOTICE.md) 保留上游的功能说明、风险提示与第三方声明。

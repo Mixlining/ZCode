@@ -1,6 +1,6 @@
 # 扩展进程（Extension Host）
 
-> dev 生命周期约束：`spec/upstream-3.18.1-merge.md` 覆盖下文上游的“首个 Window Host ready 即启动”行为。清单/授权与激活需求归 Window Host；Main 仅在有有效需求时启动进程和探测，无需求为 idle，并取消重启、释放进程与闲置缓冲。onAvailable 可按用户启用后台工作，命令/视图仍延迟激活；首次请求等待牵线和声明同步，无轮询或超时。未授权、待确认、无效、禁用或静态声明不会启动扩展代码。
+> 本分支按[有效激活需求](../../packages/services/src/extensions/CONTRACT.md)启动和释放[扩展进程](../../packages/desktop/src/extension-host/CONTRACT.md)。下文提到的首个窗口就绪即启动不适用。
 
 > 状态：P1 与 P2 已实现。P1：阶段 2a（进程基础设施、贡献表、两个插槽、重新加载）、2b（六个能力、数据泵、Renderer 报告、扩展视图）、2c（示例插件 context-inspector，§11）。P2：P2a（静态声明移到 Window Host、清单顶层 `slots`、§16.11 的三处 API 修正）、P2b（视图门面拆分、`nav.primary`、`file.viewer`）、P2c（`composer.mention`）、P2d（插件设置与能力 `settings.*`）、P2e（日志控制台）。P3 已实现（§17）：P3a（授权骨架与 facade 读，§17.10 第 1 步）、P3b（读连接与商店安装后的激活确认，第 2 步）、P3c-1（八个写动作、来源标识、写审计）与 P3c-2（插件项目，第 3 步）、P3d（类型包 `@zcode-dev/plugin-api`，第 4 步）；P4 的宿主能力 H1–H12（§18.1）已实现，H13 不做；示例插件 Jarvis（§18.3，§18.4 Jarvis 第 1–8 步）已实现；GitLab 插件本体（§18.4 GitLab 第 4–9 步）与开发者文档未做；P5 只列要点，动工前补全对应章节。
 > 基线：staging `2015563fc3`。文中代码位置按该基线核对。
