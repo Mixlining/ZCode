@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { existsSync, readFileSync } from "node:fs";
 import process from "node:process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,8 +33,34 @@ const shouldPrepareWindowsCuaHelper =
 const shouldPrepareMacosWindowBounds = target.os === "darwin";
 
 // Windows 安装包默认一并构建并内置 linux-x64 / linux-arm64 远程服务资产（离线使用，不依赖官方 CDN）；
-// 本地开发或 CI 排障时可显式设置 ZCODE_SKIP_REMOTE_ASSETS=1 跳过。
-const shouldPrepareRemoteAssets = process.env.ZCODE_SKIP_REMOTE_ASSETS !== "1";
+// 本地开发或 CI 排障时可显式设置 ZCODE_SKIP_REMOTE_ASSETS=1 跳过；
+// CI 由 Ubuntu job 预构建并通过 artifact 注入时设置 ZCODE_REMOTE_ASSETS_PREBUILT=1，避免在 Windows 重复打包。
+const skipRemoteAssets = process.env.ZCODE_SKIP_REMOTE_ASSETS === "1";
+const usePrebuiltRemoteAssets = process.env.ZCODE_REMOTE_ASSETS_PREBUILT === "1";
+const shouldPrepareRemoteAssets = !skipRemoteAssets && !usePrebuiltRemoteAssets;
+const REQUIRED_REMOTE_ASSET_FILES = [
+  "source-server-release.json",
+  "zcode-server-linux-x64.tar.gz",
+  "zcode-server-linux-arm64.tar.gz",
+];
+
+function assertPrebuiltRemoteAssetsPresent() {
+  const { version } = JSON.parse(readFileSync(resolve(desktopRoot, "../../package.json"), "utf8"));
+  const releaseDir = resolve(desktopRoot, "mock-cdn", "releases", version);
+  const missing = REQUIRED_REMOTE_ASSET_FILES.filter(
+    (fileName) => !existsSync(resolve(releaseDir, fileName)),
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `[prepare-runtime-assets] ZCODE_REMOTE_ASSETS_PREBUILT=1 but missing files (${missing.join(", ")}) in ${releaseDir}`,
+    );
+  }
+  console.log(`[prepare-runtime-assets] reuse prebuilt remote assets in ${releaseDir}`);
+}
+
+if (!skipRemoteAssets && usePrebuiltRemoteAssets) {
+  assertPrebuiltRemoteAssetsPresent();
+}
 
 // 本机桌面包不再内置 glm 原生二进制（prepare:glm），改为内置 agent 的 JS bundle（prepare:agent-bundle），
 // 运行时由 app 的 Electron Node runtime 执行。远端资产复用同一轮构建好的 zcode.cjs 与插件 dist。

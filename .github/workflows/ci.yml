@@ -1,0 +1,62 @@
+name: CI
+
+# 纯静态检查：合并为 2 台并行 Ubuntu VM，减少 Lint/Architecture 各自启动与恢复缓存的空耗。
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          ignore-scripts: "true"
+          save-cache: "true"
+
+      - name: Typecheck (root)
+        run: pnpm typecheck
+
+      - name: Typecheck Desktop Main (no emit)
+        run: pnpm exec tsc -p packages/desktop/tsconfig.main.json --noEmit --pretty false
+
+  lint-fmt-arch:
+    name: Lint, Format & Architecture
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          ignore-scripts: "true"
+          save-cache: "true"
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm fmt:check
+
+      - name: Architecture check
+        run: pnpm architecture:check

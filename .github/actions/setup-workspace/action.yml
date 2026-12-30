@@ -1,0 +1,50 @@
+name: Setup Workspace
+description: Install pinned Node/pnpm toolchain via mise, restore/save pnpm store, and run frozen-lockfile install.
+
+inputs:
+  ignore-scripts:
+    description: Skip lifecycle scripts (use true for static checks and Linux remote-assets builds).
+    required: false
+    default: "true"
+  save-cache:
+    description: Save pnpm store cache on cache miss after successful install.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up toolchain from mise.toml
+      uses: jdx/mise-action@v5
+
+    - name: Point pnpm store into the workspace
+      shell: pwsh
+      run: pnpm config set store-dir (Join-Path $env:GITHUB_WORKSPACE ".pnpm-store")
+
+    - name: Restore pnpm store
+      id: pnpm-cache
+      uses: actions/cache/restore@v6
+      with:
+        # mise.toml 代表 pnpm store 的布局版本：store 按 pnpm 主版本分子目录。
+        path: .pnpm-store
+        key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('mise.toml') }}
+        restore-keys: pnpm-${{ runner.os }}-
+
+    - name: Install dependencies
+      id: install
+      shell: pwsh
+      env:
+        IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
+      run: |
+        if ($env:IGNORE_SCRIPTS -eq "true") {
+          pnpm install --frozen-lockfile --ignore-scripts
+        } else {
+          pnpm install --frozen-lockfile
+        }
+
+    - name: Save pnpm store
+      if: ${{ !cancelled() && inputs.save-cache == 'true' && steps.install.outcome == 'success' && steps.pnpm-cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v6
+      with:
+        path: .pnpm-store
+        key: ${{ steps.pnpm-cache.outputs.cache-primary-key }}

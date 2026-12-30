@@ -21,7 +21,9 @@ supportedArchitectures:
     - glibc
 allowBuilds:
   core-js: false
-  cpu-features: true
+  # ssh2@2.0.0 对 cpu-features 与自身可选加密绑定均为 try/catch 可选加载，在 Node 24 下直接使用内置 OpenSSL 3 crypto。
+  # 关闭编译避免在 Windows 生成未 unpack 的 sshcrypto.node、Node/Electron ABI 错配及 CI 无效编译耗时。
+  cpu-features: false
   edgedriver: true
   electron: true
   electron-winstaller: true
@@ -31,7 +33,7 @@ allowBuilds:
   msw: true
   node-pty: true
   protobufjs: true
-  ssh2: true
+  ssh2: false
   unsafe-pointer: true
 overrides:
   "@electron/rebuild>node-abi": 4.45.0

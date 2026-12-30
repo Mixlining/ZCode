@@ -16,8 +16,40 @@
  * 无法在测试里引用。
  */
 export const DEFAULT_NODE_DIST_BASE = "https://cdn.npmmirror.com/binaries/node";
+// SHASUMS256.txt 固定以官方 nodejs.org 为信任根：即便归档从镜像下载，也无法被镜像同源篡改。
+export const OFFICIAL_NODE_DIST_BASE = "https://nodejs.org/dist";
 
 export function resolveNodeDistBase(env: NodeJS.ProcessEnv = process.env): string {
   const mirror = env.ZCODE_NODE_DIST_MIRROR?.trim();
   return (mirror || DEFAULT_NODE_DIST_BASE).replace(/\/+$/u, "");
+}
+
+export function parseNodeShaSums256(shasumsText: string, archiveName: string): string {
+  for (const rawLine of shasumsText.split(/\r?\n/u)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const match = /^([a-f0-9]{64})\s+\*?(.+)$/iu.exec(line);
+    const digest = match?.[1];
+    const fileName = match?.[2];
+    if (!digest || !fileName) {
+      throw new Error(`Malformed SHASUMS256.txt line: ${line}`);
+    }
+    if (fileName.trim() === archiveName) {
+      return digest.toLowerCase();
+    }
+  }
+  throw new Error(`Missing SHA-256 entry for ${archiveName} in SHASUMS256.txt`);
+}
+
+export async function fetchOfficialNodeArchiveSha256(
+  nodeVersion: string,
+  archiveName: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const url = `${OFFICIAL_NODE_DIST_BASE}/${nodeVersion}/SHASUMS256.txt`;
+  const response = await fetchImpl(url, { redirect: "follow" });
+  if (!response.ok) {
+    throw new Error(`Failed to fetch Node SHASUMS256.txt: HTTP ${response.status} (${url})`);
+  }
+  return parseNodeShaSums256(await response.text(), archiveName);
 }

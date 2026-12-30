@@ -20,6 +20,13 @@ import {
 } from "../src/packaging/stageDependencies.js";
 import { resolveHostTarCommand } from "../src/packaging/tarCommand.js";
 import { runPackagingCommand } from "../src/packaging/stageArchives.js";
+import {
+  DEFAULT_NODE_DIST_BASE,
+  OFFICIAL_NODE_DIST_BASE,
+  fetchOfficialNodeArchiveSha256,
+  parseNodeShaSums256,
+  resolveNodeDistBase,
+} from "../src/packaging/nodeDistMirror.js";
 
 const execFileAsync = promisify(execFile);
 async function runTar(args: string[]): Promise<void> {
@@ -1085,4 +1092,50 @@ it("excludes zcode-site-plugin from staged remote releases when ZCODE_SITES_DISA
   await expect(
     stat(join(staged.releaseDir, "runtime/packages/zcode-site-plugin")),
   ).rejects.toMatchObject({ code: "ENOENT" });
+});
+
+describe("nodeDistMirror", () => {
+  const sampleDigest = "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17";
+
+  it("resolves default mirror, env override and trims trailing slashes", () => {
+    expect(resolveNodeDistBase({})).toBe(DEFAULT_NODE_DIST_BASE);
+    expect(resolveNodeDistBase({ ZCODE_NODE_DIST_MIRROR: "  https://nodejs.org/dist///  " })).toBe(
+      OFFICIAL_NODE_DIST_BASE,
+    );
+  });
+
+  it("parses exact SHASUMS256 entries including binary prefix and CRLF", () => {
+    const content = [
+      `${"a".repeat(64)}  node-v24.24.0-linux-x64.tar.gz`,
+      `${sampleDigest.toUpperCase()} *node-v24.24.0-linux-x64.tar.xz`,
+      "",
+    ].join("\r\n");
+    expect(parseNodeShaSums256(content, "node-v24.24.0-linux-x64.tar.xz")).toBe(sampleDigest);
+    expect(() => parseNodeShaSums256(content, "node-v24.24.0-win-x64.zip")).toThrow(
+      /Missing SHA-256 entry/,
+    );
+    expect(() => parseNodeShaSums256("not-a-valid-line", "node-v24.24.0-linux-x64.tar.xz")).toThrow(
+      /Malformed SHASUMS256\.txt line/,
+    );
+  });
+
+  it("fetches SHASUMS256.txt from the official nodejs.org trust root", async () => {
+    const seenUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      seenUrls.push(String(input));
+      return new Response(`${sampleDigest}  node-v24.24.0-linux-x64.tar.xz\n`, { status: 200 });
+    };
+    const digest = await fetchOfficialNodeArchiveSha256(
+      "v24.24.0",
+      "node-v24.24.0-linux-x64.tar.xz",
+      mockFetch,
+    );
+    expect(digest).toBe(sampleDigest);
+    expect(seenUrls).toEqual([`${OFFICIAL_NODE_DIST_BASE}/v24.24.0/SHASUMS256.txt`]);
+
+    const failingFetch: typeof fetch = async () => new Response("nope", { status: 502 });
+    await expect(
+      fetchOfficialNodeArchiveSha256("v24.24.0", "node-v24.24.0-linux-x64.tar.xz", failingFetch),
+    ).rejects.toThrow(/HTTP 502/);
+  });
 });

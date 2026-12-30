@@ -19,13 +19,15 @@ if (!artifactPath) {
 }
 
 const absoluteArtifactPath = resolve(artifactPath);
+// 本分支随安装包离线内置不可二次压缩的 zcode-server-linux-{x64,arm64}.tar.gz 资产，
+// 将体积审计门禁由上游 500 MiB 放宽至 700 MiB。
 const limitsMb = {
-  default: 500,
-  ".dmg": 500,
-  ".zip": 500,
-  ".exe": 500,
-  ".appimage": 500,
-  ".deb": 500,
+  default: 700,
+  ".dmg": 700,
+  ".zip": 700,
+  ".exe": 700,
+  ".appimage": 700,
+  ".deb": 700,
 };
 
 function formatMiB(bytes) {

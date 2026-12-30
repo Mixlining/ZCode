@@ -1,9 +1,9 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { access, chmod, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, chmod, mkdir, mkdtemp, readdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeWebReadableStream } from "node:stream/web";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -14,7 +14,7 @@ import {
   type ServerTarget,
 } from "../runtime/manifest.js";
 import { stageRelease } from "./stage.js";
-import { resolveNodeDistBase } from "./nodeDistMirror.js";
+import { fetchOfficialNodeArchiveSha256, resolveNodeDistBase } from "./nodeDistMirror.js";
 import { resolveHostTarCommand } from "./tarCommand.js";
 
 const log = (...args: unknown[]): void => console.log("[stage]", ...args);
@@ -51,15 +51,27 @@ async function runCommand(command: string, args: readonly string[], cwd: string)
   });
 }
 
-async function downloadFile(url: string, destinationPath: string): Promise<void> {
+async function downloadFile(url: string, destinationPath: string): Promise<string> {
   const response = await fetch(url, { redirect: "follow" });
   if (!response.ok || !response.body) {
     throw new Error(`Download failed: HTTP ${response.status} (${url})`);
   }
+  const hash = createHash("sha256");
+  const hasher = new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      hash.update(chunk);
+      callback(null, chunk);
+    },
+  });
   // DOM fetch 的 ReadableStream 与 node:stream/web 的同名类型在 @types/node 下不兼容，
-  // 这里做一次显式桥接；运行时对象本身就是 Node 的 web stream。
+  // 这里做一次显式桥接；运行时对象本身就是 Node 的 web stream。流式计算 SHA-256 避免二次读盘。
   const body = response.body as unknown as NodeWebReadableStream<Uint8Array>;
-  await pipeline(Readable.fromWeb(body), createWriteStream(destinationPath, { flags: "w" }));
+  await pipeline(
+    Readable.fromWeb(body),
+    hasher,
+    createWriteStream(destinationPath, { flags: "w" }),
+  );
+  return hash.digest("hex");
 }
 
 function resolveServerCliCacheDir(repoRoot: string): string {
@@ -92,7 +104,8 @@ async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise
   const isWindows = target.startsWith("win32-");
   const nodeTarget = isWindows ? target.replace(/^win32-/u, "win-") : target;
   const cacheDir = join(resolveServerCliCacheDir(repoRoot), `node-${nodeVersion}-${target}`);
-  const cachedBinaryPath = join(cacheDir, isWindows ? "node.exe" : "node");
+  const binaryName = isWindows ? "node.exe" : "node";
+  const cachedBinaryPath = join(cacheDir, binaryName);
   if (await pathExists(cachedBinaryPath)) {
     log(`reuse cached node runtime: ${cachedBinaryPath}`);
     return cachedBinaryPath;
@@ -101,11 +114,21 @@ async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise
   const archiveName = `node-${nodeVersion}-${nodeTarget}.${isWindows ? "zip" : "tar.xz"}`;
   const url = `${resolveNodeDistBase()}/${nodeVersion}/${archiveName}`;
   log(`download node runtime: ${url}`);
-  const tempDir = await mkdtemp(join(tmpdir(), "zcode-server-node-"));
+  await mkdir(cacheDir, { recursive: true });
+  // 在 cacheDir 内建同盘临时目录：避免 Windows runner 上 tmpdir (C:) 到 workspace (D:) 跨盘 rename 报 EXDEV，
+  // 也省去 115 MB node 二进制的二次复制。
+  const tempDir = await mkdtemp(join(cacheDir, ".tmp-"));
   try {
     const archivePath = join(tempDir, archiveName);
-    await downloadFile(url, archivePath);
-    await mkdir(cacheDir, { recursive: true });
+    const [actualSha256, expectedSha256] = await Promise.all([
+      downloadFile(url, archivePath),
+      fetchOfficialNodeArchiveSha256(nodeVersion, archiveName),
+    ]);
+    if (actualSha256.toLowerCase() !== expectedSha256.toLowerCase()) {
+      throw new Error(
+        `Node archive SHA-256 mismatch for ${archiveName}: expected ${expectedSha256}, received ${actualSha256}`,
+      );
+    }
     const hostTar = resolveHostTarCommand();
     if (isWindows) {
       await runCommand(
@@ -115,7 +138,7 @@ async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise
           archivePath,
           "--strip-components=1",
           "-C",
-          cacheDir,
+          tempDir,
           `node-${nodeVersion}-${nodeTarget}/node.exe`,
         ],
         repoRoot,
@@ -128,13 +151,15 @@ async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise
           archivePath,
           "--strip-components=2",
           "-C",
-          cacheDir,
+          tempDir,
           `node-${nodeVersion}-${nodeTarget}/bin/node`,
         ],
         repoRoot,
       );
     }
-    await chmod(cachedBinaryPath, 0o755);
+    const extractedBinaryPath = join(tempDir, binaryName);
+    await chmod(extractedBinaryPath, 0o755);
+    await rename(extractedBinaryPath, cachedBinaryPath);
     return cachedBinaryPath;
   } finally {
     await rm(tempDir, { force: true, recursive: true });

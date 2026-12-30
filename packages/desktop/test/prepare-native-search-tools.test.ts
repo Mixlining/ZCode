@@ -40,6 +40,7 @@ import { prepareNativeSearchTools } from "../../../scripts/prepare-native-search
 import {
   createWindowsZipExtractArgs,
   extractPrebuiltArchive,
+  resolveHostTarCommand,
   verifyPrebuiltArchiveSha256,
 } from "../../../scripts/prebuilt-binary-extract.mjs";
 import {
@@ -371,4 +372,29 @@ describe("Windows zip 解包隔离", () => {
     },
     15_000,
   );
+});
+
+describe("resolveHostTarCommand", () => {
+  it("非 Windows 平台返回 PATH 解析的 tar", () => {
+    expect(resolveHostTarCommand({ platform: "linux", exists: () => false })).toBe("tar");
+    expect(resolveHostTarCommand({ platform: "darwin", exists: () => false })).toBe("tar");
+  });
+
+  it("Windows 平台固定解析 System32\\tar.exe，缺失时 fail-fast", () => {
+    const expected = join("C:\\Windows", "System32", "tar.exe");
+    expect(
+      resolveHostTarCommand({
+        platform: "win32",
+        systemRoot: "C:\\Windows",
+        exists: (path: string) => path === expected,
+      }),
+    ).toBe(expected);
+    expect(() =>
+      resolveHostTarCommand({
+        platform: "win32",
+        systemRoot: "C:\\Windows",
+        exists: () => false,
+      }),
+    ).toThrow(/System32 tar\.exe missing/u);
+  });
 });

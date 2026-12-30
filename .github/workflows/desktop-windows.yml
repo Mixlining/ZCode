@@ -1,0 +1,414 @@
+name: Desktop (Windows)
+
+# 统一打包、缓存预热与发布工作流：
+# - dev 分支推送命中 paths 时：构建并冒烟验证远端 Linux 资产 → Windows 打包并写入默认分支共享缓存，
+#   同时留存短期预览 .exe artifact（5 天），避免热身跑完直接丢弃产物；
+# - v* tag 推送（GitHub 对 tag 自动忽略 paths 过滤）：与 verify 并行构建、注入版本号、发布 prerelease；
+# - workflow_dispatch：全量验证并生成 14 天保留期的 .exe artifact。
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+    tags:
+      - "v*"
+    paths:
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - mise.toml
+      - packages/desktop/package.json
+      - packages/desktop/electron-builder.config.js
+      - packages/desktop/vite.config.ts
+      - packages/desktop/tsup.config.ts
+      - packages/desktop/scripts/prepare-runtime-assets.mjs
+      - packages/desktop/scripts/prepare-agent-node-bundle.mjs
+      - packages/desktop/scripts/bundle.mjs
+      - packages/desktop/scripts/desktop-native-package-policy.mjs
+      - packages/desktop/scripts/audit-bundle-size.mjs
+      - packages/desktop/scripts/bundled-npm-assets.mjs
+      - packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs
+      - packages/desktop/native/windows-preinstalled-entry-shim/**
+      - scripts/build-windows-runtime-host.mjs
+      - scripts/windows-runtime-host/**
+      - scripts/windows-visual-studio.mjs
+      - scripts/native-search-tools-config.mjs
+      - scripts/prepare-native-search-tools.mjs
+      - scripts/prebuilt-binary-extract.mjs
+      - packages/zcode-server-cli/src/contracts.ts
+      - packages/zcode-server-cli/src/packaging/**
+      - packages/zcode-server-cli/tsup.config.ts
+      - .github/workflows/desktop-windows.yml
+      - .github/actions/setup-workspace/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  # dev 分支推送已由 ci.yml 并行执行完整静态门禁；仅 tag 或手动 dispatch 在本工作流重跑 verify。
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          ignore-scripts: "true"
+          save-cache: ${{ github.ref_name == github.event.repository.default_branch }}
+
+      - name: Typecheck (root)
+        run: pnpm typecheck
+
+      - name: Typecheck Desktop Main (no emit)
+        run: pnpm exec tsc -p packages/desktop/tsconfig.main.json --noEmit --pretty false
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm fmt:check
+
+      - name: Architecture check
+        run: pnpm architecture:check
+
+  # 将纯 Linux 远端资产构建与冒烟测试从 Windows runner 卸载到 Ubuntu ext4 环境。
+  remote-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      app_version: ${{ steps.version.outputs.app_version }}
+
+    env:
+      ZCODE_ENV: production
+      ZCODE_NODE_DIST_MIRROR: https://nodejs.org/dist
+      ZCODE_SERVER_CLI_CACHE_DIR: ${{ github.workspace }}/.npm-cache/zcode-server-cli
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          ignore-scripts: "true"
+          save-cache: ${{ github.ref_name == github.event.repository.default_branch }}
+
+      - name: Restore Linux remote assets cache
+        id: remote-tools-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .npm-cache/zcode-server-cli
+          key: remote-node-linux-${{ hashFiles('packages/zcode-server-cli/src/contracts.ts', 'scripts/native-search-tools-config.mjs', 'scripts/prepare-native-search-tools.mjs') }}
+          restore-keys: remote-node-linux-
+
+      - name: Resolve and stamp release version
+        id: version
+        shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          node - <<'EOF'
+          const fs = require("node:fs");
+          const pkgPath = "package.json";
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+          let version = pkg.version;
+          if (process.env.REF_TYPE === "tag") {
+            const refName = process.env.REF_NAME || "";
+            if (!/^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(refName)) {
+              throw new Error(`Desktop release tag '${refName}' must use stable vX.Y.Z format.`);
+            }
+            version = refName.slice(1);
+            pkg.version = version;
+            fs.writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
+            console.log(`Stamped release tag version ${version} into package.json.`);
+          } else {
+            console.log(`Using checked-out package.json version ${version}.`);
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `app_version=${version}\n`);
+          EOF
+
+      - name: Build Linux remote assets
+        id: build-remote
+        run: pnpm run prepare:remote-assets:linux
+
+      - name: Smoke-test linux-x64 release archive
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          SMOKE_DIR="$(mktemp -d)"
+          trap 'rm -rf "$SMOKE_DIR"' EXIT
+          ARCHIVE="packages/desktop/mock-cdn/releases/${APP_VERSION}/zcode-server-linux-x64.tar.gz"
+          tar -xzf "$ARCHIVE" -C "$SMOKE_DIR"
+          ROOT="$SMOKE_DIR/zcode-server-linux-x64"
+          for bin in \
+            bin/zcode \
+            runtime/node \
+            runtime/tools/ripgrep/rg \
+            runtime/tools/ugrep/ugrep \
+            runtime/tools/bfs/bfs; do
+            test -x "$ROOT/$bin"
+          done
+          VERSION_JSON="$(NODE_PATH="" NODE_OPTIONS="" "$ROOT/bin/zcode" --version --json)"
+          echo "server version: $VERSION_JSON"
+          VERSION_JSON="$VERSION_JSON" "$ROOT/runtime/node" -e '
+            const parsed = JSON.parse(process.env.VERSION_JSON);
+            if (parsed.product !== "zcode-server" || parsed.version !== process.env.APP_VERSION) {
+              throw new Error(`Unexpected version payload: ${process.env.VERSION_JSON}`);
+            }
+          '
+          "$ROOT/runtime/tools/ripgrep/rg" --version | head -n 1
+          "$ROOT/runtime/tools/ugrep/ugrep" --version | head -n 1
+          "$ROOT/runtime/tools/bfs/bfs" --version | head -n 1
+          (cd "$ROOT/runtime" && NODE_PATH="" NODE_OPTIONS="" ./node -e 'import("node-pty").then((m) => { if (typeof m.spawn !== "function") process.exit(1); console.log("node-pty ok"); })')
+
+      - name: Save Linux remote assets cache
+        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch && steps.build-remote.outcome == 'success' && steps.remote-tools-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: .npm-cache/zcode-server-cli
+          key: ${{ steps.remote-tools-cache.outputs.cache-primary-key }}
+
+      - name: Upload Linux remote assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: remote-assets-linux
+          path: |
+            packages/desktop/mock-cdn/releases/${{ steps.version.outputs.app_version }}/source-server-release.json
+            packages/desktop/mock-cdn/releases/${{ steps.version.outputs.app_version }}/zcode-server-linux-x64.tar.gz
+            packages/desktop/mock-cdn/releases/${{ steps.version.outputs.app_version }}/zcode-server-linux-arm64.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  build-windows:
+    needs:
+      - remote-assets
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    env:
+      # 只有 production 才得到 "ZCode" 身份与不带 _TEST 后缀的产物名。
+      ZCODE_ENV: production
+      ZCODE_TARGET_OS: win32
+      ZCODE_TARGET_ARCH: x64
+      # 复用 Ubuntu job 预构建并通过 artifact 注入的 Linux 远端资产。
+      ZCODE_REMOTE_ASSETS_PREBUILT: "1"
+      ZCODE_NODE_DIST_MIRROR: https://nodejs.org/dist
+      ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+      # electron/install.js 只读 electron_config_cache，electron-builder 26+ 通过
+      # electronDownload.cache 透传 ELECTRON_CACHE；两个变量必须指向同一目录。
+      ELECTRON_CACHE: ${{ github.workspace }}/.electron-cache
+      electron_config_cache: ${{ github.workspace }}/.electron-cache
+      ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.electron-builder-cache
+      ZCODE_BUNDLED_NPM_CACHE_DIR: ${{ github.workspace }}/.npm-cache/zcode-bundled-npm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Exclude workspace and cache paths from Windows Defender (fail-open)
+        shell: pwsh
+        run: |
+          $paths = @(
+            "${{ github.workspace }}",
+            $env:TEMP,
+            (Join-Path $env:LOCALAPPDATA "electron")
+          ) | Where-Object { $_ }
+          try {
+            Add-MpPreference -ExclusionPath $paths -ErrorAction Stop
+            Write-Host "Excluded from Windows Defender: $($paths -join ', ')"
+          } catch {
+            Write-Warning "Skipping Windows Defender exclusion: $($_.Exception.Message)"
+          }
+
+      # 必须在 setup-workspace（pnpm install）前恢复，electron/install.js 才能命中 .electron-cache。
+      - name: Restore Electron and electron-builder caches
+        id: electron-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            .electron-cache
+            .electron-builder-cache
+          key: electron-${{ runner.os }}-${{ hashFiles('packages/desktop/package.json') }}
+          restore-keys: electron-${{ runner.os }}-
+
+      - name: Restore Windows build tools cache
+        id: win-tools-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            packages/desktop/bundled-tools/win32-x64
+            .npm-cache/zcode-bundled-npm
+          key: win-build-tools-${{ runner.os }}-x64-${{ hashFiles('scripts/build-windows-runtime-host.mjs', 'scripts/windows-runtime-host/**', 'packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs', 'packages/desktop/native/windows-preinstalled-entry-shim/**', 'scripts/windows-visual-studio.mjs', 'scripts/native-search-tools-config.mjs', 'scripts/prepare-native-search-tools.mjs', 'packages/desktop/scripts/bundled-npm-assets.mjs') }}
+          restore-keys: win-build-tools-${{ runner.os }}-x64-
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          ignore-scripts: "false"
+          save-cache: ${{ github.ref_name == github.event.repository.default_branch }}
+
+      - name: Download prebuilt Linux remote assets
+        uses: actions/download-artifact@v8
+        with:
+          name: remote-assets-linux
+          path: packages/desktop/mock-cdn/releases/${{ needs.remote-assets.outputs.app_version }}
+
+      - name: Write .env from repository variables (optional)
+        if: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+        shell: pwsh
+        env:
+          REPO_VAR_ZCODE_BASE_URL: ${{ vars.ZCODE_BASE_URL }}
+          REPO_VAR_ZCODE_CDN_BASE_URL: ${{ vars.ZCODE_CDN_BASE_URL }}
+          REPO_VAR_ZCODE_REMOTE_ASSET_CDN_BASE_URL: ${{ vars.ZCODE_REMOTE_ASSET_CDN_BASE_URL }}
+          REPO_VAR_ZCODE_DEPS_BASE_URL: ${{ vars.ZCODE_DEPS_BASE_URL }}
+        run: |
+          $mapping = [ordered]@{
+            ZCODE_BASE_URL                  = $env:REPO_VAR_ZCODE_BASE_URL
+            ZCODE_CDN_BASE_URL              = $env:REPO_VAR_ZCODE_CDN_BASE_URL
+            ZCODE_REMOTE_ASSET_CDN_BASE_URL = $env:REPO_VAR_ZCODE_REMOTE_ASSET_CDN_BASE_URL
+            ZCODE_DEPS_BASE_URL             = $env:REPO_VAR_ZCODE_DEPS_BASE_URL
+          }
+          $lines = foreach ($key in $mapping.Keys) {
+            if ($mapping[$key]) { "$key=$($mapping[$key])" }
+          }
+          if ($lines) {
+            $lines | Set-Content -Path .env -Encoding utf8
+            Write-Host "已写入 .env：$($lines -join '; ')"
+          } else {
+            Write-Host "未配置 repository variable，使用仓库内置默认端点。"
+          }
+
+      # bundle.mjs 末尾已内置 verifyPackagedRuntimeDependencies 与 audit-bundle-size 校验。
+      - name: Build Windows desktop installer
+        id: desktop-build
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $packagePath = Join-Path $env:GITHUB_WORKSPACE "package.json"
+          $originalPackageBytes = $null
+          $buildExitCode = 0
+
+          try {
+            if ($env:REF_TYPE -eq "tag") {
+              if ($env:REF_NAME -notmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+                throw "Desktop release tag '$env:REF_NAME' must use stable vX.Y.Z format."
+              }
+
+              $originalPackageBytes = [System.IO.File]::ReadAllBytes($packagePath)
+              $package = [System.IO.File]::ReadAllText($packagePath) | ConvertFrom-Json
+              $package.version = $env:REF_NAME.Substring(1)
+              $updatedPackageJson = $package | ConvertTo-Json -Depth 100
+              [System.IO.File]::WriteAllText(
+                $packagePath,
+                "$updatedPackageJson`n",
+                [System.Text.UTF8Encoding]::new($false)
+              )
+              Write-Host "Using release tag version $($package.version) for the Desktop build."
+            } elseif ($env:REF_TYPE -eq "branch") {
+              Write-Host "Using the checked-out package.json version for this branch build."
+            } else {
+              throw "Unsupported Git ref type '$env:REF_TYPE'."
+            }
+
+            pnpm run bundle:desktop -- --os win --arch x64
+            $buildExitCode = $LASTEXITCODE
+          } finally {
+            if ($null -ne $originalPackageBytes) {
+              [System.IO.File]::WriteAllBytes($packagePath, $originalPackageBytes)
+              Write-Host "Restored the checked-out package.json after the Desktop build."
+            }
+          }
+
+          if ($buildExitCode -ne 0) {
+            exit $buildExitCode
+          }
+
+      - name: Save Electron and electron-builder caches
+        if: ${{ !cancelled() && steps.desktop-build.outcome == 'success' && steps.electron-cache.outputs.cache-hit != 'true' && (github.ref_name == github.event.repository.default_branch || github.ref_type == 'tag') }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .electron-cache
+            .electron-builder-cache
+          key: ${{ steps.electron-cache.outputs.cache-primary-key }}
+
+      - name: Save Windows build tools cache
+        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch && steps.desktop-build.outcome == 'success' && steps.win-tools-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            packages/desktop/bundled-tools/win32-x64
+            .npm-cache/zcode-bundled-npm
+          key: ${{ steps.win-tools-cache.outputs.cache-primary-key }}
+
+      - name: Collect installer and checksum
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem packages/desktop/dist/*.exe |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $exe) { throw "未找到安装包：packages/desktop/dist/*.exe" }
+          Write-Host "产物：$($exe.Name)（$([math]::Round($exe.Length / 1MB, 1)) MB）"
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($exe.Name)" |
+            Set-Content packages/desktop/dist/SHA256SUMS.txt -Encoding ascii
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: zcode-desktop-windows-x64
+          path: |
+            packages/desktop/dist/*.exe
+            packages/desktop/dist/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: ${{ (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch') && 14 || 5 }}
+
+  publish:
+    needs:
+      - verify
+      - build-windows
+    runs-on: ubuntu-latest
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download installer artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: zcode-desktop-windows-x64
+          path: dist
+
+      - name: Publish prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(dist/*.exe dist/SHA256SUMS.txt)
+          if [ ${#files[@]} -lt 2 ]; then
+            echo "Expected installer exe and SHA256SUMS.txt in dist/" >&2
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
+              --title "ZCode Desktop $TAG" --prerelease --generate-notes
+          fi

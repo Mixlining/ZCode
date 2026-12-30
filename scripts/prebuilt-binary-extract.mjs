@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -68,6 +69,24 @@ export function createWindowsZipExtractArgs(archivePath, extractDir) {
   ];
 }
 
+// Windows：Git Bash 可能把 GNU tar 前置到 PATH。像 bundled-npm-assets.mjs 这类跨盘解包场景
+// （归档在 D: 而临时 cwd 在 C:）会退回带盘符的绝对路径，GNU tar 会把 `D:` 当远程主机。
+// 固定解析系统自带 System32\tar.exe（bsdtar），缺失时 fail-fast，与 tarCommand.ts 保持一致。
+export function resolveHostTarCommand({
+  platform = process.platform,
+  systemRoot = process.env.SystemRoot,
+  exists = existsSync,
+} = {}) {
+  if (platform !== "win32") return "tar";
+  const system32Tar = join(systemRoot || "C:\\Windows", "System32", "tar.exe");
+  if (!exists(system32Tar)) {
+    throw new Error(
+      `System32 tar.exe missing (${system32Tar}); Windows archive extraction requires the OS-bundled bsdtar`,
+    );
+  }
+  return system32Tar;
+}
+
 export function extractPrebuiltArchive({ archivePath, archiveExt, extractDir, cwd }) {
   mkdirSync(extractDir, { recursive: true });
   if (archiveExt === "zip") {
@@ -82,7 +101,7 @@ export function extractPrebuiltArchive({ archivePath, archiveExt, extractDir, cw
 
   const tarCwd = cwd ?? process.cwd();
   runCommand(
-    "tar",
+    resolveHostTarCommand(),
     ["-xzf", resolveTarArchiveArg(archivePath, tarCwd), "-C", toTarPosixPath(extractDir)],
     { cwd: tarCwd },
   );
