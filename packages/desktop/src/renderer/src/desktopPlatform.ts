@@ -1,6 +1,7 @@
 import { recordArmsCustomEventForE2E } from "@zcode/ui";
 import {
   DesktopCommandIds,
+  OS_SHELL_INTEGRATION_DISABLED,
   buildLocalMediaPreviewUrl,
   resolveLocaleFromLanguageTag,
   unwrapRemoteWorkspaceBindResult,
@@ -163,7 +164,9 @@ export function createDesktopPlatform(options: {
       return window.zcode.onOpenWorkspace?.(handler) ?? (() => {});
     },
     onOpenWorkspacePath: (handler) => window.zcode.onOpenWorkspacePath?.(handler) ?? (() => {}),
-    onOpenAttachmentPaths: (handler) => window.zcode.onOpenAttachmentPaths?.(handler) ?? (() => {}),
+    onOpenAttachmentPaths: OS_SHELL_INTEGRATION_DISABLED
+      ? undefined
+      : (handler) => window.zcode.onOpenAttachmentPaths?.(handler) ?? (() => {}),
     onOpenFeedbackDialog: (handler) => window.zcode.onOpenFeedbackDialog?.(handler) ?? (() => {}),
     onOpenTicketsPanel: (handler) => window.zcode.onOpenTicketsPanel?.(handler) ?? (() => {}),
     onWindowFullscreenChanged: (handler) => window.zcode.onWindowFullscreenChanged(handler),

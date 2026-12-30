@@ -304,3 +304,14 @@ it("prepare:preinstalled-entry-shim 使用 --ensure 以复用有效的 CMake 产
 
   expect(desktopPackage.scripts?.["prepare:preinstalled-entry-shim"]).toContain("--ensure");
 });
+
+it.each(["win32", "darwin", "linux"])(
+  "%s 打包配置永久禁用系统文件关联与 zcode:// 协议声明",
+  async (platform) => {
+    vi.stubEnv("ZCODE_TARGET_OS", platform);
+    const { default: config } = await import("../electron-builder.config.js");
+
+    expect(config.fileAssociations).toBeUndefined();
+    expect(config.protocols).toBeUndefined();
+  },
+);

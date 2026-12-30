@@ -1,4 +1,5 @@
 /* oxlint-disable eslint(max-lines) -- 附件采集、分 scope 上传调度和生命周期必须在同一 hook 中原子收口。 */
+import { OS_SHELL_INTEGRATION_DISABLED } from "@zcode/shared";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { registerImageComposerTarget } from "@/image-preview-editor/index.js";
 import { toast } from "@/components/ui/toast.js";
@@ -812,7 +813,13 @@ export function useComposerAttachments(
   }, [listenAddToChatEvents, disabled, addAttachmentFiles, scopeKey]);
 
   useEffect(() => {
-    if (!listenAddToChatEvents || disabled || !platform.onOpenAttachmentPaths) return;
+    if (
+      OS_SHELL_INTEGRATION_DISABLED ||
+      !listenAddToChatEvents ||
+      disabled ||
+      !platform.onOpenAttachmentPaths
+    )
+      return;
     // 系统「用 ZCode 打开」的文件只进聚焦会话的输入框，按本地路径加成附件、不发送
     // （docs/desktop/open-file-with-zcode.md）。没有聚焦输入框时 preload 先缓存，订阅后回放。
     return platform.onOpenAttachmentPaths((paths) => {

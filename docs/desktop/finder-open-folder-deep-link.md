@@ -1,5 +1,7 @@
 # Desktop Open Folder From System Context Menu
 
+> **本分支状态（系统右键菜单与 `zcode://` 协议永久禁用）**：按[定制化改造宪法](../../CUSTOMIZATION.md)要求，本分支通过编译期常量 `OS_SHELL_INTEGRATION_DISABLED` 永久短路禁用了 Windows 资源管理器文件夹/磁盘右键菜单注册表写入、macOS Finder 服务工作流安装与刷新，以及 `zcode://` 协议注册与外部深链路由。不写入任何系统配置的纯命令行启动参数 `--open-workspace <dir>` 继续保留。以下保留上游原设计说明以降低合并冲突。
+
 ## 背景
 
 系统文件管理器的文件夹右键菜单需要提供一个入口，把用户当前选中的本地文件夹交给 ZCode。该入口语义等同于主界面输入框上方空态菜单里的 `Open folder`：跳过目录选择弹窗，直接把指定目录作为 workspace 打开。

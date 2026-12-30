@@ -110,6 +110,7 @@ import type {
 } from "@zcode/shared";
 import {
   InternalChannels,
+  OS_SHELL_INTEGRATION_DISABLED,
   PlatformChannels,
   ZCODE_TELEMETRY_ENABLED,
   formatZCodeRendererProcessName,
@@ -228,14 +229,16 @@ ipcRenderer.on(PlatformChannels.OpenWorkspacePath, (_event: unknown, path: strin
   }
 });
 
-ipcRenderer.on(PlatformChannels.OpenAttachmentPaths, (_event: unknown, paths: string[]) => {
-  if (openAttachmentPathsCallbacks.size === 0) {
-    // 只有聚焦会话的输入框订阅；冷启动或切换会话的空档里先接住，等输入框订阅后回放。
-    pendingOpenAttachmentPaths.push(paths);
-    return;
-  }
-  for (const callback of openAttachmentPathsCallbacks) callback(paths);
-});
+if (!OS_SHELL_INTEGRATION_DISABLED) {
+  ipcRenderer.on(PlatformChannels.OpenAttachmentPaths, (_event: unknown, paths: string[]) => {
+    if (openAttachmentPathsCallbacks.size === 0) {
+      // 只有聚焦会话的输入框订阅；冷启动或切换会话的空档里先接住，等输入框订阅后回放。
+      pendingOpenAttachmentPaths.push(paths);
+      return;
+    }
+    for (const callback of openAttachmentPathsCallbacks) callback(paths);
+  });
+}
 
 ipcRenderer.on(PlatformChannels.ShareImport, (_event: unknown, payload: { shareCode: string }) => {
   if (shareImportCallbacks.size === 0) {
@@ -702,6 +705,9 @@ contextBridge.exposeInMainWorld("zcode", {
   },
   /** 注册系统「用 ZCode 打开」文件的回调，返回 disposer */
   onOpenAttachmentPaths: (callback: (paths: string[]) => void): (() => void) => {
+    if (OS_SHELL_INTEGRATION_DISABLED) {
+      return () => {};
+    }
     openAttachmentPathsCallbacks.add(callback);
     while (pendingOpenAttachmentPaths.length > 0) {
       const paths = pendingOpenAttachmentPaths.shift();

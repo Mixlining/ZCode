@@ -80,6 +80,13 @@ export const ZCODE_ARMS_RUM_ENDPOINT =
 /** 厂商自动更新永久禁用。 */
 export const ZCODE_AUTO_UPDATE_ENABLED: boolean = false;
 
+/**
+ * 桌面端系统壳层集成永久禁用：不向操作系统注册文件关联（fileAssociations）、
+ * 文件夹右键菜单（Windows 注册表 / macOS Finder Service）与 zcode:// 协议，
+ * 也不承接外部文件打开或 zcode:// 深链路由；仅保留纯命令行 --open-workspace 与应用内只读文件打开。
+ */
+export const OS_SHELL_INTEGRATION_DISABLED: boolean = true;
+
 /** 将本地运行态与编译期 ZCODE_ENV 映射为 ARMS 控制台识别的上报环境标签 */
 export function mapZCodeEnvToArmsRumEnv(runtimeEnv: ZCodeRuntimeEnv): ArmsRumEnv {
   return runtimeEnv !== "development" && ZCODE_ENV === "production" ? "prod" : "local";

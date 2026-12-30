@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import { toZhOrEnLocale, type Locale } from "@zcode/shared";
+import { OS_SHELL_INTEGRATION_DISABLED, toZhOrEnLocale, type Locale } from "@zcode/shared";
 
 const WORKFLOW_NAME = "Open in ZCode.workflow";
 const WORKFLOW_BUNDLE_ID = "dev.zcode.app.finder-open-workflow";
@@ -253,6 +253,11 @@ export function installFinderOpenFolderWorkflow(options: {
   logger: { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void };
   refreshServicesIndex?: () => void;
 }): void {
+  // 系统壳层集成永久禁用：禁止写入 macOS ~/Library/Services/Open in ZCode.workflow 或刷新 pbs。
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return;
+  }
+
   if (options.platform !== "darwin") {
     return;
   }

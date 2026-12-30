@@ -8,6 +8,7 @@ import {
   type Locale,
   type OAuthProviderId,
   type OAuthStateRegistration,
+  OS_SHELL_INTEGRATION_DISABLED,
   PlatformChannels,
 } from "@zcode/shared";
 import {
@@ -268,6 +269,11 @@ export async function handleOpenAttachmentPaths(
     authorizePreviewPath: (path: string) => Promise<string>;
   },
 ): Promise<void> {
+  // 系统壳层集成永久禁用：不 stat 外部文件、不授权本地预览协议、不缓存或投递附件 IPC。
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return;
+  }
+
   // 评审 CR-01（第三轮）：目标窗口必须在事件到达时就定下来。原来等异步 stat / 授权完成后才取，
   // 期间用户切换了 ZCode 窗口或又打开一个文件，附件会进到后来聚焦的窗口。
   const targetWindow = options.resolveApplicationWindow();
@@ -315,6 +321,11 @@ export function handleDeepLink(
   logger: { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void },
   options: DeepLinkWorkspaceGateOptions = {},
 ): boolean {
+  // 系统壳层集成永久禁用：不再路由外部 zcode:// 深链。
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return false;
+  }
+
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(url);
@@ -474,6 +485,11 @@ export function registerDeepLinkProtocol(
   },
   options: { iconPath?: string } = {},
 ) {
+  // 系统壳层集成永久禁用：不写入 Windows HKCU\Software\Classes\zcode 或 Linux .desktop / xdg-mime。
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return;
+  }
+
   const scheme = "zcode";
 
   // 外部 URL 必须位于 -- 后；否则 Windows 引号拆分可把 URL 内容变成 Electron 启动参数。
@@ -561,13 +577,15 @@ export function deliverPendingDeepLink(webContents: WebContents): boolean {
     webContents.send(PlatformChannels.OpenWorkspacePath, pendingOpenWorkspaceRequest.path);
     pendingOpenWorkspaceRequest = null;
   }
-  for (let index = 0; index < pendingOpenAttachmentRequests.length; ) {
-    const request = pendingOpenAttachmentRequests[index]!;
-    if (request.targetWebContentsId == null || request.targetWebContentsId === webContents.id) {
-      webContents.send(PlatformChannels.OpenAttachmentPaths, request.paths);
-      pendingOpenAttachmentRequests.splice(index, 1);
-    } else {
-      index += 1;
+  if (!OS_SHELL_INTEGRATION_DISABLED) {
+    for (let index = 0; index < pendingOpenAttachmentRequests.length; ) {
+      const request = pendingOpenAttachmentRequests[index]!;
+      if (request.targetWebContentsId == null || request.targetWebContentsId === webContents.id) {
+        webContents.send(PlatformChannels.OpenAttachmentPaths, request.paths);
+        pendingOpenAttachmentRequests.splice(index, 1);
+      } else {
+        index += 1;
+      }
     }
   }
   return hasPendingOAuthCallback;

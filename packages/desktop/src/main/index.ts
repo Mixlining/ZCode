@@ -303,6 +303,7 @@ import {
 } from "./embeddedBrowserPermissionUiBridge.js";
 import {
   mapZCodeEnvToArmsRumEnv,
+  OS_SHELL_INTEGRATION_DISABLED,
   PHONE_REMOTE_DISABLED,
   REMOTE_WORKSPACE_DISABLED,
   ZCODE_ARMS_RUM_ENDPOINT,
@@ -2556,15 +2557,15 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
   return win;
 }
 
-registerDeepLinkProtocol(logger, { iconPath: linuxDesktopIntegrationIconPath });
+// 系统壳层集成永久禁用：不注册 zcode:// 协议、open-file、open-url 或仅为其服务的窗口焦点监听。
+if (!OS_SHELL_INTEGRATION_DISABLED) {
+  registerDeepLinkProtocol(logger, { iconPath: linuxDesktopIntegrationIconPath });
+}
 
 // 系统「用 ZCode 打开」文件（docs/desktop/open-file-with-zcode.md）：文件放进当前会话输入框作为附件。
 // 从微信等外部应用打开时 ZCode 不在前台，getFocusedWindow() 为空；记下最近一次聚焦的主窗口，
 // 多窗口时附件进用户最后在用的那个窗口，而不是窗口列表里的第一个（评审 CR-01）。
 let lastFocusedMainWindow: BrowserWindow | null = null;
-app.on("browser-window-focus", (_event, win) => {
-  if (getMainApplicationWindows().includes(win)) lastFocusedMainWindow = win;
-});
 function resolveOpenAttachmentTargetWindow(): BrowserWindow | null {
   const windows = getMainApplicationWindows();
   const focused = BrowserWindow.getFocusedWindow();
@@ -2575,7 +2576,7 @@ function resolveOpenAttachmentTargetWindow(): BrowserWindow | null {
   return windows[0] ?? null;
 }
 function routeOpenAttachmentPaths(paths: readonly string[], source: string): void {
-  if (paths.length === 0) return;
+  if (OS_SHELL_INTEGRATION_DISABLED || paths.length === 0) return;
   if (forceUpdateMainWindowCreationBlocked) {
     logger.warn("[force-update] 已忽略强制升级期间的打开文件请求", { source });
     focusForceUpdateGateWindow();
@@ -2590,44 +2591,51 @@ function routeOpenAttachmentPaths(paths: readonly string[], source: string): voi
     authorizePreviewPath: localMediaPreviewPathRegistry.authorize,
   });
 }
-// macOS 冷启动时 open-file 早于 ready，必须在这里（模块顶层）就注册，否则文件会丢。
-app.on("open-file", (event, path) => {
-  event.preventDefault();
-  routeOpenAttachmentPaths(extractOpenAttachmentPathsFromArgs(["", path]), "open-file");
-});
-// Windows / Linux 冷启动：文件关联把路径作为启动参数传进来。
-routeOpenAttachmentPaths(extractOpenAttachmentPathsFromArgs(process.argv), "startup-argv");
 
-app.on("open-url", (event, url) => {
-  event.preventDefault();
-  const workspacePath = extractOpenWorkspacePathFromDeepLinkUrl(url);
-  if (workspacePath && forceUpdateMainWindowCreationBlocked) {
-    logger.warn("[force-update] 已忽略强制升级期间的 open-url workspace 请求");
-    focusForceUpdateGateWindow();
-    return;
-  }
-  if (workspacePath && getApplicationWindowsExcludingCuaIndicator().length === 0) {
-    // macOS 冷启动 Finder Service 会先触发 open-url，再创建首窗。
-    // 把目标目录按 deep link 来源记录，首窗 bootstrap 前仍要走确认 gate。
-    startupOpenWorkspaceRequest = { path: workspacePath, source: "deep-link" };
-    if (app.isReady()) {
-      void primaryWindowCoordinator.ensurePrimaryWindow("open-url-workspace");
-    }
-    return;
-  }
-  handleDeepLink(url, logger, {
-    confirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
-    resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
+if (!OS_SHELL_INTEGRATION_DISABLED) {
+  app.on("browser-window-focus", (_event, win) => {
+    if (getMainApplicationWindows().includes(win)) lastFocusedMainWindow = win;
   });
-});
+  // macOS 冷启动时 open-file 早于 ready，必须在这里（模块顶层）就注册，否则文件会丢。
+  app.on("open-file", (event, path) => {
+    event.preventDefault();
+    routeOpenAttachmentPaths(extractOpenAttachmentPathsFromArgs(["", path]), "open-file");
+  });
+  // Windows / Linux 冷启动：文件关联把路径作为启动参数传进来。
+  routeOpenAttachmentPaths(extractOpenAttachmentPathsFromArgs(process.argv), "startup-argv");
+
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    const workspacePath = extractOpenWorkspacePathFromDeepLinkUrl(url);
+    if (workspacePath && forceUpdateMainWindowCreationBlocked) {
+      logger.warn("[force-update] 已忽略强制升级期间的 open-url workspace 请求");
+      focusForceUpdateGateWindow();
+      return;
+    }
+    if (workspacePath && getApplicationWindowsExcludingCuaIndicator().length === 0) {
+      // macOS 冷启动 Finder Service 会先触发 open-url，再创建首窗。
+      // 把目标目录按 deep link 来源记录，首窗 bootstrap 前仍要走确认 gate。
+      startupOpenWorkspaceRequest = { path: workspacePath, source: "deep-link" };
+      if (app.isReady()) {
+        void primaryWindowCoordinator.ensurePrimaryWindow("open-url-workspace");
+      }
+      return;
+    }
+    handleDeepLink(url, logger, {
+      confirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
+      resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
+    });
+  });
+}
 const gotTheLock = app.requestSingleInstanceLock(createDeepLinkSingleInstanceData(process.argv));
 if (!gotTheLock) {
   app.quit();
 }
 app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
-  const openAttachmentPaths =
-    extractOpenAttachmentPathsFromSingleInstanceData(additionalData) ??
-    extractOpenAttachmentPathsFromArgs(argv);
+  const openAttachmentPaths = OS_SHELL_INTEGRATION_DISABLED
+    ? []
+    : (extractOpenAttachmentPathsFromSingleInstanceData(additionalData) ??
+      extractOpenAttachmentPathsFromArgs(argv));
   // 附件和 deep link / 打开目录可能在同一次启动里一起来（第二实例数据两样都带），
   // 早退会把 deep link 丢掉（OAuth、支付回调不处理），所以两样都处理：先路由 deep link / 目录，再投递附件。
   const handledWorkspaceRequest = handleSecondInstanceWorkspaceRequest({
@@ -2648,7 +2656,7 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
     logger,
     workspaceConfirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
   });
-  if (openAttachmentPaths.length > 0) {
+  if (!OS_SHELL_INTEGRATION_DISABLED && openAttachmentPaths.length > 0) {
     // 附件路由自己负责把目标窗口切到前台。
     routeOpenAttachmentPaths(openAttachmentPaths, "second-instance");
     return;
@@ -2816,20 +2824,22 @@ app.whenReady().then(async () => {
   // 预热曾在读取持久化语言之前启动，X-Client-Language 会带默认语言并进入 1 小时缓存；
   // 必须在 currentApplicationLocale 确定之后再启动。
   void desktopContextPromptRollout?.refresh();
-  installFinderOpenFolderWorkflow({
-    platform: process.platform,
-    locale: currentApplicationLocale,
-    homeDir: app.getPath("home"),
-    logger,
-  });
-  await installWindowsOpenFolderContextMenu({
-    platform: process.platform,
-    executablePath: process.execPath,
-    argv: process.argv,
-    isDefaultApp: Boolean(process.defaultApp),
-    locale: currentApplicationLocale,
-    logger,
-  });
+  if (!OS_SHELL_INTEGRATION_DISABLED) {
+    installFinderOpenFolderWorkflow({
+      platform: process.platform,
+      locale: currentApplicationLocale,
+      homeDir: app.getPath("home"),
+      logger,
+    });
+    await installWindowsOpenFolderContextMenu({
+      platform: process.platform,
+      executablePath: process.execPath,
+      argv: process.argv,
+      isDefaultApp: Boolean(process.defaultApp),
+      locale: currentApplicationLocale,
+      logger,
+    });
+  }
   try {
     await applyDesktopChromiumNetworkPolicies(session, bootstrapSettings ?? {}, logger);
   } catch (error) {
@@ -3005,22 +3015,24 @@ app.whenReady().then(async () => {
           win.webContents.send(PlatformChannels.ApplicationLocaleChanged, currentApplicationLocale);
         }
       }
-      installFinderOpenFolderWorkflow({
-        platform: process.platform,
-        locale: currentApplicationLocale,
-        homeDir: app.getPath("home"),
-        logger,
-      });
-      // Windows Explorer 右键菜单是注册表持久项，renderer 切换语言不会自动刷新。
-      // 这里跟 macOS Finder Service 一样在 locale 变化时重写菜单文案，避免继续显示旧语言。
-      await installWindowsOpenFolderContextMenu({
-        platform: process.platform,
-        executablePath: process.execPath,
-        argv: process.argv,
-        isDefaultApp: Boolean(process.defaultApp),
-        locale: currentApplicationLocale,
-        logger,
-      });
+      if (!OS_SHELL_INTEGRATION_DISABLED) {
+        installFinderOpenFolderWorkflow({
+          platform: process.platform,
+          locale: currentApplicationLocale,
+          homeDir: app.getPath("home"),
+          logger,
+        });
+        // Windows Explorer 右键菜单是注册表持久项，renderer 切换语言不会自动刷新。
+        // 这里跟 macOS Finder Service 一样在 locale 变化时重写菜单文案，避免继续显示旧语言。
+        await installWindowsOpenFolderContextMenu({
+          platform: process.platform,
+          executablePath: process.execPath,
+          argv: process.argv,
+          isDefaultApp: Boolean(process.defaultApp),
+          locale: currentApplicationLocale,
+          logger,
+        });
+      }
       configureDockMenu(
         () =>
           getDesktopMenuLabelByLocale(
@@ -3226,12 +3238,14 @@ app.whenReady().then(async () => {
     logger.warn("[architecture] 架构检测弹框失败:", error);
   });
 
-  const protocolUrl = extractDeepLinkUrlFromArgs(process.argv);
-  if (protocolUrl && startupDeepLinkConsumptionGate.shouldHandleReadyProtocolUrl(protocolUrl)) {
-    handleDeepLink(protocolUrl, logger, {
-      confirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
-      resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
-    });
+  if (!OS_SHELL_INTEGRATION_DISABLED) {
+    const protocolUrl = extractDeepLinkUrlFromArgs(process.argv);
+    if (protocolUrl && startupDeepLinkConsumptionGate.shouldHandleReadyProtocolUrl(protocolUrl)) {
+      handleDeepLink(protocolUrl, logger, {
+        confirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
+        resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
+      });
+    }
   }
 });
 

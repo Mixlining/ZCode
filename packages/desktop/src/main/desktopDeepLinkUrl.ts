@@ -1,4 +1,5 @@
 import { posix, win32 } from "node:path";
+import { OS_SHELL_INTEGRATION_DISABLED } from "@zcode/shared";
 import { hasAttachmentFileAssociationExtension } from "../../scripts/attachment-file-associations.mjs";
 
 const DEEP_LINK_SCHEME = "zcode";
@@ -188,6 +189,11 @@ function isCompleteDeepLinkUrl(value: string): boolean {
 }
 
 export function extractDeepLinkUrlFromArgs(args: readonly string[]): string | null {
+  // 系统壳层集成永久禁用：不解析外部 zcode:// 深链参数。
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return null;
+  }
+
   let fallbackMatch: string | null = null;
 
   for (const arg of buildArgCandidates(args)) {
@@ -258,6 +264,11 @@ export function extractOpenWorkspacePathFromArgs(args: readonly string[]): strin
  * 开发态 `electron .` 的入口参数和 --open-workspace 的目录都不会被当成附件。
  */
 export function extractOpenAttachmentPathsFromArgs(args: readonly string[]): string[] {
+  // 系统壳层集成永久禁用：不解析文件关联传入的附件路径参数。
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return [];
+  }
+
   const paths: string[] = [];
   for (let index = 1; index < args.length; index++) {
     const arg = args[index];
@@ -295,6 +306,10 @@ export function createDeepLinkSingleInstanceData(
 export function extractOpenAttachmentPathsFromSingleInstanceData(
   additionalData: unknown,
 ): string[] | null {
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return null;
+  }
+
   if (!additionalData || typeof additionalData !== "object") {
     return null;
   }
@@ -312,6 +327,10 @@ export function extractOpenAttachmentPathsFromSingleInstanceData(
 }
 
 export function extractDeepLinkUrlFromSingleInstanceData(additionalData: unknown): string | null {
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return null;
+  }
+
   if (!additionalData || typeof additionalData !== "object") {
     return null;
   }

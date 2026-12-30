@@ -1,5 +1,7 @@
 # Linux AppImage Deep Link 回调
 
+> **本分支状态（永久禁用）**：按[定制化改造宪法](../../CUSTOMIZATION.md)要求，本分支通过编译期常量 `OS_SHELL_INTEGRATION_DISABLED` 永久短路禁用了 `zcode://` 自定义协议的系统注册（含 Linux `.desktop` / `xdg-mime` 写入）与外部深链路由。以下保留上游原设计说明以降低合并冲突。
+
 ## 背景
 
 Linux `.deb` / `.rpm` 安装包会通过系统级 desktop entry 注册 `zcode://` 协议，登录回调可以稳定回到已安装应用。AppImage 直跑没有固定安装入口，ZCode 会在启动时写入用户级 `~/.local/share/applications/zcode.desktop`，让浏览器登录后的 `zcode://...` 能交给当前 AppImage（前提是系统中不存在系统级同 ID 条目，见下文"与系统安装共存"）。

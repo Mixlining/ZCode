@@ -95,6 +95,10 @@ const PREINSTALLED_ENTRY_SHIM = "preinstalled-entry-shim/zcode-preinstalled-entr
 // 与 packages/desktop/src/main/autoUpdater.ts 的 AUTO_UPDATE_HARD_DISABLED 保持同步：
 // 自动更新链路硬禁用时，不打包、断言或签名 zcode-update-signature.exe。
 const AUTO_UPDATE_HARD_DISABLED = true;
+// 与 packages/shared/src/env.ts 的 OS_SHELL_INTEGRATION_DISABLED 保持同步：
+// 永久禁用系统文件关联（fileAssociations）与自定义协议（protocols）打包登记，
+// 避免安装包改写 Windows 注册表 Software\Classes、macOS Info.plist 与 Linux .desktop MIME。
+const OS_SHELL_INTEGRATION_DISABLED = true;
 const WINDOWS_UPDATE_SIGNATURE = `windows-update-signature/${windowsUpdateSignatureFilename}`;
 const BROWSER_IMPORT_HELPER = `browser-import/${HELPER_FILENAME}`;
 const runtimeModuleLookupRoots = [
@@ -1099,18 +1103,22 @@ export default {
   // postinstall 会先优先复用 node-pty 自带的 Windows 预编译产物，其他平台再按需 electron-rebuild。
   // 打包阶段统一复用安装时准备好的原生文件，避免 electron-builder 再触发一轮不受控的本地编译。
   npmRebuild: false,
-  // OAuth deep link 协议注册（macOS 打包后需要 Info.plist 中声明 CFBundleURLTypes）
-  protocols: [
-    {
-      // 协议处理器的展示名之前使用小写 scheme，打包产物里的协议描述无法体现产品名。
-      // 展示名跟随安装包身份；scheme 仍保持 zcode，因此两个应用中最后注册者会成为默认 handler。
-      name: desktopProductIdentity.productName,
-      schemes: ["zcode"],
-    },
-  ],
-  // 「用 ZCode 打开」：向系统登记输入框支持的附件类型（备选程序，不抢默认），
-  // 文件交给主进程后放进当前会话输入框，见 docs/desktop/open-file-with-zcode.md。
-  fileAssociations: buildAttachmentFileAssociations(desktopProductIdentity.productName),
+  ...(OS_SHELL_INTEGRATION_DISABLED
+    ? {}
+    : {
+        // OAuth deep link 协议注册（macOS 打包后需要 Info.plist 中声明 CFBundleURLTypes）
+        protocols: [
+          {
+            // 协议处理器的展示名之前使用小写 scheme，打包产物里的协议描述无法体现产品名。
+            // 展示名跟随安装包身份；scheme 仍保持 zcode，因此两个应用中最后注册者会成为默认 handler。
+            name: desktopProductIdentity.productName,
+            schemes: ["zcode"],
+          },
+        ],
+        // 「用 ZCode 打开」：向系统登记输入框支持的附件类型（备选程序，不抢默认），
+        // 文件交给主进程后放进当前会话输入框，见 docs/desktop/open-file-with-zcode.md。
+        fileAssociations: buildAttachmentFileAssociations(desktopProductIdentity.productName),
+      }),
   mac: {
     minimumSystemVersion: "13.0.0",
     target: ["dmg", "zip"],

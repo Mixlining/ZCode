@@ -1,5 +1,7 @@
 # 用 ZCode 打开文件（系统文件关联）
 
+> **本分支状态（永久禁用）**：按[定制化改造宪法](../../CUSTOMIZATION.md)要求，本分支通过编译期常量 `OS_SHELL_INTEGRATION_DISABLED` 永久短路禁用了安装包 `fileAssociations` 登记、主进程 `open-file` / `argv` / `second-instance` 附件投递以及 Preload/UI `OpenAttachmentPaths` 订阅。应用内只读「打开 / 打开方式」菜单及输入框手动选择、粘贴、拖拽附件保持可用。以下保留上游原设计说明以降低合并冲突。
+
 ## 行为
 
 - 安装包向系统登记 ZCode 能打开输入框支持的附件类型，登记为备选程序，不抢系统默认打开程序。

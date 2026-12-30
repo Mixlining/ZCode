@@ -106,6 +106,7 @@ export {
   ZCODE_SITES_DISABLED,
   ZCODE_TELEMETRY_REPORT_ENDPOINT,
   ZCODE_AUTO_UPDATE_ENABLED,
+  OS_SHELL_INTEGRATION_DISABLED,
   mapZCodeEnvToArmsRumEnv,
   normalizeZCodeEnv,
   normalizeZCodeProductFlavor,

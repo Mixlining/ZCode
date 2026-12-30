@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
-import { toZhOrEnLocale, type Locale } from "@zcode/shared";
+import { OS_SHELL_INTEGRATION_DISABLED, toZhOrEnLocale, type Locale } from "@zcode/shared";
 
 const MENU_KEY_NAME = "ZCode.OpenInZCode";
 const DIRECTORY_MENU_KEY = `HKCU\\Software\\Classes\\Directory\\shell\\${MENU_KEY_NAME}`;
@@ -84,6 +84,11 @@ export async function installWindowsOpenFolderContextMenu(options: {
   locale: Locale;
   logger: Logger;
 }): Promise<void> {
+  // 系统壳层集成永久禁用：禁止拉起 reg.exe 写入 Directory / Drive 右键菜单注册表项。
+  if (OS_SHELL_INTEGRATION_DISABLED) {
+    return;
+  }
+
   if (options.platform !== "win32") {
     return;
   }
