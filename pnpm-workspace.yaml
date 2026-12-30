@@ -55,6 +55,36 @@ overrides:
   "hono@^4": "^4.13.28"
   # 在 v7 主版本内收口 electron-builder/@electron/rebuild/node-gyp 传递依赖 tar 的 Critical/High 漏洞，避免跨升 v8 破坏构建工具
   "tar@^7": "7.5.24"
+  # 收口 oxfmt@0.47.0 精确绑定的 tinypool@2.1.0 Critical RCE（GHSA-5gmw-xhrv-c9v3 / GHSA-85c8-ppgw-ccpr）
+  "oxfmt>tinypool": "2.2.0"
+  # 收口 conventional-changelog-writer 传递依赖 handlebars@4.7.9 Critical（GHSA-8r5x-fm3f-whwj / GHSA-p8wg-vrv2-v86f）
+  "handlebars@^4": "^4.7.10"
+  # 合一 shell-quote 并收口 react-devtools-core 传递依赖 Critical（GHSA-w7jw-789q-3m8p）
+  "shell-quote@^1": "^1.12.1"
+  # 收口 express 传递依赖 proxy-addr@2.0.7 Critical（GHSA-jqcg-44mw-7w3h）
+  "proxy-addr@^2": "^2.0.8"
+  # 合一 streamdown 与 @streamdown/mermaid 的 mermaid v11 并修复 9 项已知漏洞
+  "mermaid@^11": "^11.17.2"
+  # 收口 mermaid/recharts 传递依赖 es-toolkit@1.46.1 High 漏洞
+  "es-toolkit@^1": "^1.54.0"
+  # 收口 ajv 传递依赖 fast-uri@3.1.0 已知漏洞
+  "fast-uri@^3": "^3.1.9"
+  # 收口 express 传递依赖 body-parser@2.2.2 High/Low 漏洞
+  "body-parser@^2": "^2.4.0"
+  # 收口 qs@6.15.1 已知 Moderate 漏洞
+  "qs@^6": "^6.17.2"
+  # 收口 ip-address@10.1.0 已知漏洞
+  "ip-address@^10": "^10.7.8"
+  # 合一 protobufjs v7 并消除 13 项已知漏洞
+  "protobufjs@^7": "^7.6.6"
+  # 合一 @larksuiteoapi/node-sdk 与 @zcode/server 的 axios v1，消除残留的 1.22.0 双版本
+  "axios@^1": "^1.23.0"
+  # 收口 jsdom/cheerio/@electron/get 传递依赖 undici@7.25.0 已知漏洞
+  "undici@^7": "^7.30.5"
+  # 合一 release-it 与 node-gyp 的 undici v6 并消除 19 项已知漏洞
+  "undici@^6": "^6.29.2"
+  # 合一 nanoid v3 并消除 3 项 High 漏洞
+  "nanoid@^3": "^3.3.20"
 patchedDependencies:
   "@radix-ui/react-menu@2.1.16": patches/@radix-ui__react-menu@2.1.16.patch
   "@aiden0z/pptx-renderer@1.2.4": patches/@aiden0z__pptx-renderer@1.2.4.patch
