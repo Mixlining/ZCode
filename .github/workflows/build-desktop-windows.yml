@@ -68,8 +68,7 @@ jobs:
     env:
       # 只有 production 才得到 "ZCode" 身份与不带 _TEST 后缀的产物名。
       ZCODE_ENV: production
-      # Windows 安装包不嵌入 mock-cdn 远端资产；远程工作区在运行时按 CDN 拉取。
-      ZCODE_SKIP_REMOTE_ASSETS: "1"
+      # 随 Windows 安装包内置 linux-x64 / linux-arm64 zcode-server 离线资产（不依赖官方 CDN）。
       ZCODE_TARGET_OS: win32
       ZCODE_TARGET_ARCH: x64
       # 与 mise.toml 的 [env] 保持一致，直接从 Electron 官方 GitHub Releases 下载二进制。
@@ -82,6 +81,8 @@ jobs:
       ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.electron-builder-cache
       # 随包 npm tarball 放在 node_modules 之外，避免被 pnpm install 清理并便于单独缓存。
       ZCODE_BUNDLED_NPM_CACHE_DIR: ${{ github.workspace }}/.npm-cache/zcode-bundled-npm
+      # 远程 server-cli 的 Node 二进制与原生搜索工具缓存同样放在 node_modules 之外。
+      ZCODE_SERVER_CLI_CACHE_DIR: ${{ github.workspace }}/.npm-cache/zcode-server-cli
 
     steps:
       - name: Checkout
@@ -133,7 +134,8 @@ jobs:
           path: |
             packages/desktop/bundled-tools/win32-x64
             .npm-cache/zcode-bundled-npm
-          key: win-build-tools-${{ runner.os }}-x64-${{ hashFiles('scripts/build-windows-runtime-host.mjs', 'scripts/windows-runtime-host/**', 'packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs', 'packages/desktop/native/windows-preinstalled-entry-shim/**', 'scripts/windows-visual-studio.mjs', 'scripts/native-search-tools-config.mjs', 'scripts/prepare-native-search-tools.mjs', 'packages/desktop/scripts/bundled-npm-assets.mjs') }}
+            .npm-cache/zcode-server-cli
+          key: win-build-tools-${{ runner.os }}-x64-${{ hashFiles('scripts/build-windows-runtime-host.mjs', 'scripts/windows-runtime-host/**', 'packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs', 'packages/desktop/native/windows-preinstalled-entry-shim/**', 'scripts/windows-visual-studio.mjs', 'scripts/native-search-tools-config.mjs', 'scripts/prepare-native-search-tools.mjs', 'packages/desktop/scripts/bundled-npm-assets.mjs', 'packages/zcode-server-cli/src/contracts.ts') }}
           restore-keys: win-build-tools-${{ runner.os }}-x64-
 
       - name: Install dependencies

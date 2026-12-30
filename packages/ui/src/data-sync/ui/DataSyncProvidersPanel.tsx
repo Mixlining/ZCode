@@ -105,19 +105,24 @@ export function DataSyncProvidersPanel(props: {
           <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
         )}
         <span className="min-w-0 flex-1">{formatStatus(intl, display)}</span>
-        {/* 重试只在有 lane 且最近一次失败时出现：没有 lane 时没有可下发的会话。 */}
-        {failed ? (
+        {/* 显式一键点击同步：有 lane 且非加载/错误状态时均可点击推送（无自动同步、无撤销）。 */}
+        {display.kind !== "none" && display.kind !== "loading" && display.kind !== "error" ? (
           <Button
             type="button"
             data-testid="remote-sync-providers-retry"
-            variant="outline"
+            variant={failed ? "outline" : "default"}
             size="sm"
             className="shrink-0"
-            disabled={props.disabled}
+            disabled={props.disabled || display.kind === "running"}
             onClick={state.retry}
           >
-            <RefreshCw aria-hidden="true" />
-            {formatMessage({ id: "remoteSync.action.retry" })}
+            <RefreshCw
+              className={cn(display.kind === "running" && "animate-spin")}
+              aria-hidden="true"
+            />
+            {formatMessage({
+              id: failed ? "remoteSync.action.retry" : "remoteSync.action.syncProviders",
+            })}
           </Button>
         ) : null}
       </div>
@@ -173,7 +178,7 @@ export function DataSyncProvidersPanel(props: {
   );
 }
 
-/** 概览中模型提供商一行：勾选框不可用；最近一次失败显示「同步失败」，其他情况显示「自动同步」。 */
+/** 概览中模型提供商一行：勾选框不可用；右侧如实显示手动同步状态。 */
 export function DataSyncProvidersOverviewRow(props: {
   state: DataSyncProvidersState;
   label: string;
@@ -185,6 +190,14 @@ export function DataSyncProvidersOverviewRow(props: {
     props.state.retrying,
   );
   const failed = display.kind === "failed";
+  const statusMessageId =
+    display.kind === "running"
+      ? "remoteSync.overview.syncing"
+      : display.kind === "success"
+        ? "remoteSync.overview.synced"
+        : failed
+          ? "remoteSync.overview.syncFailed"
+          : "remoteSync.overview.notSynced";
   return (
     <div className="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-4 rounded-lg bg-background px-4 transition-colors hover:bg-surface-hover/50">
       <Checkbox
@@ -214,9 +227,7 @@ export function DataSyncProvidersOverviewRow(props: {
         </span>
         <span className="flex min-w-0 items-center justify-end gap-2 text-foreground-subtle">
           <span className={cn("truncate text-right", failed && "text-destructive")}>
-            {intl.formatMessage({
-              id: failed ? "remoteSync.overview.syncFailed" : "remoteSync.overview.autoSync",
-            })}
+            {intl.formatMessage({ id: statusMessageId })}
           </span>
           <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
         </span>

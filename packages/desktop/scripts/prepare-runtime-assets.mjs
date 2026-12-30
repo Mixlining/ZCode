@@ -31,10 +31,15 @@ const shouldPrepareWindowsCuaHelper =
 // 到屏幕底部，仍可用），所以无条件挂在 darwin 上不会让构建变脆。
 const shouldPrepareMacosWindowBounds = target.os === "darwin";
 
+// Windows 安装包默认一并构建并内置 linux-x64 / linux-arm64 远程服务资产（离线使用，不依赖官方 CDN）；
+// 本地开发或 CI 排障时可显式设置 ZCODE_SKIP_REMOTE_ASSETS=1 跳过。
+const shouldPrepareRemoteAssets = process.env.ZCODE_SKIP_REMOTE_ASSETS !== "1";
+
 // 本机桌面包不再内置 glm 原生二进制（prepare:glm），改为内置 agent 的 JS bundle（prepare:agent-bundle），
-// 运行时由 app 的 Electron Node runtime 执行。Source Server 资源由独立 stage:remote-assets 入口负责。
+// 运行时由 app 的 Electron Node runtime 执行。远端资产复用同一轮构建好的 zcode.cjs 与插件 dist。
 const localRuntimeScripts = [
   "prepare:agent-bundle",
+  ...(shouldPrepareRemoteAssets ? ["prepare:remote-assets"] : []),
   ...(target.os === "win32" ? ["prepare:windows-runtime-host"] : []),
   ...(shouldPrepareWindowsCuaHelper ? ["prepare:windows-cua-helper"] : []),
   ...(nativeSearchReleasePlan.enabled ? ["prepare:native-search"] : []),

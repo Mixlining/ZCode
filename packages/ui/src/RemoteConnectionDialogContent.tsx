@@ -146,6 +146,7 @@ export function RemoteConnectionSettingsStep({
   wslDistro,
   wslUser = "",
   wslDistros,
+  wslOptionsLoaded = false,
   dockerContainer,
   manualDockerContainer,
   serverUrl,
@@ -154,7 +155,9 @@ export function RemoteConnectionSettingsStep({
   serverWorkspacePath,
   dockerContainers,
   dockerAvailable,
+  dockerOptionsLoaded = false,
   sshConfigAliases,
+  sshConfigAliasesLoaded = false,
   sshConfigAliasesLoading,
   sshConfigAliasesError,
   selectedSshConfigAlias,
@@ -182,6 +185,8 @@ export function RemoteConnectionSettingsStep({
   onServerNameChange,
   onServerTokenChange,
   onServerWorkspacePathChange,
+  onSshConfigAliasesRefresh,
+  onWslDistrosRefresh,
   onDockerContainersRefresh,
   onApplySshConfigAlias,
   onClearSelectedSshConfigAlias,
@@ -202,6 +207,7 @@ export function RemoteConnectionSettingsStep({
   wslDistro: string;
   wslUser?: string;
   wslDistros: WSLDistro[];
+  wslOptionsLoaded?: boolean;
   dockerContainer: string;
   manualDockerContainer: string;
   serverUrl: string;
@@ -210,7 +216,9 @@ export function RemoteConnectionSettingsStep({
   serverWorkspacePath: string;
   dockerContainers: DockerContainerInfo[];
   dockerAvailable: boolean | null;
+  dockerOptionsLoaded?: boolean;
   sshConfigAliases: SSHConfigAliasOption[];
+  sshConfigAliasesLoaded?: boolean;
   sshConfigAliasesLoading: boolean;
   sshConfigAliasesError: string;
   selectedSshConfigAlias: string | null;
@@ -240,6 +248,8 @@ export function RemoteConnectionSettingsStep({
   onServerNameChange: (value: string) => void;
   onServerTokenChange: (value: string) => void;
   onServerWorkspacePathChange: (value: string) => void;
+  onSshConfigAliasesRefresh?: () => void;
+  onWslDistrosRefresh?: () => void;
   onDockerContainersRefresh?: () => void;
   onApplySshConfigAlias: (value: SSHConfigAliasOption) => void;
   onClearSelectedSshConfigAlias: () => void;
@@ -300,6 +310,12 @@ export function RemoteConnectionSettingsStep({
                 aliases={sshConfigAliases}
                 selectedAlias={selectedSshConfigAlias}
                 align="end"
+                loading={sshConfigAliasesLoading}
+                onOpenChange={(nextOpen) => {
+                  if (nextOpen) {
+                    onSshConfigAliasesRefresh?.();
+                  }
+                }}
                 onApply={(option) => {
                   onApplySshConfigAlias(option);
                   setAliasFocusToken((token) => token + 1);
@@ -309,7 +325,7 @@ export function RemoteConnectionSettingsStep({
                   type="button"
                   variant="ghost"
                   size="lg"
-                  disabled={loading || sshConfigAliasesLoading || sshConfigAliases.length === 0}
+                  disabled={loading || sshConfigAliasesLoading}
                   data-testid={TID_SSH_CONFIG_IMPORT}
                   className="text-remote-foreground-muted hover:text-foreground"
                 >
@@ -317,7 +333,7 @@ export function RemoteConnectionSettingsStep({
                   {intl.formatMessage({
                     id: sshConfigAliasesLoading
                       ? "common.loading"
-                      : sshConfigAliases.length === 0
+                      : sshConfigAliasesLoaded && sshConfigAliases.length === 0
                         ? "ssh.importEmpty"
                         : "ssh.importFromConfig",
                   })}
@@ -359,6 +375,7 @@ export function RemoteConnectionSettingsStep({
           wslDistro={wslDistro}
           wslUser={wslUser}
           wslDistros={wslDistros}
+          wslOptionsLoaded={wslOptionsLoaded}
           dockerContainer={dockerContainer}
           manualDockerContainer={manualDockerContainer}
           serverUrl={serverUrl}
@@ -367,7 +384,9 @@ export function RemoteConnectionSettingsStep({
           serverWorkspacePath={serverWorkspacePath}
           dockerContainers={dockerContainers}
           dockerAvailable={dockerAvailable}
+          dockerOptionsLoaded={dockerOptionsLoaded}
           sshConfigAliases={sshConfigAliases}
+          sshConfigAliasesLoaded={sshConfigAliasesLoaded}
           sshConfigAliasesLoading={sshConfigAliasesLoading}
           sshConfigAliasesError={sshConfigAliasesError}
           selectedSshConfigAlias={selectedSshConfigAlias}
@@ -391,6 +410,8 @@ export function RemoteConnectionSettingsStep({
           setServerName={onServerNameChange}
           setServerToken={onServerTokenChange}
           setServerWorkspacePath={onServerWorkspacePathChange}
+          refreshSshConfigAliases={onSshConfigAliasesRefresh}
+          refreshWslDistros={onWslDistrosRefresh}
           refreshDockerContainers={onDockerContainersRefresh}
         />
       </div>

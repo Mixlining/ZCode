@@ -8,6 +8,8 @@ import {
 } from "@zcode/provider";
 import { decodeProviderConfigFile, encodeProviderConfigFile } from "@zcode/provider-node";
 import {
+  CODING_PLAN_DISABLED,
+  ZCODE_VENDOR_ACTIONS_DISABLED,
   providerProvisioningEnvelopeSchema,
   OAUTH_SESSION_REVISION_KEY,
   providerProvisioningResultSchema,
@@ -34,7 +36,7 @@ const OAUTH_CREDENTIAL_KEYS = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDEN
 export interface ProviderProvisioningTargetOptions {
   readonly providerRuntime: ProviderRuntime;
   readonly personalRepository: PersonalProviderConfigRepository;
-  readonly accountProviderSource: Pick<AccountProviderService, "refresh">;
+  readonly accountProviderSource?: Pick<AccountProviderService, "refresh">;
   readonly credentialService: Pick<LocalCredentialService, "loadMany" | "updateMany">;
   readonly settingService: ISettingService;
   readonly personalConfigFilePath: string;
@@ -72,20 +74,21 @@ export function createProviderProvisioningTarget(
         }
 
         validateCredentialEntries(envelope);
+        const skipVendorOAuth = CODING_PLAN_DISABLED || ZCODE_VENDOR_ACTIONS_DISABLED;
         // schema v1 接受旧 Source 的账号 Key 字段，但新 Host 不再读取或应用它。
         // 旧/手工 Key 留在原 Store，避免升级同步误删其它客户端共享的凭据。
-        const oauthCredentials = envelope.credentials.filter(
-          (entry) => entry.scope === "oauth-session",
-        );
+        const oauthCredentials = skipVendorOAuth
+          ? []
+          : envelope.credentials.filter((entry) => entry.scope === "oauth-session");
         await options.providerRuntime.start();
-        const before = await captureBeforeState(envelope, options);
+        const before = await captureBeforeState(envelope, options, skipVendorOAuth);
         const personalUpdate = parsePersonalConfig(envelope);
         const applied: AppliedProvisioningState = {
           settings: false,
           settingsExpected: envelope.accountSettings,
           settingsVersion: Math.max(
             Date.now(),
-            (before.settings.providerFamilyDomainUpdatedAt ?? 0) + 1,
+            (before.settings?.providerFamilyDomainUpdatedAt ?? 0) + 1,
           ),
           credentials: null,
           personalConfig: false,
@@ -94,43 +97,45 @@ export function createProviderProvisioningTarget(
 
         let errorCode: ProviderProvisioningErrorCode = "target-write-failed";
         try {
-          // 先登记再写入：底层原子写即使在替换完成后才抛错，也必须进入回滚集合。
-          applied.settings = true;
-          await options.settingService.update(
-            {
-              providerFamilyDomainUpdatedAt: applied.settingsVersion,
-              providerFamilyDomain: envelope.accountSettings.providerFamilyDomain ?? undefined,
-              providerFamilyConnectionSelections:
-                envelope.accountSettings.providerFamilyConnectionSelections,
-            },
-            {
-              // 原因：Host 同步也与本地连接选择竞争，提交必须比较捕获的完整快照和版本。
-              providerFamilyDomain: before.settings.providerFamilyDomain,
-              providerFamilyConnectionSelections:
-                before.settings.providerFamilyConnectionSelections,
-              providerFamilyDomainUpdatedAt: before.settings.providerFamilyDomainUpdatedAt ?? 0,
-            },
-          );
+          if (!skipVendorOAuth && before.settings) {
+            // 先登记再写入：底层原子写即使在替换完成后才抛错，也必须进入回滚集合。
+            applied.settings = true;
+            await options.settingService.update(
+              {
+                providerFamilyDomainUpdatedAt: applied.settingsVersion,
+                providerFamilyDomain: envelope.accountSettings.providerFamilyDomain ?? undefined,
+                providerFamilyConnectionSelections:
+                  envelope.accountSettings.providerFamilyConnectionSelections,
+              },
+              {
+                // 原因：Host 同步也与本地连接选择竞争，提交必须比较捕获的完整快照和版本。
+                providerFamilyDomain: before.settings.providerFamilyDomain,
+                providerFamilyConnectionSelections:
+                  before.settings.providerFamilyConnectionSelections,
+                providerFamilyDomainUpdatedAt: before.settings.providerFamilyDomainUpdatedAt ?? 0,
+              },
+            );
 
-          const incomingCredentials = new Map(
-            oauthCredentials.map((credential) => [credential.key, credential.value]),
-          );
-          const credentials = Object.fromEntries(
-            Object.keys(before.credentials).map((key) => [
-              key,
-              incomingCredentials.get(key) ?? null,
-            ]),
-          );
-          // revision 属于目标进程的会话提交，不能重放 Source 旧代次制造 A→B→A。
-          // 同 syncId 已在前面零写入返回；每次真正应用都生成新的目标代次。
-          credentials[OAUTH_SESSION_REVISION_KEY] = randomUUID();
-          applied.credentials = credentials;
-          if (
-            !(await options.credentialService.updateMany(credentials, {
-              expected: before.credentials,
-            }))
-          ) {
-            throw new Error("OAuth 会话在同步期间被其它操作修改");
+            const incomingCredentials = new Map(
+              oauthCredentials.map((credential) => [credential.key, credential.value]),
+            );
+            const credentials = Object.fromEntries(
+              Object.keys(before.credentials).map((key) => [
+                key,
+                incomingCredentials.get(key) ?? null,
+              ]),
+            );
+            // revision 属于目标进程的会话提交，不能重放 Source 旧代次制造 A→B→A。
+            // 同 syncId 已在前面零写入返回；每次真正应用都生成新的目标代次。
+            credentials[OAUTH_SESSION_REVISION_KEY] = randomUUID();
+            applied.credentials = credentials;
+            if (
+              !(await options.credentialService.updateMany(credentials, {
+                expected: before.credentials,
+              }))
+            ) {
+              throw new Error("OAuth 会话在同步期间被其它操作修改");
+            }
           }
 
           applied.personalConfig = true;
@@ -143,7 +148,7 @@ export function createProviderProvisioningTarget(
           });
 
           errorCode = "target-refresh-failed";
-          await options.accountProviderSource.refresh("provider-provisioning");
+          await options.accountProviderSource?.refresh("provider-provisioning");
           const snapshot =
             await options.providerRuntime.registryService.refresh("provider-provisioning");
           // 失效默认只是新会话偏好；把它当同步硬条件会让正常 SSH 被旧模型/档位阻断。
@@ -192,7 +197,7 @@ export function createProviderProvisioningTarget(
 
 interface BeforeState {
   readonly personal: ProviderConfigLayerUpdate;
-  readonly settings: Awaited<ReturnType<ISettingService["get"]>>;
+  readonly settings: Awaited<ReturnType<ISettingService["get"]>> | null;
   readonly credentials: Readonly<Record<string, string | null>>;
 }
 
@@ -213,7 +218,19 @@ function parsePersonalConfig(envelope: ProviderProvisioningEnvelope): ProviderCo
 async function captureBeforeState(
   envelope: ProviderProvisioningEnvelope,
   options: ProviderProvisioningTargetOptions,
+  skipVendorOAuth: boolean,
 ): Promise<BeforeState> {
+  if (skipVendorOAuth) {
+    const personal = await readProvisionablePersonalConfig(
+      options.personalRepository,
+      options.personalConfigFilePath,
+    );
+    return {
+      personal,
+      settings: null,
+      credentials: {},
+    };
+  }
   const [personal, settings] = await Promise.all([
     readProvisionablePersonalConfig(options.personalRepository, options.personalConfigFilePath),
     options.settingService.get(),
@@ -271,7 +288,7 @@ async function rollback(
       errors.push(error);
     }
   }
-  if (applied.settings) {
+  if (applied.settings && before.settings) {
     try {
       const current = await options.settingService.get();
       const previousSettings = toProvisioningAccountSettings(before.settings);
@@ -304,7 +321,7 @@ async function rollback(
     return new Error(errors.map(formatError).join("；"));
   }
   try {
-    await options.accountProviderSource.refresh("provider-provisioning-rollback");
+    await options.accountProviderSource?.refresh("provider-provisioning-rollback");
     await options.providerRuntime.registryService.refresh("provider-provisioning-rollback");
   } catch (error) {
     return error instanceof Error ? error : new Error(String(error));

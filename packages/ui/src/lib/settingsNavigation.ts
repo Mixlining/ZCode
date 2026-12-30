@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- 设置导航意图集中管理 sessionStorage、事件桥接和解析校验，拆分会让一次性意图消费顺序更难保证。 */
+import { DATA_SYNC_DISABLED, REMOTE_WORKSPACE_DISABLED } from "@zcode/shared";
 import { logger } from "@/logger.js";
 
 export type SettingsSectionId =
@@ -55,10 +56,9 @@ const HIDDEN_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   // 工作区搜索（.zcodeignore）设置入口先隐藏：规则文件仍生效并可手动编辑，
   // 编辑页代码保留，放开时从这里移除即可。
   "workspaceFileSearch",
-  // 远程设备属远程 workspace 硬禁用域：导航不出现，跳转由 resolveSettingsSection 回落。
-  "remoteDevices",
-  // 数据同步页也须拦截直接跳转。
-  "dataSync",
+  // 远程设备与数据同步跟随编译期常量，不再硬编码隐藏。
+  ...(REMOTE_WORKSPACE_DISABLED ? (["remoteDevices"] as const) : []),
+  ...(DATA_SYNC_DISABLED ? (["dataSync"] as const) : []),
 ]);
 
 /** 项目菜单 › Worktrees 的落点：预选项目所在设备与该项目（docs/git/worktree.md §3.10）。 */

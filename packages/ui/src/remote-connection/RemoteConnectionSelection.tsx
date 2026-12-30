@@ -83,6 +83,9 @@ export function RemoteConnectionSelection({
   onSelectAlias,
   onSelectTarget,
   onNewConnection,
+  onProbeSshAliases,
+  onProbeWslDistros,
+  onProbeDockerContainers,
   remoteConversationWorkspaceBySourceServerId,
 }: {
   snapshot: SourceServerManagementSnapshot | null;
@@ -97,6 +100,9 @@ export function RemoteConnectionSelection({
   onSelectAlias: (alias: SSHConfigAliasOption) => void;
   onSelectTarget: (target: RemoteTarget) => void;
   onNewConnection: (kind: RemoteTarget["kind"]) => void;
+  onProbeSshAliases?: () => void;
+  onProbeWslDistros?: () => void;
+  onProbeDockerContainers?: () => void;
   remoteConversationWorkspaceBySourceServerId: AppSettingsConversationWorkspaceMap;
 }) {
   const { intl } = useZCodeIntl();
@@ -285,6 +291,46 @@ export function RemoteConnectionSelection({
           <p role="status" className="text-ui-sm text-warning">
             {intl.formatMessage({ id: "remote.optionsLoadFailed" })}
           </p>
+        ) : null}
+        {onProbeSshAliases || onProbeWslDistros || onProbeDockerContainers ? (
+          <div className="flex flex-wrap gap-2">
+            {onProbeSshAliases ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={loading}
+                onClick={onProbeSshAliases}
+              >
+                <ServerIcon className="size-3.5" />
+                {intl.formatMessage({ id: "remote.selection.probeSsh" })}
+              </Button>
+            ) : null}
+            {onProbeWslDistros && availableKinds.includes("wsl") ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={loading}
+                onClick={onProbeWslDistros}
+              >
+                <TerminalIcon className="size-3.5" />
+                {intl.formatMessage({ id: "remote.selection.probeWsl" })}
+              </Button>
+            ) : null}
+            {onProbeDockerContainers && availableKinds.includes("docker") ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={loading}
+                onClick={onProbeDockerContainers}
+              >
+                <BoxIcon className="size-3.5" />
+                {intl.formatMessage({ id: "remote.selection.probeDocker" })}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
         <div className="flex flex-wrap gap-2 border-t border-border pt-3">
           {availableKinds.map((kind) => (

@@ -164,6 +164,8 @@ export function SshConfigAliasPicker({
   selectedAlias,
   includeNoneOption = false,
   align = "start",
+  loading = false,
+  onOpenChange,
   onApply,
   onClear,
   children,
@@ -173,6 +175,8 @@ export function SshConfigAliasPicker({
   /** 编辑连接的下拉保留「不使用别名」；新建表单用关联标签的 × 解除。 */
   includeNoneOption?: boolean;
   align?: "start" | "end";
+  loading?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onApply: (option: SSHConfigAliasOption) => void;
   onClear?: () => void;
   children: ReactNode;
@@ -211,7 +215,13 @@ export function SshConfigAliasPicker({
   }, [open, selectedAlias, aliases.length]);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      }}
+    >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent align={align} sideOffset={6} className="w-80 gap-0 bg-menu p-0">
         <Command className="bg-transparent p-0 text-foreground">
@@ -226,9 +236,16 @@ export function SshConfigAliasPicker({
             className="max-h-60 overscroll-contain"
             onWheel={handleListWheel}
           >
-            <CommandEmpty className="px-4 py-5 text-remote-foreground-muted">
-              {intl.formatMessage({ id: "ssh.configAliasEmpty" })}
-            </CommandEmpty>
+            {loading ? (
+              <div className="flex min-h-8 items-center gap-2 px-4 py-3 text-ui-sm text-remote-foreground-muted">
+                <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
+                <span className="truncate">{intl.formatMessage({ id: "common.loading" })}</span>
+              </div>
+            ) : (
+              <CommandEmpty className="px-4 py-5 text-remote-foreground-muted">
+                {intl.formatMessage({ id: "ssh.configAliasEmpty" })}
+              </CommandEmpty>
+            )}
             <CommandGroup className="p-1">
               {includeNoneOption ? (
                 <CommandItem
@@ -358,6 +375,7 @@ export function RemoteConnectionFields({
   wslDistro,
   wslUser = "",
   wslDistros,
+  wslOptionsLoaded = false,
   dockerContainer,
   manualDockerContainer,
   serverUrl,
@@ -366,12 +384,16 @@ export function RemoteConnectionFields({
   serverWorkspacePath,
   dockerContainers,
   dockerAvailable,
+  dockerOptionsLoaded = false,
   sshConfigAliases,
+  sshConfigAliasesLoaded = false,
   sshConfigAliasesLoading,
   sshConfigAliasesError,
   selectedSshConfigAlias,
   runtimeOptionsLoading,
   remoteWorkspaceSessions = [],
+  refreshSshConfigAliases,
+  refreshWslDistros,
   refreshDockerContainers,
   applySshConfigAlias,
   clearSelectedSshConfigAlias,
@@ -420,6 +442,7 @@ export function RemoteConnectionFields({
   wslDistro: string;
   wslUser?: string;
   wslDistros: WSLDistro[];
+  wslOptionsLoaded?: boolean;
   dockerContainer: string;
   manualDockerContainer: string;
   serverUrl: string;
@@ -428,12 +451,16 @@ export function RemoteConnectionFields({
   serverWorkspacePath: string;
   dockerContainers: DockerContainerInfo[];
   dockerAvailable: boolean | null;
+  dockerOptionsLoaded?: boolean;
   sshConfigAliases: SSHConfigAliasOption[];
+  sshConfigAliasesLoaded?: boolean;
   sshConfigAliasesLoading: boolean;
   sshConfigAliasesError: string;
   selectedSshConfigAlias: string | null;
   runtimeOptionsLoading: boolean;
   remoteWorkspaceSessions?: RemoteWorkspaceSessionEntry[];
+  refreshSshConfigAliases?: () => void;
+  refreshWslDistros?: () => void;
   refreshDockerContainers?: () => void;
   applySshConfigAlias: (value: SSHConfigAliasOption) => void;
   clearSelectedSshConfigAlias: () => void;
@@ -482,9 +509,11 @@ export function RemoteConnectionFields({
     ? intl.formatMessage({ id: "common.loading" })
     : (selectedSshAliasOption?.alias ??
       selectedSshConfigAlias ??
-      (sshConfigAliases.length === 0
-        ? intl.formatMessage({ id: "ssh.configAliasEmpty" })
-        : intl.formatMessage({ id: "ssh.configAliasPlaceholder" })));
+      (!sshConfigAliasesLoaded
+        ? intl.formatMessage({ id: "ssh.configAliasClickToLoad" })
+        : sshConfigAliases.length === 0
+          ? intl.formatMessage({ id: "ssh.configAliasEmpty" })
+          : intl.formatMessage({ id: "ssh.configAliasPlaceholder" })));
   // Bugfix: 空下拉列表曾固定显示「选择正在运行的容器」，下拉又盖住选择器下方的原因提示，
   // 用户看不到为什么没有候选。空列表与下方提示共用同一条原因文案。
   const dockerContainerEmptyText = runtimeOptionsError
@@ -554,6 +583,12 @@ export function RemoteConnectionFields({
         aliases={sshConfigAliases}
         selectedAlias={selectedSshConfigAlias}
         includeNoneOption
+        loading={sshConfigAliasesLoading}
+        onOpenChange={(nextOpen) => {
+          if (nextOpen) {
+            refreshSshConfigAliases?.();
+          }
+        }}
         onApply={applySshConfigAlias}
         onClear={clearSelectedSshConfigAlias}
       >
@@ -561,9 +596,7 @@ export function RemoteConnectionFields({
           type="button"
           variant="outline"
           size="lg"
-          disabled={
-            sshConfigAliasesLoading || (sshConfigAliases.length === 0 && !selectedSshConfigAlias)
-          }
+          disabled={sshConfigAliasesLoading}
           id={`${fieldId}-ssh-alias`}
           data-testid={TID_SSH_CONFIG_ALIAS_SELECT}
           className="h-9 w-full max-w-80 justify-between rounded-lg border-input-border bg-input px-3 text-ui-base font-normal hover:border-input-border-hover hover:bg-input aria-expanded:border-input-border-focused aria-expanded:bg-input-focused"
@@ -976,16 +1009,33 @@ export function RemoteConnectionFields({
             <FieldLabel htmlFor={`${fieldId}-wsl-distro`}>
               {intl.formatMessage({ id: "wsl.distro" })}
             </FieldLabel>
-            <Input
-              id={`${fieldId}-wsl-distro`}
-              size="lg"
-              className="h-9 text-ui-base"
-              value={wslDistro}
-              onChange={(event) => setWslDistro(event.target.value)}
-              placeholder={intl.formatMessage({ id: "wsl.defaultDistro" })}
-              data-testid={TID_WSL_DISTRO_SELECT}
-              list={`${fieldId}-wsl-options`}
-            />
+            <div className="flex items-center gap-2">
+              <Input
+                id={`${fieldId}-wsl-distro`}
+                size="lg"
+                className="h-9 flex-1 text-ui-base"
+                value={wslDistro}
+                onChange={(event) => setWslDistro(event.target.value)}
+                placeholder={intl.formatMessage({ id: "wsl.defaultDistro" })}
+                data-testid={TID_WSL_DISTRO_SELECT}
+                list={`${fieldId}-wsl-options`}
+              />
+              {refreshWslDistros ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="h-9 shrink-0 px-3 text-ui-sm"
+                  disabled={runtimeOptionsLoading}
+                  onClick={() => refreshWslDistros()}
+                >
+                  {runtimeOptionsLoading ? (
+                    <LoaderCircle className="size-3.5 animate-spin" />
+                  ) : null}
+                  {intl.formatMessage({ id: "wsl.probeAction" })}
+                </Button>
+              ) : null}
+            </div>
             <datalist id={`${fieldId}-wsl-options`}>
               {wslDistros.map((distro) => (
                 <option key={distro.name} value={distro.name} />
@@ -996,14 +1046,16 @@ export function RemoteConnectionFields({
                 ? intl.formatMessage({ id: "wsl.loading" })
                 : runtimeOptionsError
                   ? intl.formatMessage({ id: "remote.optionsLoadFailed" })
-                  : wslDistros.length > 0
-                    ? intl.formatMessage(
-                        { id: "wsl.detectedCount" },
-                        {
-                          count: String(wslDistros.length),
-                        },
-                      )
-                    : intl.formatMessage({ id: "wsl.noDistros" })}
+                  : !wslOptionsLoaded
+                    ? intl.formatMessage({ id: "wsl.probeHint" })
+                    : wslDistros.length > 0
+                      ? intl.formatMessage(
+                          { id: "wsl.detectedCount" },
+                          {
+                            count: String(wslDistros.length),
+                          },
+                        )
+                      : intl.formatMessage({ id: "wsl.noDistros" })}
             </FieldHint>
           </div>
           <div>
@@ -1144,8 +1196,10 @@ export function RemoteConnectionFields({
                 </PopoverContent>
               </Popover>
               <FieldError id={errorId("docker")} message={errorOf("docker")} />
-              {/* 限制信息放到选择器下方：区分 Docker 不可用、发现失败与没有运行中的容器（RDUX-27）。 */}
-              {runtimeOptionsLoading ? null : runtimeOptionsError || dockerAvailable === false ? (
+              {/* 限制信息放到选择器下方：未探测前提示按需检测，避免误报没有运行中的容器（RDUX-27）。 */}
+              {runtimeOptionsLoading ? null : !dockerOptionsLoaded ? (
+                <FieldHint>{intl.formatMessage({ id: "docker.probeHint" })}</FieldHint>
+              ) : runtimeOptionsError || dockerAvailable === false ? (
                 <FieldHint tone="warning">{dockerContainerEmptyText}</FieldHint>
               ) : dockerContainers.length === 0 ? (
                 <FieldHint>{dockerContainerEmptyText}</FieldHint>

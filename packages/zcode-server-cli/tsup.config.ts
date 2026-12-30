@@ -32,7 +32,7 @@ export default defineConfig({
   platform: "node",
   // node:sqlite 只有带前缀的内置入口；tsup 去掉 node: 会错误加载第三方 sqlite 包。
   removeNodeProtocol: false,
-  target: "node22",
+  target: "node24",
   sourcemap: true,
   splitting: false,
   banner: {

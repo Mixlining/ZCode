@@ -206,10 +206,9 @@ export const buildCli = async ({
     outfile,
     platform: "node",
     sourcemap,
-    // target 取所有承载运行时里最低的 Node 版本：桌面用 Electron 内置 Node 24，
-    // 远端 SSH 复用已部署的独立 Node v22.16 跑同一份 zcode.cjs。降到 node22 保证这份产物
-    // 在两端都不会用到目标运行时不支持的语法/特性。
-    target: "node22",
+    // 桌面使用 Electron 44 内置 Node 24.24.0，远端 SSH / WSL / Docker 的独立 Node 也同步到 24.24.0，
+    // target 统一为 node24，保证两端产物运行时口径一致。
+    target: "node24",
     alias: resolveBuildAliases({ cliDirectory, rootDirectory }),
   });
 

@@ -65,6 +65,12 @@ const targetPlatform = getTargetPlatform();
 // 代码和完整供应链保留在显式 opt-in 后，便于未来恢复而不影响当前发布流程。
 const shouldPackageWindowsBrowserImportHelper =
   targetPlatform.os === "win32" && process.env.ZCODE_ENABLE_WINDOWS_BROWSER_IMPORT === "1";
+const shouldPackageRemoteAssets = process.env.ZCODE_SKIP_REMOTE_ASSETS !== "1";
+const REQUIRED_REMOTE_ASSET_FILES = [
+  "source-server-release.json",
+  "zcode-server-linux-x64.tar.gz",
+  "zcode-server-linux-arm64.tar.gz",
+];
 const builtinProviderConfig = await loadBuiltinProviderConfig();
 const desktopProductIdentity = resolveDesktopProductIdentity({
   ...process.env,
@@ -272,6 +278,25 @@ function assertPackagedCuaHelper(context) {
   );
   if (!existsSync(appPath)) {
     throw new Error(`Packaged ZCode is missing bundled Computer Use Helper: ${appPath}`);
+  }
+}
+
+function assertPackagedRemoteAssets(context) {
+  if (!shouldPackageRemoteAssets) return;
+  // extraResources 缺少源文件时 electron-builder 可能静默跳过；这里 fail-closed 保证离线远端资产完整。
+  const releaseDir = join(
+    resolvePackagedResourcesDir(context),
+    "remote-assets",
+    "releases",
+    buildMetadata.appVersion,
+  );
+  const missing = REQUIRED_REMOTE_ASSET_FILES.filter(
+    (fileName) => !existsSync(join(releaseDir, fileName)),
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `Packaged ZCode is missing bundled remote assets (${missing.join(", ")}) in ${releaseDir}`,
+    );
   }
 }
 const shouldEnableWindowsVsign =
@@ -843,6 +868,7 @@ export default {
     runTimedSync("afterPack:assertPackagedCuaSharp", () => assertPackagedCuaSharp(context));
     runTimedSync("afterPack:assertPackagedCuaKoffi", () => assertPackagedCuaKoffi(context));
     runTimedSync("afterPack:assertPackagedCuaHelper", () => assertPackagedCuaHelper(context));
+    runTimedSync("afterPack:assertPackagedRemoteAssets", () => assertPackagedRemoteAssets(context));
     runTimedSync("afterPack:assertPackagedMacElectronLocales", () =>
       assertPackagedMacElectronLocales(context),
     );
@@ -1030,6 +1056,16 @@ export default {
             from: `bundled-tools/${targetPlatform.key}/cua-helper/node_modules`,
             to: "tools/cua-helper/node_modules",
             filter: ["**/*", "!**/*.map"],
+          },
+        ]
+      : []),
+    ...(shouldPackageRemoteAssets
+      ? [
+          {
+            // 随安装包内置 linux-x64 / linux-arm64 远程服务资产，支持 WSL / Docker / Linux SSH 离线开箱即用。
+            from: `mock-cdn/releases/${buildMetadata.appVersion}`,
+            to: `remote-assets/releases/${buildMetadata.appVersion}`,
+            filter: REQUIRED_REMOTE_ASSET_FILES,
           },
         ]
       : []),

@@ -1,5 +1,6 @@
 import { access, chmod, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { ZCODE_SITES_DISABLED } from "@zcode/shared";
 import { createRuntimeManifest, type ServerTarget } from "../runtime/manifest.js";
 import { SERVER_CREDENTIAL_FORMAT } from "../contracts.js";
 import {
@@ -78,6 +79,8 @@ async function copyDirectoryIfPresent(
     .filter((entry) => entry.isDirectory() && entry.name.endsWith("-plugin"))
     .map((entry) => entry.name)
     .filter((name) => name !== "superpowers-plugin")
+    // ZCode Sites 在本分支永久禁用，不打入远端 zcode-server 发行包。
+    .filter((name) => !ZCODE_SITES_DISABLED || name !== "zcode-site-plugin")
     .sort();
   // Bug 原因：只按 "-plugin" 后缀识别官方插件，会把 checkout 残留的僵尸目录也算进去。CI 用
   // GIT_CLEAN_FLAGS "-e node_modules/" 跨 job 保留 node_modules，别的分支（例如把 zcode-cua-plugin

@@ -90,6 +90,7 @@ export type RemoteAssetDirs = Pick<
   ConnectOptions,
   "mockCdnDir" | "remoteCdnBaseUrl" | "remoteCdnBaseUrls" | "remoteCacheDir"
 > & {
+  bundledDir?: string;
   sourceServerArtifactPolicy?: SourceServerArtifactPolicy;
 };
 type LocalRuntimeEnv = Record<string, string | undefined>;
@@ -214,6 +215,15 @@ function resolveAvailableDevelopmentMockCdnDir(): string | undefined {
   return existsSync(releaseDir) ? mockCdnDir : undefined;
 }
 
+function resolveBundledRemoteAssetsDir(): string | undefined {
+  if (!isElectronAppPackaged()) {
+    return undefined;
+  }
+  const bundledDir = join(process.resourcesPath, "remote-assets");
+  const releaseDir = join(bundledDir, "releases", ZCODE_VERSION);
+  return existsSync(releaseDir) ? bundledDir : undefined;
+}
+
 function isTruthyEnvFlag(value: string | undefined): boolean {
   if (!value) {
     return false;
@@ -308,16 +318,13 @@ export function resolveRemoteAssetDirs(
   const remoteCdnBaseUrls = resolveRemoteCdnBaseUrls(options, localEnv);
   const remoteCdnBaseUrl = remoteCdnBaseUrls[0];
 
-  // remote 资源之前和 desktop 本地 provider 资源共用安装包内路径，
-  // 结果打包后会把整套 Linux 远程运行时一起塞进 .app，和“remote 资源走 CDN / mock-cdn”的职责边界冲突。
-  // 这里改成显式分流：开发态只读仓库里的 mock-cdn；生产态统一走 CDN + 本地缓存目录，
-  // 不再暴露任何安装包内 remote-assets 路径，避免 remote 资源再次被塞回安装包。
-  // 功能开关：开发态默认继续走 mock-cdn，只有显式打开开关才切到公网 CDN。
-  // 这样能兼容离线开发场景，同时允许在开发环境提前验证真实 CDN 下载链路。
+  // 打包态优先消费随安装包 extraResources 内置的 remote-assets（零外网、零官方 CDN）；
+  // 仅在用户显式配置自定义 URL（ZCODE_REMOTE_ASSET_CDN_BASE_URL）时透传远程地址。
   if (isElectronAppPackaged() || shouldUseRemoteCdnInDevelopment(localEnv)) {
+    const bundledDir = resolveBundledRemoteAssetsDir();
     return {
-      remoteCdnBaseUrl,
-      remoteCdnBaseUrls,
+      ...(bundledDir ? { bundledDir } : {}),
+      ...(remoteCdnBaseUrl ? { remoteCdnBaseUrl, remoteCdnBaseUrls } : {}),
       remoteCacheDir: resolveRemoteAssetCacheDir(localEnv),
     };
   }
@@ -328,8 +335,7 @@ export function resolveRemoteAssetDirs(
     // Bug 原因：ZCODE_ENV 表示测试/生产产品环境，dev:desktop 也可能取 production；
     // 同版本开发制品刷新必须由未打包 Electron 这一运行形态显式授权。
     sourceServerArtifactPolicy: "development-content-addressed",
-    remoteCdnBaseUrl,
-    remoteCdnBaseUrls,
+    ...(remoteCdnBaseUrl ? { remoteCdnBaseUrl, remoteCdnBaseUrls } : {}),
     remoteCacheDir: resolveRemoteAssetCacheDir(localEnv),
   };
 }

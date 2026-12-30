@@ -154,6 +154,12 @@ async function resolveRemoteDescriptor(
       releaseBases,
     };
   }
+  if (releaseBases.length === 0) {
+    // 本构建已移除官方厂商 CDN；未命中随包离线资产且未配置自定义源时立即给出明确指引。
+    throw new Error(
+      "未找到匹配的离线远程服务资产，且未配置自定义镜像地址（ZCODE_REMOTE_ASSET_CDN_BASE_URL）。当前安装包仅内置 linux-x64 / linux-arm64 资产；请使用默认「本地上传」模式连接 Linux / WSL / Docker，或自行配置自定义下载源。",
+    );
+  }
   const error = new Error("Unable to resolve Source Server release descriptor", {
     cause: lastError,
   });
@@ -312,11 +318,16 @@ async function resolveReleaseAsset(
   }
 
   if (installMode === "local-download-upload") {
-    // Bug 原因：开发态曾直接信任 gitignore 的 dist-release；同版本源码变化后仍会部署旧包。
-    // 现在只接受本轮 staging 写入 mock-cdn 且通过 descriptor SHA/size 校验的本地产物。
-    const localReleaseDirs = remoteAssets.mockCdnDir
-      ? [join(remoteAssets.mockCdnDir, "releases", ZCODE_VERSION)]
-      : [];
+    // 开发态读 mock-cdn，打包态读 extraResources 随包内置的 remote-assets；
+    // 两者均须通过 descriptor SHA-256 与大小校验，命中后零网络请求直接上传。
+    const localReleaseDirs = [
+      ...(remoteAssets.mockCdnDir
+        ? [join(remoteAssets.mockCdnDir, "releases", ZCODE_VERSION)]
+        : []),
+      ...(remoteAssets.bundledDir
+        ? [join(remoteAssets.bundledDir, "releases", ZCODE_VERSION)]
+        : []),
+    ];
     for (const releaseDir of localReleaseDirs) {
       const local = await resolveLocalDescriptor(releaseDir, target);
       if (!local) continue;

@@ -40,7 +40,7 @@ const buildResult = await build({
   outfile: "dist/remote/zcode-server.cjs",
   platform: "node",
   format: "cjs",
-  target: "node22",
+  target: "node24",
   plugins: [nativeAddonPlugin],
   external: REMOTE_SERVER_NATIVE_EXTERNALS,
   // CJS 环境没有 import.meta.url，通过 banner 注入等价变量，

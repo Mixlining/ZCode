@@ -69,7 +69,7 @@ export default defineConfig({
   platform: "node",
   // node:sqlite 只有带前缀的内置入口；tsup 去掉 node: 会错误加载第三方 sqlite 包。
   removeNodeProtocol: false,
-  target: "node22",
+  target: "node24",
   // workspace 包的 exports 指向 .ts 源码，node 运行时无法直接加载，需要 bundle 进来
   noExternal: [
     "@zcode/shared",

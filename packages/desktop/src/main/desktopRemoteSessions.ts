@@ -1041,7 +1041,7 @@ export function createRemoteWorkspaceSessionManager(options: {
         return;
       }
       if (parsed.data.type === HostResponseTypes.ProviderProvisioningSourceChanged) {
-        void providerProvisioningCoordinator.requestAll(parsed.data.trigger);
+        // 本分支关闭自动后台模型供应商同步，仅保留用户在「数据同步」中的显式一键同步按钮。
         return;
       }
       if (parsed.data.type === HostResponseTypes.ProviderProvisioningExecutionResult) {

@@ -3210,6 +3210,7 @@ const enUS: Record<string, string> = {
   "ssh.privateKeySelect": "Choose private key file",
   "ssh.configAlias": "SSH config alias (optional)",
   "ssh.configAliasPlaceholder": "No alias selected",
+  "ssh.configAliasClickToLoad": "Click to load SSH config",
   "ssh.configAliasSearchPlaceholder": "Search SSH config alias",
   "ssh.configAliasEmpty": "No SSH config aliases available on this machine.",
   "ssh.configAliasLoadFailed":
@@ -3241,6 +3242,9 @@ const enUS: Record<string, string> = {
   "remote.selection.docker": "Running containers",
   "remote.selection.empty": "No matching devices. Create a connection below.",
   "remote.selection.new.ssh": "New SSH connection",
+  "remote.selection.probeSsh": "Load SSH config",
+  "remote.selection.probeWsl": "Detect WSL",
+  "remote.selection.probeDocker": "Detect Docker",
   "remote.selection.new.wsl": "Enter WSL manually",
   "remote.selection.new.docker": "Enter Docker manually",
   "remote.selection.new.server": "Development Server",
@@ -3749,6 +3753,9 @@ const enUS: Record<string, string> = {
   "wsl.validation.invalidUser":
     "Linux user names cannot contain control characters, colons, slashes, or backslashes, and must be 64 characters or fewer.",
   "wsl.loading": "Detecting WSL distribution...",
+  "wsl.probeAction": "Detect WSL",
+  "wsl.probeHint":
+    "Click Detect WSL to list distributions, or enter a name / leave blank for the default distribution.",
   "wsl.detectedCount": "{count} distribution detected on this device.",
   "wsl.noDistros":
     "No WSL distribution were detected. You can still connect to the default distribution if WSL is installed.",
@@ -3757,6 +3764,7 @@ const enUS: Record<string, string> = {
   "docker.manualContainerHint":
     "If the running container list is incomplete, enter a container name or ID manually to connect.",
   "docker.selectContainer": "Choose a running container",
+  "docker.probeHint": "Click the selector above to detect running Docker containers.",
   "docker.loading": "Detecting running containers...",
   "docker.unavailable": "Docker is unavailable",
   "docker.noContainers": "No running containers",
@@ -9537,18 +9545,21 @@ const enUS: Record<string, string> = {
   "remoteSync.error.pushFailed": "Push failed: {error}",
   "remoteSync.category.providers": "Model providers",
   "remoteSync.category.providers.warning":
-    "This device's model configuration is the source of truth and syncs to the remote automatically after you save. API keys and sign-in state sync with it.",
+    "Click Sync to push custom model providers from this device to the remote device (one-way, no official account or OAuth credentials, no undo).",
+  "remoteSync.action.syncProviders": "Sync to remote",
   "remoteSync.overview.autoSync": "Auto sync",
+  "remoteSync.overview.notSynced": "Not synced",
+  "remoteSync.overview.syncing": "Syncing",
+  "remoteSync.overview.synced": "Synced",
   "remoteSync.overview.syncFailed": "Sync failed",
   "remoteSync.providers.empty": "No custom model providers on this device",
   "remoteSync.providers.apiKey": "API key {key}",
-  "remoteSync.providers.status.noLane":
-    "Syncs automatically after you open a project on this device",
-  "remoteSync.providers.status.running": "Syncing automatically…",
-  "remoteSync.providers.status.never": "Not synced automatically yet",
-  "remoteSync.providers.status.success": "Synced automatically {time}",
-  "remoteSync.providers.status.failed": "Automatic sync failed {time}: {reason}",
-  "remoteSync.providers.status.loadFailed": "Could not read the automatic sync status",
+  "remoteSync.providers.status.noLane": "Connect to this device to sync",
+  "remoteSync.providers.status.running": "Syncing…",
+  "remoteSync.providers.status.never": "Not synced yet",
+  "remoteSync.providers.status.success": "Synced {time}",
+  "remoteSync.providers.status.failed": "Sync failed {time}: {reason}",
+  "remoteSync.providers.status.loadFailed": "Could not read sync status",
   "remoteSync.providers.error.sourceReadFailed": "Could not read the local model configuration",
   "remoteSync.providers.error.targetCallFailed": "Could not reach the remote sync service",
   "remoteSync.providers.error.targetWriteFailed":

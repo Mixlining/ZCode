@@ -91,6 +91,10 @@ export function useRemoteConnectionForm({
   const [dockerOptionsLoaded, setDockerOptionsLoaded] = useState(false);
   const [dockerOptionsError, setDockerOptionsError] = useState("");
   const applyingSshAliasRef = useRef(false);
+  const sshAliasesActiveLoadIdRef = useRef(0);
+  const sshAliasesInFlightLoadIdRef = useRef<number | null>(null);
+  const wslOptionsActiveLoadIdRef = useRef(0);
+  const wslOptionsInFlightLoadIdRef = useRef<number | null>(null);
   const dockerOptionsActiveLoadIdRef = useRef(0);
   const dockerOptionsInFlightLoadIdRef = useRef<number | null>(null);
   const isLocalDevelopmentRuntime =
@@ -117,6 +121,10 @@ export function useRemoteConnectionForm({
   const readPreserveDraftOnOpen = useEffectEvent(() => preserveDraftOnOpen);
   useEffect(() => {
     const preserveDraftOnOpen = readPreserveDraftOnOpen();
+    sshAliasesActiveLoadIdRef.current += 1;
+    sshAliasesInFlightLoadIdRef.current = null;
+    wslOptionsActiveLoadIdRef.current += 1;
+    wslOptionsInFlightLoadIdRef.current = null;
     dockerOptionsActiveLoadIdRef.current += 1;
     dockerOptionsInFlightLoadIdRef.current = null;
 
@@ -201,26 +209,31 @@ export function useRemoteConnectionForm({
     [platform],
   );
 
-  useEffect(() => {
-    if (!open || (!discoverAll && kind !== "ssh") || sshConfigAliasesLoaded) {
+  const refreshSshConfigAliases = useCallback(() => {
+    if (
+      sshAliasesInFlightLoadIdRef.current != null &&
+      sshAliasesInFlightLoadIdRef.current === sshAliasesActiveLoadIdRef.current
+    ) {
       return;
     }
 
-    let cancelled = false;
+    const loadId = sshAliasesActiveLoadIdRef.current + 1;
+    sshAliasesActiveLoadIdRef.current = loadId;
+    sshAliasesInFlightLoadIdRef.current = loadId;
     setSshConfigAliasesLoading(true);
     setSshConfigAliasesError("");
 
     void (async () => {
       try {
         const aliases = await platform.listSSHConfigAliases();
-        if (cancelled) {
+        if (sshAliasesActiveLoadIdRef.current !== loadId) {
           return;
         }
 
         setSshConfigAliases(aliases);
         setSshConfigAliasesLoaded(true);
       } catch (runtimeError) {
-        if (cancelled) {
+        if (sshAliasesActiveLoadIdRef.current !== loadId) {
           return;
         }
 
@@ -228,17 +241,63 @@ export function useRemoteConnectionForm({
         setSshConfigAliasesLoaded(true);
         setSshConfigAliasesError(String(runtimeError));
       } finally {
-        if (!cancelled) {
+        if (sshAliasesInFlightLoadIdRef.current === loadId) {
+          sshAliasesInFlightLoadIdRef.current = null;
+        }
+        if (sshAliasesActiveLoadIdRef.current === loadId) {
           setSshConfigAliasesLoading(false);
         }
       }
     })();
+  }, [platform]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [discoverAll, kind, open, platform, sshConfigAliasesLoaded]);
+  const refreshWslDistros = useCallback(() => {
+    if (!isWindowsDesktop) {
+      return;
+    }
+    if (
+      wslOptionsInFlightLoadIdRef.current != null &&
+      wslOptionsInFlightLoadIdRef.current === wslOptionsActiveLoadIdRef.current
+    ) {
+      return;
+    }
 
+    const loadId = wslOptionsActiveLoadIdRef.current + 1;
+    wslOptionsActiveLoadIdRef.current = loadId;
+    wslOptionsInFlightLoadIdRef.current = loadId;
+    setWslOptionsLoading(true);
+    setWslOptionsError("");
+
+    void (async () => {
+      try {
+        const nextWslDistros = await platform.listWSLDistros();
+        if (wslOptionsActiveLoadIdRef.current !== loadId) {
+          return;
+        }
+
+        setWslDistros(nextWslDistros);
+        setWslOptionsLoaded(true);
+      } catch (runtimeError) {
+        if (wslOptionsActiveLoadIdRef.current !== loadId) {
+          return;
+        }
+
+        setWslDistros([]);
+        setWslOptionsLoaded(true);
+        setWslOptionsError(String(runtimeError));
+      } finally {
+        if (wslOptionsInFlightLoadIdRef.current === loadId) {
+          wslOptionsInFlightLoadIdRef.current = null;
+        }
+        if (wslOptionsActiveLoadIdRef.current === loadId) {
+          setWslOptionsLoading(false);
+        }
+      }
+    })();
+  }, [isWindowsDesktop, platform]);
+
+  // 严格按需探测：打开弹窗、切换连接类型均不自动读取 ~/.ssh/config、不 spawn wsl.exe 或 docker；
+  // 只有用户显式点击探测/展开选择或刷新入口时，才调用上方 refresh* 方法。
   useEffect(() => {
     if (
       !sshConfigAliasesLoaded ||
@@ -263,56 +322,16 @@ export function useRemoteConnectionForm({
   ]);
 
   useEffect(() => {
-    if (!open || (!discoverAll && kind !== "wsl") || !isWindowsDesktop || wslOptionsLoaded) {
-      return;
-    }
-
-    let cancelled = false;
-    setWslOptionsLoading(true);
-    setWslOptionsError("");
-
-    void (async () => {
-      try {
-        const nextWslDistros = await platform.listWSLDistros();
-        if (cancelled) {
-          return;
-        }
-
-        setWslDistros(nextWslDistros);
-        setWslOptionsLoaded(true);
-      } catch (runtimeError) {
-        if (cancelled) {
-          return;
-        }
-
-        setWslDistros([]);
-        setWslOptionsLoaded(true);
-        setWslOptionsError(String(runtimeError));
-      } finally {
-        if (!cancelled) {
-          setWslOptionsLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [discoverAll, isWindowsDesktop, kind, open, platform, wslOptionsLoaded]);
-
-  useEffect(() => {
-    if (!open || (!discoverAll && kind !== "docker") || dockerOptionsLoaded) {
-      return;
-    }
-
-    refreshDockerContainers({ clearContainersOnError: true });
-  }, [discoverAll, dockerOptionsLoaded, kind, open, refreshDockerContainers]);
-
-  useEffect(() => {
     return () => {
       if (!discoverAll) {
         // 刷新列表可能发生在首次发现完成后；失效边界必须跟随类型，不能跟随 loaded。
         // 否则手动刷新的迟到响应仍会清除用户在下一次表单中选定的容器。
+        sshAliasesActiveLoadIdRef.current += 1;
+        sshAliasesInFlightLoadIdRef.current = null;
+        setSshConfigAliasesLoading(false);
+        wslOptionsActiveLoadIdRef.current += 1;
+        wslOptionsInFlightLoadIdRef.current = null;
+        setWslOptionsLoading(false);
         dockerOptionsActiveLoadIdRef.current += 1;
         dockerOptionsInFlightLoadIdRef.current = null;
         setDockerOptionsLoading(false);
@@ -430,11 +449,14 @@ export function useRemoteConnectionForm({
     serverToken,
     serverWorkspacePath,
     sshConfigAliases,
+    sshConfigAliasesLoaded,
     sshConfigAliasesLoading,
     sshConfigAliasesError,
     selectedSshConfigAlias,
     dockerAvailable,
+    dockerOptionsLoaded,
     wslDistros,
+    wslOptionsLoaded,
     dockerContainers,
     availableKinds,
     setKind,
@@ -454,6 +476,8 @@ export function useRemoteConnectionForm({
     setServerName,
     setServerToken,
     setServerWorkspacePath,
+    refreshSshConfigAliases,
+    refreshWslDistros,
     // Bugfix: Docker 容器列表是运行态数据，之前只在进入 Docker 页时拉一次。
     // 下拉每次打开都通过这个回调按需刷新，避免用户看到已过期的容器列表。
     refreshDockerContainers: () => refreshDockerContainers({ clearContainersOnError: false }),

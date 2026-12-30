@@ -59,7 +59,7 @@ export async function main() {
         metafile: true,
         outfile,
         platform: "node",
-        target: "node22",
+        target: "node24",
         plugins: [
           createZodDedupePlugin({ expectedV4Version: await readZodBuildVersion() }),
           {

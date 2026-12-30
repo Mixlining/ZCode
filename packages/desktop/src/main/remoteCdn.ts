@@ -1,4 +1,4 @@
-import { ZCODE_VERSION, type ZCodeEnv } from "@zcode/shared";
+import { ZCODE_VENDOR_ACTIONS_DISABLED, ZCODE_VERSION, type ZCodeEnv } from "@zcode/shared";
 
 declare const __ZCODE_REMOTE_CDN_RELEASE_ROOTS__: readonly string[] | undefined;
 
@@ -53,11 +53,6 @@ export function resolveRemoteCdnBaseUrls(options: ResolveRemoteCdnOptions = {}):
     ? [REMOTE_CDN_RELEASE_ROOTS.domestic, REMOTE_CDN_RELEASE_ROOTS.overseas]
     : [REMOTE_CDN_RELEASE_ROOTS.overseas, REMOTE_CDN_RELEASE_ROOTS.domestic];
   const version = options.version ?? ZCODE_VERSION;
-
-  if (options.env === "test") {
-    return [`${TEST_REMOTE_CDN_RELEASE_ROOT}/${version}`];
-  }
-
   const configuredReleaseRoots =
     typeof __ZCODE_REMOTE_CDN_RELEASE_ROOTS__ === "undefined"
       ? []
@@ -68,6 +63,16 @@ export function resolveRemoteCdnBaseUrls(options: ResolveRemoteCdnOptions = {}):
     return configuredReleaseRoots.map(
       (releaseRoot) => `${normalizeBaseUrl(releaseRoot)}/${version}`,
     );
+  }
+
+  // 本分支禁止回退到官方厂商 CDN 或内网测试地址；未显式配置自定义镜像时返回空列表，
+  // 打包态统一消费随包内置的 remote-assets，缺失目标时由解析器显式报错。
+  if (ZCODE_VENDOR_ACTIONS_DISABLED) {
+    return [];
+  }
+
+  if (options.env === "test") {
+    return [`${TEST_REMOTE_CDN_RELEASE_ROOT}/${version}`];
   }
 
   return orderedReleaseRoots.map((releaseRoot) => `${releaseRoot}/${version}`);

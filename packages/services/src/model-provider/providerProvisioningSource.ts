@@ -2,6 +2,8 @@ import { createSystemCredentialCipher } from "@zcode/shared/credential-security"
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
+  CODING_PLAN_DISABLED,
+  ZCODE_VENDOR_ACTIONS_DISABLED,
   providerProvisioningEnvelopeSchema,
   OAUTH_LINKED_BIGMODEL_KEY,
   OAUTH_SESSION_REVISION_KEY,
@@ -59,17 +61,27 @@ export function createProviderProvisioningSource(
     createSystemCredentialCipher({ filePath: options.credentialFilePath });
   return {
     async read(syncId: string): Promise<ProviderProvisioningEnvelope> {
+      const skipVendorOAuth = CODING_PLAN_DISABLED || ZCODE_VENDOR_ACTIONS_DISABLED;
+      // 本分支永久禁用官方账号与 Coding Plan：绝不读取或导出任何 OAuth/JWT 凭据与账号设置，
+      // 仅导出用户自配的 personalConfig（自定义端点、API Key、自定义请求头、模型与默认选择）。
       const [personal, settings, credentials] = await Promise.all([
         readProvisionablePersonalConfig(options.personalRepository, options.personalConfigFilePath),
-        options.settingService.get(),
-        readProvisioningCredentials(options.credentialFilePath, cipher),
+        skipVendorOAuth ? Promise.resolve(null) : options.settingService.get(),
+        skipVendorOAuth
+          ? Promise.resolve<ProviderProvisioningCredentialEntry[]>([])
+          : readProvisioningCredentials(options.credentialFilePath, cipher),
       ]);
       // 默认与规则来自同一份持锁读取，不能把两次读取的值拼成不存在的配置版本。
       const personalConfig = encodeProviderConfigFile(personal).config;
-      const accountSettings = {
-        providerFamilyDomain: settings.providerFamilyDomain ?? null,
-        providerFamilyConnectionSelections: settings.providerFamilyConnectionSelections ?? {},
-      };
+      const accountSettings = settings
+        ? {
+            providerFamilyDomain: settings.providerFamilyDomain ?? null,
+            providerFamilyConnectionSelections: settings.providerFamilyConnectionSelections ?? {},
+          }
+        : {
+            providerFamilyDomain: null,
+            providerFamilyConnectionSelections: {},
+          };
       return providerProvisioningEnvelopeSchema.parse({
         schemaVersion: 3,
         syncId,

@@ -68,6 +68,7 @@ export class ProviderProvisioningEnvironmentCoordinator {
     registrationId: string,
     execute: ExecuteSync,
     sourceServerId?: string,
+    options?: { autoSync?: boolean },
   ): {
     initialSync: Promise<void>;
     dispose(): void;
@@ -80,6 +81,15 @@ export class ProviderProvisioningEnvironmentCoordinator {
       ...(sourceServerId ? { sourceServerId } : {}),
     });
     this.#lanes.set(environmentKey, lane);
+    // 本分支默认不自动推送模型供应商配置：仅登记 lane，供用户在「数据同步」中点击一键同步。
+    if (options?.autoSync !== true) {
+      return {
+        initialSync: Promise.resolve(),
+        dispose: () => {
+          lane.registrations.delete(registrationId);
+        },
+      };
+    }
     if (wasOffline) {
       lane.generation += 1;
       lane.trigger = "environment-online";

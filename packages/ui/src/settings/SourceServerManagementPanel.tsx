@@ -276,10 +276,10 @@ export function SourceServerManagementPanel({
   const platform = useOptionalPlatform();
   const deferredUpdates = useDeferredSourceServerUpdates();
   const [startupAutoReconnect, setStartupAutoReconnect] = useState(
-    settings?.remoteStartupAutoReconnectEnabled ?? true,
+    settings?.remoteStartupAutoReconnectEnabled === true,
   );
   useEffect(() => {
-    setStartupAutoReconnect(settings?.remoteStartupAutoReconnectEnabled ?? true);
+    setStartupAutoReconnect(settings?.remoteStartupAutoReconnectEnabled === true);
   }, [settings?.remoteStartupAutoReconnectEnabled]);
   const [editingConnection, setEditingConnection] = useState<{
     profile: ConnectionProfile;

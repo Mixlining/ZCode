@@ -2499,6 +2499,10 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/ui/src/remote-connection/RemoteConnectionStateIcon.tsx]
     reason: 已有远程连接状态图标组件只替换连接失败态的图形（云内感叹号），不新增依赖与导出；接管整个 remote-connection 目录需单独的边界重构，不在本次范围内。
+  - id: remote-connection-selection-existing-ui-edit
+    rule: unmanaged-new-file
+    paths: [packages/ui/src/remote-connection/RemoteConnectionSelection.tsx]
+    reason: 已有远程连接设备选择页仅增加 SSH/WSL/Docker 按需点击探测按钮，不新增外部模块依赖与导出；接管整个 remote-connection 目录需单独的边界重构，不在本次范围内。
   - id: menu-layout-shift-guard-ui-primitive
     rule: unmanaged-new-file
     paths: [packages/ui/src/components/ui/menuLayoutShiftGuard.ts]

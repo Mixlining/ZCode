@@ -63,9 +63,10 @@ export const BUILTIN_PROVIDER_TEMPLATES_DISABLED: boolean = true;
 export const MARKETPLACE_AUTO_REFRESH_DISABLED: boolean = true;
 export const BOTS_DISABLED: boolean = true;
 export const PHONE_REMOTE_DISABLED: boolean = true;
-// 本机 Web 仍使用普通 /ws，工作区隔离仍依赖 identity。
-export const REMOTE_WORKSPACE_DISABLED: boolean = true;
-export const DATA_SYNC_DISABLED: boolean = true;
+// 本分支重新启用自控远程工作区（SSH / WSL / Docker）与本地点对点 Data Sync（零官方 CDN / 零 OAuth / 零自动推送）。
+// 手机远控、Bots、Coding Plan、遥测、ZCode Sites、自动更新等继续保持永久禁用。
+export const REMOTE_WORKSPACE_DISABLED: boolean = false;
+export const DATA_SYNC_DISABLED: boolean = false;
 export const ZCODE_SITES_DISABLED: boolean = true;
 
 /** 数仓事件上报端点：由运行时环境变量提供，未配置即停用，构建产物不内嵌。 */

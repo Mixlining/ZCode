@@ -30,6 +30,7 @@ on:
       - scripts/native-search-tools-config.mjs
       - scripts/prepare-native-search-tools.mjs
       - packages/desktop/scripts/bundled-npm-assets.mjs
+      - packages/zcode-server-cli/src/contracts.ts
       - .github/workflows/warm-windows-caches.yml
 
 permissions:
@@ -50,7 +51,6 @@ jobs:
     env:
       # 与 build-desktop-windows.yml 保持一致，保证缓存与发布产物同源。
       ZCODE_ENV: production
-      ZCODE_SKIP_REMOTE_ASSETS: "1"
       ZCODE_TARGET_OS: win32
       ZCODE_TARGET_ARCH: x64
       ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
@@ -61,6 +61,8 @@ jobs:
       ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.electron-builder-cache
       # 随包 npm tarball 放在 node_modules 之外，避免被 pnpm install 清理并便于单独缓存。
       ZCODE_BUNDLED_NPM_CACHE_DIR: ${{ github.workspace }}/.npm-cache/zcode-bundled-npm
+      # 远程 server-cli 的 Node 二进制与原生搜索工具缓存同样放在 node_modules 之外。
+      ZCODE_SERVER_CLI_CACHE_DIR: ${{ github.workspace }}/.npm-cache/zcode-server-cli
 
     steps:
       - name: Checkout
@@ -113,7 +115,8 @@ jobs:
           path: |
             packages/desktop/bundled-tools/win32-x64
             .npm-cache/zcode-bundled-npm
-          key: win-build-tools-${{ runner.os }}-x64-${{ hashFiles('scripts/build-windows-runtime-host.mjs', 'scripts/windows-runtime-host/**', 'packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs', 'packages/desktop/native/windows-preinstalled-entry-shim/**', 'scripts/windows-visual-studio.mjs', 'scripts/native-search-tools-config.mjs', 'scripts/prepare-native-search-tools.mjs', 'packages/desktop/scripts/bundled-npm-assets.mjs') }}
+            .npm-cache/zcode-server-cli
+          key: win-build-tools-${{ runner.os }}-x64-${{ hashFiles('scripts/build-windows-runtime-host.mjs', 'scripts/windows-runtime-host/**', 'packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs', 'packages/desktop/native/windows-preinstalled-entry-shim/**', 'scripts/windows-visual-studio.mjs', 'scripts/native-search-tools-config.mjs', 'scripts/prepare-native-search-tools.mjs', 'packages/desktop/scripts/bundled-npm-assets.mjs', 'packages/zcode-server-cli/src/contracts.ts') }}
           restore-keys: win-build-tools-${{ runner.os }}-x64-
 
       # 与发布构建同源的安装：不加 --ignore-scripts，Electron 与 desktop 的安装脚本必须执行，
@@ -153,4 +156,5 @@ jobs:
           path: |
             packages/desktop/bundled-tools/win32-x64
             .npm-cache/zcode-bundled-npm
+            .npm-cache/zcode-server-cli
           key: ${{ steps.win-tools-cache.outputs.cache-primary-key }}

@@ -277,7 +277,7 @@ describe("stageRelease", () => {
     const notices = {
       thirdParty: "Copyright npm\nComplete terms\n",
       node: "Copyright Node\nComplete runtime terms\n",
-      nodeSource: '{"version":"22.16.0"}\n',
+      nodeSource: '{"version":"24.24.0"}\n',
     };
     return {
       distDir,
@@ -391,7 +391,7 @@ describe("stageRelease", () => {
     expect(manifest.product).toBe("zcode-server");
     expect(manifest.target).toBe("linux-x64");
     expect(manifest.appVersion).toBe("9.9.9-test");
-    expect(manifest.nodeVersion).toBe("22.16.0");
+    expect(manifest.nodeVersion).toBe("24.24.0");
     expect(manifest.entrypoints).toEqual({
       cli: "runtime/server-cli.js",
       core: "runtime/server-core.js",
@@ -1016,4 +1016,73 @@ it("stages only the target OS keyring binary", () => {
   expect(isTargetSpecificPackage("@napi-rs/keyring-linux-x64-gnu", "linux-x64")).toBe(true);
   expect(isTargetSpecificPackage("@napi-rs/keyring-win32-x64-msvc", "linux-x64")).toBe(false);
   expect(isTargetSpecificPackage("@napi-rs/keyring-linux-arm64-gnu", "linux-x64")).toBe(false);
+});
+
+it("excludes zcode-site-plugin from staged remote releases when ZCODE_SITES_DISABLED is true", async () => {
+  const root = await makeTempDir();
+  const distDir = join(root, "dist");
+  const workspaceNodeModulesDir = join(root, "node_modules");
+  const officialPluginsDir = join(root, "official-plugins");
+  const bundledSkillsDir = join(root, "bundled-skills");
+  await mkdir(distDir, { recursive: true });
+  await mkdir(workspaceNodeModulesDir, { recursive: true });
+  await writeFile(
+    join(distDir, "server-cli.js"),
+    'import "fake-dep"; export const cli = true;\n',
+    "utf8",
+  );
+  await writeFile(join(distDir, "server-core.js"), "export const core = true;\n", "utf8");
+  await mkdir(join(workspaceNodeModulesDir, "fake-dep"), { recursive: true });
+  await writeFile(
+    join(workspaceNodeModulesDir, "fake-dep/package.json"),
+    JSON.stringify({ name: "fake-dep", version: "1.0.0", main: "index.js" }),
+  );
+  await writeFile(join(workspaceNodeModulesDir, "fake-dep/index.js"), "module.exports = {};\n");
+  await mkdir(join(bundledSkillsDir, "skills/dynamic-workflows"), { recursive: true });
+  await writeFile(join(bundledSkillsDir, "README.md"), "bundled skills");
+  for (const name of ["SKILL.md", "patterns.md", "examples.md"]) {
+    await writeFile(join(bundledSkillsDir, "skills/dynamic-workflows", name), `fixture ${name}`);
+  }
+  await mkdir(join(officialPluginsDir, "zcode-site-plugin/.zcode-plugin"), { recursive: true });
+  await writeFile(join(officialPluginsDir, "zcode-site-plugin/package.json"), "{}");
+  await writeFile(
+    join(officialPluginsDir, "zcode-site-plugin/.zcode-plugin/plugin.json"),
+    JSON.stringify({ name: "zcode-site" }),
+  );
+  await mkdir(join(officialPluginsDir, "design-plugin/.zcode-plugin"), { recursive: true });
+  await writeFile(join(officialPluginsDir, "design-plugin/package.json"), "{}");
+  await writeFile(
+    join(officialPluginsDir, "design-plugin/.zcode-plugin/plugin.json"),
+    JSON.stringify({ name: "design" }),
+  );
+  const agentBundlePath = join(root, "zcode.cjs");
+  const nodeBinaryPath = join(root, "node-binary");
+  await writeFile(agentBundlePath, "// fake agent bundle\n", "utf8");
+  await writeFile(nodeBinaryPath, "#!/bin/sh\nexit 0\n", "utf8");
+
+  const staged = await stageRelease({
+    target: "linux-x64",
+    appVersion: "9.9.9-test",
+    distDir,
+    agentBundlePath,
+    bundledSkillsDir,
+    nodeBinaryPath,
+    notices: {
+      thirdParty: "Copyright npm\nComplete terms\n",
+      node: "Copyright Node\nComplete runtime terms\n",
+      nodeSource: '{"version":"24.24.0"}\n',
+    },
+    workspaceNodeModulesDir,
+    officialPluginsDir,
+    outputDir: join(root, "out"),
+    archive: false,
+    componentArchives: false,
+  });
+
+  await expect(
+    stat(join(staged.releaseDir, "runtime/packages/design-plugin")),
+  ).resolves.toBeTruthy();
+  await expect(
+    stat(join(staged.releaseDir, "runtime/packages/zcode-site-plugin")),
+  ).rejects.toMatchObject({ code: "ENOENT" });
 });

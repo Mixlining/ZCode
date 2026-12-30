@@ -15,6 +15,7 @@ import {
 } from "../runtime/manifest.js";
 import { stageRelease } from "./stage.js";
 import { resolveNodeDistBase } from "./nodeDistMirror.js";
+import { resolveHostTarCommand } from "./tarCommand.js";
 
 const log = (...args: unknown[]): void => console.log("[stage]", ...args);
 
@@ -61,8 +62,14 @@ async function downloadFile(url: string, destinationPath: string): Promise<void>
   await pipeline(Readable.fromWeb(body), createWriteStream(destinationPath, { flags: "w" }));
 }
 
+function resolveServerCliCacheDir(repoRoot: string): string {
+  // CI 将缓存放在 node_modules 之外以避免 pnpm install 清理；未配置时沿用本地默认缓存路径。
+  const override = process.env.ZCODE_SERVER_CLI_CACHE_DIR?.trim();
+  return override ? resolve(override) : join(repoRoot, "node_modules/.cache/zcode-server-cli");
+}
+
 /**
- * 准备目标平台的 Node 二进制（固定 v22.16.0）。查找顺序：
+ * 准备目标平台的 Node 二进制（固定 v24.24.0，见 SERVER_RUNTIME_NODE_VERSION）。查找顺序：
  * 1. 现有远端资产链的 mock-cdn 缓存（避免重复下载）；
  * 2. 本包自有缓存；
  * 3. 从 Node dist 镜像（见 resolveNodeDistBase）下载 tar.xz 并解出 bin/node 后写入自有缓存。
@@ -84,11 +91,7 @@ async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise
   const nodeVersion = `v${SERVER_RUNTIME_NODE_VERSION}`;
   const isWindows = target.startsWith("win32-");
   const nodeTarget = isWindows ? target.replace(/^win32-/u, "win-") : target;
-  const cacheDir = join(
-    repoRoot,
-    "node_modules/.cache/zcode-server-cli",
-    `node-${nodeVersion}-${target}`,
-  );
+  const cacheDir = join(resolveServerCliCacheDir(repoRoot), `node-${nodeVersion}-${target}`);
   const cachedBinaryPath = join(cacheDir, isWindows ? "node.exe" : "node");
   if (await pathExists(cachedBinaryPath)) {
     log(`reuse cached node runtime: ${cachedBinaryPath}`);
@@ -103,9 +106,10 @@ async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise
     const archivePath = join(tempDir, archiveName);
     await downloadFile(url, archivePath);
     await mkdir(cacheDir, { recursive: true });
+    const hostTar = resolveHostTarCommand();
     if (isWindows) {
       await runCommand(
-        "tar",
+        hostTar,
         [
           "-xf",
           archivePath,
@@ -118,7 +122,7 @@ async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise
       );
     } else {
       await runCommand(
-        "tar",
+        hostTar,
         [
           "-xJf",
           archivePath,
@@ -163,7 +167,7 @@ async function resolveNativeToolsDir(repoRoot: string, target: ServerTarget): Pr
   // prepare-native-search-tools.mjs 按目标 release plan 准备到 server-cli 自有缓存：内网依赖源已配置时下载，
   // 未配置时解包仓库归档；缓存命中同样要通过版本、摘要与架构校验，并刷新同目录声明。
   const [platform, arch] = target.split("-");
-  const cacheDir = join(repoRoot, "node_modules/.cache/zcode-server-cli", "tools", target);
+  const cacheDir = join(resolveServerCliCacheDir(repoRoot), "tools", target);
   log(`prepare native search target assets: ${target}`);
   await runCommand(
     process.execPath,
