@@ -14,6 +14,10 @@ overrides:
   '@modelcontextprotocol/client>zod': 4.6.7
   '@modelcontextprotocol/core>zod': 4.6.7
   '@modelcontextprotocol/server>zod': 4.6.7
+  ws@^7: 7.5.16
+  http-mitm-proxy>node-forge: ^1.6.0
+  hono@^4: ^4.13.28
+  tar@^7: 7.5.24
 
 patchedDependencies:
   '@ai-sdk/anthropic@4.0.125': 57d77f38a9fa783cf4fbae27105bfb03f3bc3e78a22f8ba52d45dd20c0393c65
@@ -296,8 +300,8 @@ importers:
         specifier: ^3.4.0
         version: 3.4.0
       node-forge:
-        specifier: ^1.4.5
-        version: 1.4.5
+        specifier: ^1.6.0
+        version: 1.6.0
       vitest:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.5.1))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.3))(vite@8.4.4(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
@@ -538,14 +542,14 @@ importers:
   apps/zcode-cli/packages/debug:
     dependencies:
       '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@4.13.27)
+        specifier: ^2.2.0
+        version: 2.2.0(hono@5.0.7)
       '@zcode/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
       hono:
-        specifier: ^4.13.27
-        version: 4.13.27
+        specifier: ^5.0.7
+        version: 5.0.7
       http-mitm-proxy:
         specifier: ^1.1.0
         version: 1.1.0(supports-color@8.1.1)
@@ -823,7 +827,7 @@ importers:
         version: 0.2.15(typescript@6.0.3)(web-tree-sitter@0.25.10)
       '@mbears/opentui-react':
         specifier: 0.2.15
-        version: 0.2.15(react-devtools-core@7.0.1)(react@19.3.1)(typescript@6.0.3)(web-tree-sitter@0.25.10)(ws@8.18.0)
+        version: 0.2.15(react-devtools-core@7.0.1)(react@19.3.1)(typescript@6.0.3)(web-tree-sitter@0.25.10)(ws@8.23.4)
       '@zcode/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -846,8 +850,8 @@ importers:
         specifier: 0.25.10
         version: 0.25.10
       ws:
-        specifier: 8.18.0
-        version: 8.18.0
+        specifier: ^8.23.4
+        version: 8.23.4
     devDependencies:
       '@types/react':
         specifier: 19.2.0
@@ -1016,11 +1020,11 @@ importers:
         specifier: 1.61.1
         version: 1.61.1(debug@4.4.3(supports-color@8.1.1))
       '@lydell/node-pty-linux-arm64':
-        specifier: 1.2.0-beta.10
-        version: 1.2.0-beta.10
+        specifier: 1.2.0-beta.19
+        version: 1.2.0-beta.19
       '@lydell/node-pty-linux-x64':
-        specifier: 1.2.0-beta.10
-        version: 1.2.0-beta.10
+        specifier: 1.2.0-beta.19
+        version: 1.2.0-beta.19
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0
@@ -1073,8 +1077,8 @@ importers:
         specifier: ^6.8.12
         version: 6.8.12(supports-color@8.1.1)
       node-forge:
-        specifier: ^1.4.5
-        version: 1.4.5
+        specifier: ^1.6.0
+        version: 1.6.0
       node-pty:
         specifier: ^1.0.0
         version: 1.1.0
@@ -1094,11 +1098,11 @@ importers:
         specifier: ^7.8.6
         version: 7.8.6
       ssh2:
-        specifier: ^1.16.0
-        version: 1.17.0
+        specifier: ^2.0.0
+        version: 2.0.0
       tar:
-        specifier: 8.1.10
-        version: 8.1.10
+        specifier: 8.2.3
+        version: 8.2.3
       undici:
         specifier: ^8.14.1
         version: 8.14.1
@@ -1343,23 +1347,20 @@ importers:
   packages/server:
     dependencies:
       '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@4.13.27)
-      '@hono/node-ws':
-        specifier: ^1.3.2
-        version: 1.3.2(@hono/node-server@2.1.13(hono@4.13.27))(hono@4.13.27)
+        specifier: ^2.2.0
+        version: 2.2.0(hono@5.0.7)
       '@lydell/node-pty-darwin-arm64':
-        specifier: 1.2.0-beta.10
-        version: 1.2.0-beta.10
+        specifier: 1.2.0-beta.19
+        version: 1.2.0-beta.19
       '@lydell/node-pty-darwin-x64':
-        specifier: 1.2.0-beta.10
-        version: 1.2.0-beta.10
+        specifier: 1.2.0-beta.19
+        version: 1.2.0-beta.19
       '@lydell/node-pty-linux-arm64':
-        specifier: 1.2.0-beta.10
-        version: 1.2.0-beta.10
+        specifier: 1.2.0-beta.19
+        version: 1.2.0-beta.19
       '@lydell/node-pty-linux-x64':
-        specifier: 1.2.0-beta.10
-        version: 1.2.0-beta.10
+        specifier: 1.2.0-beta.19
+        version: 1.2.0-beta.19
       '@napi-rs/keyring':
         specifier: 2.1.3
         version: 2.1.3
@@ -1388,11 +1389,11 @@ importers:
         specifier: ^4.0.7
         version: 4.0.7
       hono:
-        specifier: ^4.13.27
-        version: 4.13.27
+        specifier: ^5.0.7
+        version: 5.0.7
       node-forge:
-        specifier: ^1.4.5
-        version: 1.4.5
+        specifier: ^1.6.0
+        version: 1.6.0
       node-pty:
         specifier: ^1.0.0
         version: 1.1.0
@@ -1400,8 +1401,8 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0
       ssh2:
-        specifier: ^1.17.0
-        version: 1.17.0
+        specifier: ^2.0.0
+        version: 2.0.0
       undici:
         specifier: ^8.14.1
         version: 8.14.1
@@ -1422,8 +1423,8 @@ importers:
         specifier: ^25.9.13
         version: 25.9.13
       '@types/ssh2':
-        specifier: ^1.15.5
-        version: 1.15.5
+        specifier: ^1.15.6
+        version: 1.15.6
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
@@ -1482,8 +1483,8 @@ importers:
         specifier: ^5.3.2
         version: 5.3.2
       node-forge:
-        specifier: ^1.4.5
-        version: 1.4.5
+        specifier: ^1.6.0
+        version: 1.6.0
       node-pty:
         specifier: ^1.0.0
         version: 1.1.0
@@ -2129,11 +2130,8 @@ importers:
   packages/zcode-server-cli:
     dependencies:
       '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@4.13.27)
-      '@hono/node-ws':
-        specifier: ^1.3.2
-        version: 1.3.2(@hono/node-server@2.1.13(hono@4.13.27))(hono@4.13.27)
+        specifier: ^2.2.0
+        version: 2.2.0(hono@5.0.7)
       '@napi-rs/keyring':
         specifier: 2.1.3
         version: 2.1.3
@@ -2147,8 +2145,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       hono:
-        specifier: ^4.13.27
-        version: 4.13.27
+        specifier: ^5.0.7
+        version: 5.0.7
       ws:
         specifier: ^8.23.4
         version: 8.23.4
@@ -2169,8 +2167,8 @@ importers:
         specifier: ^3.4.0
         version: 3.4.0
       tar:
-        specifier: 8.1.10
-        version: 8.1.10
+        specifier: 8.2.3
+        version: 8.2.3
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
@@ -3249,24 +3247,17 @@ packages:
       '@modelcontextprotocol/sdk':
         optional: true
 
-  '@hono/node-server@1.19.19':
-    resolution: {integrity: sha512-Fy9R7PACOzHU9LDpfnuzVyuVYevKQRcEG2mZhmfc+DRdmayEd3RVfa2XOt2IgGcPNgA77Yk63KBszepcMFK5Ng==}
-    engines: {node: '>=18.14.1'}
-    peerDependencies:
-      hono: ^4
-
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
     engines: {node: '>=20'}
     peerDependencies:
-      hono: ^4 || ^5.0.0-0
+      hono: ^4.13.28
 
-  '@hono/node-ws@1.3.2':
-    resolution: {integrity: sha512-+AmbA68lcspwOTzqTTZlehv0uT5Uc0CPKzTjEOa57LFDz2uyj77Tof1DKu1Eiri2WO1ig4WA1vayExdYDtu5Lg==}
-    engines: {node: '>=18.14.1'}
+  '@hono/node-server@2.2.0':
+    resolution: {integrity: sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g==}
+    engines: {node: '>=22.12.0'}
     peerDependencies:
-      '@hono/node-server': ^2.1.6
-      hono: ^4.6.0
+      hono: ^4.13.28
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3696,23 +3687,23 @@ packages:
     peerDependencies:
       yjs: '>=13.5.22'
 
-  '@lydell/node-pty-darwin-arm64@1.2.0-beta.10':
-    resolution: {integrity: sha512-C+eqDyRNHRYvx7RaHj6VVCx6nCpRBPuuxhTcc3JH3GuBMoxTsYeY4GkWH2XOktrgbAq1BG8e/Y8bu/wNQreCEw==}
+  '@lydell/node-pty-darwin-arm64@1.2.0-beta.19':
+    resolution: {integrity: sha512-EZd2PIxyYyweMQvku/Q0FR2HJ704MSET/fmIjmNmlSJL79Fpw9ZuL1HZfTK+EKKxj4hHuPp1XrESRUZz5aO5aw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@lydell/node-pty-darwin-x64@1.2.0-beta.10':
-    resolution: {integrity: sha512-aZoIK6HtJO5BiT4ELm683U4dyHtt8b7wNgq3NJqYAQwSXrcPv576Z8vY3BIulVxfcFkht/SPLKou9TtdFXdNpg==}
+  '@lydell/node-pty-darwin-x64@1.2.0-beta.19':
+    resolution: {integrity: sha512-8ZLQfpZrLHWjER80OJRV4WYgoO5q/uCGnO7X8q2flcx3bGJ+3U30MjVsTwLB7xltlQ9J/q5m7qah0vDvvONOtg==}
     cpu: [x64]
     os: [darwin]
 
-  '@lydell/node-pty-linux-arm64@1.2.0-beta.10':
-    resolution: {integrity: sha512-0cKX2iMyXFNBE4fGtGK6B7IkdXcDMZajyEDoGMOgQQs/DDtoI5tSPcBcqNY9VitVrsRQA8+gFt6eKYU9Ye/lUA==}
+  '@lydell/node-pty-linux-arm64@1.2.0-beta.19':
+    resolution: {integrity: sha512-tT0r1Po/VgbZk2wHyBX5dTJZ+LNa6lkCKBPUYVU9FTU0o7JVL6RCxkAqA6EW+m7w9gTwrZWkwSCjWxPnb9NGkw==}
     cpu: [arm64]
     os: [linux]
 
-  '@lydell/node-pty-linux-x64@1.2.0-beta.10':
-    resolution: {integrity: sha512-J9HnxvSzEeMH748+Ul1VrmCLWMo7iCVJy9EGijRR62+YO/Yk5GaCydUTZ+KzlH0/X5aTrgt5cfiof4vx45tRRg==}
+  '@lydell/node-pty-linux-x64@1.2.0-beta.19':
+    resolution: {integrity: sha512-b7S42RQA6Sh4TMu4gS7xqKngi0UyjV+MIyPKDOCEKGe7eaC7yeP+6pDM2mhg9pS7tp6KOkcl3849cQjZbR+60A==}
     cpu: [x64]
     os: [linux]
 
@@ -6857,8 +6848,8 @@ packages:
   '@types/sinonjs__fake-timers@8.1.5':
     resolution: {integrity: sha512-mQkU2jY8jJEF7YHjHvsQO8+3ughTL1mcnn96igfhONmR+fUPSKIkefQYpSe8bsly2Ep7oQbn/6VG5/9/0qcArQ==}
 
-  '@types/ssh2@1.15.5':
-    resolution: {integrity: sha512-N1ASjp/nXH3ovBHddRJpli4ozpk6UdDYIX4RJWFa9L1YKnzdhTlVmiGHm4DZnj/jLbqZpes4aeR30EFGQtvhQQ==}
+  '@types/ssh2@1.15.6':
+    resolution: {integrity: sha512-oGdxhBqcRTwSTKFm+9EiKzkNVYRLEFkcW44lhguvBalGJbWfGnDt/ezwSUZc+SF9m9bMc3VyklNAtp7zICjS5w==}
 
   '@types/stack-utils@2.0.3':
     resolution: {integrity: sha512-9aEbYZ3TbYMznPdcdr3SmIrLXwC/AKZXQeCf9Pgao5CKb8CyHuEX5jzWPTkvregvhRJHcpRO6BFoGW9ycaOkYw==}
@@ -9431,13 +9422,13 @@ packages:
     resolution: {integrity: sha512-Xwwo44whKBVCYoliBQwaPvtd/2tYFkRQtXDWj1nackaV2JPXx3L0+Jvd8/qCJ2p+ML0/XVkJ2q+Mr+UVdpJK5w==}
     engines: {node: '>=12.0.0'}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+  hono@4.13.28:
+    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
     engines: {node: '>=16.9.0'}
 
-  hono@4.13.27:
-    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.7:
+    resolution: {integrity: sha512-YZ0M/t5liB3gN9ik2qzVucEixBVRT/Yv3RL4WrQH+LHD1Bkxk3GKaHJ+eAj+4LtLq+2rA1Ce2tsaO2pNW3e5nQ==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -10776,6 +10767,9 @@ packages:
   nan@2.26.2:
     resolution: {integrity: sha512-0tTvBTYkt3tdGw22nrAy50x7gpbGCCFH3AFcyS5WiUu7Eu4vWlri1woE6qHBSfy11vksDqkiwjOnlR7WV8G1Hw==}
 
+  nan@2.30.0:
+    resolution: {integrity: sha512-P5mokDkSvCGBz6mZDD/2l+w9QoICRXdCyZ9ONGmTePr40oihJg3Kpn0YU3twKd6PJnwSlLBWNQeOT6yWEV2c4A==}
+
   nanoid@3.3.11:
     resolution: {integrity: sha512-N8SpfPUnUp1bK+PMYW8qSWdl9U+wwNWI4QKxOYDy9JAro3WMX7p2OeVRF9v+347pnakNevPmiHhNmZ2HbFA76w==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
@@ -10837,12 +10831,8 @@ packages:
     resolution: {integrity: sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  node-forge@1.4.4:
-    resolution: {integrity: sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==}
-    engines: {node: '>= 6.13.0'}
-
-  node-forge@1.4.5:
-    resolution: {integrity: sha512-z5BfO63F15VDXH2JaidFCClCyILPNIKoy1IewBTLXecAmQGNsSGbepQR+jOpam3QXvs94vj1VP6j6i4QtOojmA==}
+  node-forge@1.6.0:
+    resolution: {integrity: sha512-MB+160A8MGJsG0/G+C7SGrCWEsgVwEjEREP5IVhzAQjXZjOkxAffAI3PkS7ZzWgwR3goxvSmh+AC7udl/1T0dA==}
     engines: {node: '>= 6.13.0'}
 
   node-gyp-build@4.8.4:
@@ -12323,9 +12313,9 @@ packages:
   sprintf-js@1.1.3:
     resolution: {integrity: sha512-Oo+0REFV59/rz3gfJNKQiBlwfHaSESl1pcGyABQsnnIfWOFt6JNj5gCog2U6MLZ//IGYD+nA8nI+mTShREReaA==}
 
-  ssh2@1.17.0:
-    resolution: {integrity: sha512-wPldCk3asibAjQ/kziWQQt1Wh3PgDFpC0XpwclzKcdT1vql6KeYxf5LIt4nlFkUeR8WuphYMKqUA56X4rjbfgQ==}
-    engines: {node: '>=10.16.0'}
+  ssh2@2.0.0:
+    resolution: {integrity: sha512-Ha+KaFFB3eUkue711s80yOd+7dBmnQQQnkXIpoStT/Fa74IfQlhUV4HLT8Xf8wXVhjYnzGDSLSzpjlIpLlVRiQ==}
+    engines: {node: '>=16.0.0'}
 
   stack-utils@2.0.6:
     resolution: {integrity: sha512-XlkWvfIm6RmsWtNJx+uqtKLS8eqFbxUg0ZzLXqY0caEy9l7hruX8IpiDnjsLavoBgqCCR71TqWO8MaXYheJ3RQ==}
@@ -12554,12 +12544,12 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
-  tar@7.5.13:
-    resolution: {integrity: sha512-tOG/7GyXpFevhXVh8jOPJrmtRpOTsYqUIkVdVooZYJS/z8WhfQUX8RJILmeuJNinGAMSu1veBr4asSHFt5/hng==}
+  tar@7.5.24:
+    resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
     engines: {node: '>=18'}
 
-  tar@8.1.10:
-    resolution: {integrity: sha512-2IlAw0dLp0+kNuJYBrd8mqvIWu7TBJUY3+C0iJW2FvjIKGlzxwVVGN37xrdjvMzCmwxBgDSSYUjJa5LvAvw5Cg==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -13513,24 +13503,12 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@7.5.11:
-    resolution: {integrity: sha512-zS54Oen9bITtp7kp2XM3AydrCIq1D+HwJOuH+c+e4LfpL/lotP5osijd+UoMnxwAam1GN8R4KtLAyIrIcBNpiA==}
+  ws@7.5.16:
+    resolution: {integrity: sha512-8CbXTtQSYrAg8TnuSFQ6ZDRN/hNd5hgzFIaB5M+qintUkMQdDJZ0tfKFUP7J4ZMpv4QKhSohzr+DJvxOJx75PQ==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
       utf-8-validate: ^5.0.2
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
-  ws@8.18.0:
-    resolution: {integrity: sha512-8VbfWfHLbbwu3+N6OKsOMpBdT4kXPDDB9cJk2bJ6mh9ucxdlnNvH1e+roYkKmN9Nxw2yjz7VzeO9oOz2zJ04Pw==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
     peerDependenciesMeta:
       bufferutil:
         optional: true
@@ -14767,22 +14745,13 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@hono/node-server@1.19.19(hono@4.13.23)':
+  '@hono/node-server@2.1.13(hono@4.13.28)':
     dependencies:
-      hono: 4.13.23
+      hono: 4.13.28
 
-  '@hono/node-server@2.1.13(hono@4.13.27)':
+  '@hono/node-server@2.2.0(hono@5.0.7)':
     dependencies:
-      hono: 4.13.27
-
-  '@hono/node-ws@1.3.2(@hono/node-server@2.1.13(hono@4.13.27))(hono@4.13.27)':
-    dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.27)
-      hono: 4.13.27
-      ws: 8.18.0
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
+      hono: 5.0.7
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -15450,13 +15419,13 @@ snapshots:
       lexical: 0.42.0
       yjs: 13.6.30
 
-  '@lydell/node-pty-darwin-arm64@1.2.0-beta.10': {}
+  '@lydell/node-pty-darwin-arm64@1.2.0-beta.19': {}
 
-  '@lydell/node-pty-darwin-x64@1.2.0-beta.10': {}
+  '@lydell/node-pty-darwin-x64@1.2.0-beta.19': {}
 
-  '@lydell/node-pty-linux-arm64@1.2.0-beta.10': {}
+  '@lydell/node-pty-linux-arm64@1.2.0-beta.19': {}
 
-  '@lydell/node-pty-linux-x64@1.2.0-beta.10': {}
+  '@lydell/node-pty-linux-x64@1.2.0-beta.19': {}
 
   '@malept/cross-spawn-promise@2.0.0':
     dependencies:
@@ -15510,13 +15479,13 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@mbears/opentui-react@0.2.15(react-devtools-core@7.0.1)(react@19.3.1)(typescript@6.0.3)(web-tree-sitter@0.25.10)(ws@8.18.0)':
+  '@mbears/opentui-react@0.2.15(react-devtools-core@7.0.1)(react@19.3.1)(typescript@6.0.3)(web-tree-sitter@0.25.10)(ws@8.23.4)':
     dependencies:
       '@mbears/opentui-core': 0.2.15(typescript@6.0.3)(web-tree-sitter@0.25.10)
       react: 19.3.1
       react-devtools-core: 7.0.1
       react-reconciler: 0.33.0(react@19.3.1)
-      ws: 8.18.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - typescript
       - web-tree-sitter
@@ -15557,7 +15526,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.3(supports-color@8.1.1)(zod@3.25.76)':
     dependencies:
-      '@hono/node-server': 1.19.19(hono@4.13.23)
+      '@hono/node-server': 2.1.13(hono@4.13.28)
       ajv: 8.18.0
       ajv-formats: 3.0.1(ajv@8.18.0)
       content-type: 1.0.5
@@ -15567,7 +15536,7 @@ snapshots:
       eventsource-parser: 3.1.1
       express: 5.2.1(supports-color@8.1.1)
       express-rate-limit: 8.3.2(express@5.2.1(supports-color@8.1.1))
-      hono: 4.13.23
+      hono: 4.13.28
       jose: 6.2.2
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
@@ -15579,7 +15548,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.3(supports-color@8.1.1)(zod@4.6.7)':
     dependencies:
-      '@hono/node-server': 1.19.19(hono@4.13.23)
+      '@hono/node-server': 2.1.13(hono@4.13.28)
       ajv: 8.18.0
       ajv-formats: 3.0.1(ajv@8.18.0)
       content-type: 1.0.5
@@ -15589,7 +15558,7 @@ snapshots:
       eventsource-parser: 3.1.1
       express: 5.2.1(supports-color@8.1.1)
       express-rate-limit: 8.3.2(express@5.2.1(supports-color@8.1.1))
-      hono: 4.13.23
+      hono: 4.13.28
       jose: 6.2.2
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
@@ -18097,7 +18066,7 @@ snapshots:
 
   '@types/sinonjs__fake-timers@8.1.5': {}
 
-  '@types/ssh2@1.15.5':
+  '@types/ssh2@1.15.6':
     dependencies:
       '@types/node': 18.19.130
 
@@ -18120,7 +18089,7 @@ snapshots:
 
   '@types/ws@8.18.1':
     dependencies:
-      '@types/node': 24.12.2
+      '@types/node': 25.9.13
 
   '@types/ws@8.18.2':
     dependencies:
@@ -18792,7 +18761,7 @@ snapshots:
       proper-lockfile: 4.1.2
       resedit: 1.7.2
       semver: 7.7.4
-      tar: 7.5.13
+      tar: 7.5.24
       temp-file: 3.4.0
       tiny-async-pool: 1.3.0
       unzipper: 0.12.5
@@ -21439,9 +21408,9 @@ snapshots:
 
   highlight.js@11.11.1: {}
 
-  hono@4.13.23: {}
+  hono@4.13.28: {}
 
-  hono@4.13.27: {}
+  hono@5.0.7: {}
 
   hookified@1.15.1: {}
 
@@ -21497,7 +21466,7 @@ snapshots:
       async: 3.2.6
       debug: 4.4.3(supports-color@8.1.1)
       mkdirp: 1.0.4
-      node-forge: 1.4.4
+      node-forge: 1.6.0
       semaphore: 1.1.0
       uuid: 9.0.1
       ws: 8.23.4
@@ -23072,6 +23041,9 @@ snapshots:
   nan@2.26.2:
     optional: true
 
+  nan@2.30.0:
+    optional: true
+
   nanoid@3.3.11: {}
 
   nanoid@3.3.20: {}
@@ -23113,9 +23085,7 @@ snapshots:
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
 
-  node-forge@1.4.4: {}
-
-  node-forge@1.4.5: {}
+  node-forge@1.6.0: {}
 
   node-gyp-build@4.8.4:
     optional: true
@@ -23128,7 +23098,7 @@ snapshots:
       nopt: 9.0.0
       proc-log: 6.1.0
       semver: 7.8.6
-      tar: 7.5.13
+      tar: 7.5.24
       tinyglobby: 0.2.16
       undici: 6.29.1
       which: 6.0.1
@@ -23923,7 +23893,7 @@ snapshots:
       '@protobufjs/path': 1.1.2
       '@protobufjs/pool': 1.1.0
       '@protobufjs/utf8': 1.1.0
-      '@types/node': 24.12.2
+      '@types/node': 25.9.13
       long: 5.3.2
 
   protobufjs@7.6.6:
@@ -24119,7 +24089,7 @@ snapshots:
   react-devtools-core@7.0.1:
     dependencies:
       shell-quote: 1.8.3
-      ws: 7.5.11
+      ws: 7.5.16
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -25102,13 +25072,13 @@ snapshots:
   sprintf-js@1.1.3:
     optional: true
 
-  ssh2@1.17.0:
+  ssh2@2.0.0:
     dependencies:
       asn1: 0.2.6
       bcrypt-pbkdf: 1.0.2
     optionalDependencies:
       cpu-features: 0.0.10
-      nan: 2.26.2
+      nan: 2.30.0
 
   stack-utils@2.0.6:
     dependencies:
@@ -25391,7 +25361,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@7.5.13:
+  tar@7.5.24:
     dependencies:
       '@isaacs/fs-minipass': 4.0.1
       chownr: 3.0.0
@@ -25399,7 +25369,7 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  tar@8.1.10: {}
+  tar@8.2.3: {}
 
   teex@1.0.1:
     dependencies:
@@ -26464,9 +26434,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@7.5.11: {}
-
-  ws@8.18.0: {}
+  ws@7.5.16: {}
 
   ws@8.23.4: {}
 

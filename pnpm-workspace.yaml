@@ -47,6 +47,14 @@ overrides:
   "@modelcontextprotocol/client>zod": 4.6.7
   "@modelcontextprotocol/core>zod": 4.6.7
   "@modelcontextprotocol/server>zod": 4.6.7
+  # 收口 react-devtools-core 传递依赖 ws@7 的 DoS 漏洞（GHSA-37g9-w4hg-h9qr）
+  "ws@^7": "7.5.16"
+  # 收口 dev 抓包代理 http-mitm-proxy 传递依赖 node-forge@1.4.4 已知漏洞
+  "http-mitm-proxy>node-forge": "^1.6.0"
+  # 收口 @modelcontextprotocol/sdk 传递依赖 hono@4 的已知漏洞（GHSA-fchq-xxfc-3c5m / GHSA-mw99-gmf7-9h45）
+  "hono@^4": "^4.13.28"
+  # 在 v7 主版本内收口 electron-builder/@electron/rebuild/node-gyp 传递依赖 tar 的 Critical/High 漏洞，避免跨升 v8 破坏构建工具
+  "tar@^7": "7.5.24"
 patchedDependencies:
   "@radix-ui/react-menu@2.1.16": patches/@radix-ui__react-menu@2.1.16.patch
   "@aiden0z/pptx-renderer@1.2.4": patches/@aiden0z__pptx-renderer@1.2.4.patch

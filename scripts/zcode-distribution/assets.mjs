@@ -11,7 +11,6 @@ const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 
 const runtimePackageNames = [
   "@hono/node-server",
-  "@hono/node-ws",
   "ssh2",
   "node-pty",
   "undici",

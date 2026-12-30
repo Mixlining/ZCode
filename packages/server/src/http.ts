@@ -6,9 +6,8 @@ import { resolveServerOsUser } from "@zcode/shared/node";
 import * as nodePath from "node:path";
 import { basename, extname, resolve } from "node:path";
 import { Hono, type Context } from "hono";
-import { serve } from "@hono/node-server";
-import { createNodeWebSocket } from "@hono/node-ws";
-import type { WebSocket } from "ws";
+import { serve, upgradeWebSocket } from "@hono/node-server";
+import { WebSocketServer, type WebSocket } from "ws";
 import {
   Emitter,
   VSBuffer,
@@ -349,7 +348,7 @@ export function createHttpServer(
   options: HttpServerOptions = {},
 ) {
   const app = new Hono();
-  const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
+  const wss = new WebSocketServer({ noServer: true });
   const hostCapabilities = createHostCapabilityStore();
 
   const authToken = options.authToken?.trim();
@@ -471,14 +470,15 @@ export function createHttpServer(
     });
   }
 
-  const server = serve({ fetch: app.fetch, hostname: options.host, port }, () => {
-    const address = server.address();
-    const listenPort = typeof address === "object" && address ? address.port : port;
-    const listenHost = options.host?.trim() || "localhost";
-    log(`http://${listenHost}:${listenPort}`);
-  });
-
-  injectWebSocket(server);
+  const server = serve(
+    { fetch: app.fetch, hostname: options.host, port, websocket: { server: wss } },
+    () => {
+      const address = server.address();
+      const listenPort = typeof address === "object" && address ? address.port : port;
+      const listenHost = options.host?.trim() || "localhost";
+      log(`http://${listenHost}:${listenPort}`);
+    },
+  );
 
   return server;
 }

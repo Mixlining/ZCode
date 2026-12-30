@@ -33,6 +33,12 @@ overrides:
   "@modelcontextprotocol/server>zod": 4.6.7
   # 与根 workspace 同口径：收口 Windows 命令注入漏洞
   "cross-spawn@^7": 7.1.2
+  # 与根 workspace 同口径：收口 react-devtools-core 传递依赖 ws@7 的 DoS 漏洞（GHSA-37g9-w4hg-h9qr）
+  "ws@^7": "7.5.16"
+  # 与根 workspace 同口径：收口 dev 抓包代理 http-mitm-proxy 传递依赖 node-forge 漏洞
+  "http-mitm-proxy>node-forge": "^1.6.0"
+  # 与根 workspace 同口径：收口 @modelcontextprotocol/sdk 传递依赖 hono@4 漏洞（GHSA-fchq-xxfc-3c5m / GHSA-mw99-gmf7-9h45）
+  "hono@^4": "^4.13.28"
 
 patchedDependencies:
   "@ai-sdk/anthropic@4.0.125": ../../patches/@ai-sdk__anthropic@4.0.125.patch

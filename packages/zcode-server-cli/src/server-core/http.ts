@@ -2,11 +2,9 @@ import { scopeConversationShareServiceForAttachment } from "@zcode/services/node
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { hostname } from "node:os";
 import { resolveServerOsUser } from "@zcode/shared/node";
-import { serve } from "@hono/node-server";
-import { createNodeWebSocket } from "@hono/node-ws";
+import { serve, upgradeWebSocket } from "@hono/node-server";
 import { Hono } from "hono";
-import type { WebSocket } from "ws";
-import type { WebSocketServer } from "ws";
+import { WebSocketServer, type WebSocket } from "ws";
 import {
   Emitter,
   Event,
@@ -231,7 +229,7 @@ export async function createCoreHttpServer(
   } = {},
 ): Promise<CoreHttpServer> {
   const app = new Hono();
-  const { injectWebSocket, upgradeWebSocket, wss } = createNodeWebSocket({ app });
+  const wss = new WebSocketServer({ noServer: true });
   const host = options.host ?? "127.0.0.1";
   if (!isLoopbackHost(host)) {
     // R2 当前只有本机/SSH 隧道入口，Core 尚未接入 token middleware；对外监听必须 fail-closed。
@@ -333,13 +331,15 @@ export async function createCoreHttpServer(
   const listening = new Promise<{ port: number }>((resolve) => {
     resolveListening = resolve;
   });
-  const server = serve({ fetch: app.fetch, hostname: host, port: options.port ?? 0 }, () => {
-    const address = server.address();
-    resolveListening({
-      port: typeof address === "object" && address ? address.port : (options.port ?? 0),
-    });
-  });
-  injectWebSocket(server);
+  const server = serve(
+    { fetch: app.fetch, hostname: host, port: options.port ?? 0, websocket: { server: wss } },
+    () => {
+      const address = server.address();
+      resolveListening({
+        port: typeof address === "object" && address ? address.port : (options.port ?? 0),
+      });
+    },
+  );
   const { port } = await listening;
   return {
     host,

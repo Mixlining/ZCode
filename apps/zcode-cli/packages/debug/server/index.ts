@@ -128,7 +128,7 @@ export function startDebugServer(options: DebugServerOptions = {}) {
   return server;
 }
 
-function queryToOptions(query: Record<string, string>): ObservationOptions {
+function queryToOptions(query: Record<string, string | undefined>): ObservationOptions {
   return {
     sessionId: query.sessionId || undefined,
     logDir: query.logDir || undefined,
