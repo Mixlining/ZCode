@@ -2759,15 +2759,7 @@ exceptions:
       - packages/shared/src/locale.ts
       - packages/desktop/src/main/desktopApplicationLocaleBootstrap.ts
       - packages/ui/src/i18n/localeMessages.ts
-      - packages/ui/src/i18n/locales/ja-JP.ts
-      - packages/ui/src/i18n/locales/ko-KR.ts
-      - packages/ui/src/i18n/locales/ru-RU.ts
-      - packages/ui/src/i18n/locales/es-ES.ts
-      - packages/ui/src/i18n/locales/pt-BR.ts
-      - packages/ui/src/i18n/locales/id-ID.ts
-      - packages/ui/src/i18n/locales/hi-IN.ts
-      - packages/ui/src/i18n/locales/tr-TR.ts
-    reason: 新增中英以外的界面语言（日/俄/韩，以及与 Z.ai 手机 App 对齐的西/巴葡/印尼/印地/土耳其语，docs/i18n/ui-locales.md）。locale.ts 是语言解析与回退的唯一事实源；Main 冷启动只读 setting.json 取界面语言；localeMessages 只装配各语言文案表；各文案表与 en-US/zh-CN 同构，单文件远超 800 行上限，登记 managed 模块也须另加行数例外。接管整个 ui/shared/desktop 目录不在本次范围内。
+    reason: 界面语言已永久收口为仅简体中文与英文（见 CUSTOMIZATION.md、docs/i18n/ui-locales.md），8 个额外语言包已删除。仅保留 locale.ts（语言解析与两语兼容导出）、desktopApplicationLocaleBootstrap.ts（Main 冷启动读取持久化语言）与 localeMessages.ts（中英文案表装配）。接管整个 ui/shared/desktop 目录不在本次范围内。
   - id: visualize-plugin-icon-existing-edit
     rule: unmanaged-new-file
     paths: [packages/ui/src/lib/pluginIconSource.ts]

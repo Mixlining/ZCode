@@ -62,18 +62,10 @@ describe("设置语言 System default E2E", () => {
     );
   });
 
-  // 与手机 App 一致的跟随系统规则（docs/i18n/ui-locales.md）：es-* 折叠为 es-ES，pt 只认巴西或无地区，
-  // in 是印尼语旧代码，其它没有对应界面语言的回落英文。旧字段 locale 只存中英。
-  it("SL-03: 系统首选新增语言时 System default 解析为对应界面语言", async function () {
+  // 本分支界面语言仅保留 zh-CN 与 en-US：非 zh* 系统首选语言在 System default 下统一回落为 en-US。
+  it("SL-03: 系统首选非中文语言时 System default 统一回落为 en-US", async function () {
     this.timeout(240000);
-    const cases: ReadonlyArray<readonly [string, string]> = [
-      ["pt-BR", "pt-BR"],
-      ["es-MX", "es-ES"],
-      ["in-ID", "id-ID"],
-      ["hi-IN", "hi-IN"],
-      ["tr-TR", "tr-TR"],
-      ["pt-PT", "en-US"],
-    ];
+    const systemLanguages = ["en-US", "ja-JP", "pt-BR", "es-MX"];
     const getPreferredSystemLanguagesMock = await browser.electron.mock(
       "app",
       "getPreferredSystemLanguages",
@@ -82,31 +74,24 @@ describe("设置语言 System default E2E", () => {
     await getLocaleMock.mockReturnValue("en-US");
     await openGeneralSettings();
 
-    for (const [systemLanguage, expected] of cases) {
-      // 先切到显式英文，再切回 System default，确保每轮都重新解析系统语言。
-      await selectLocalePreference("en-US");
-      await waitForDocumentLang("en-US");
+    for (const systemLanguage of systemLanguages) {
+      // 先切到显式中文，再切回 System default，确保每轮都重新解析系统语言。
+      await selectLocalePreference("zh-CN");
+      await waitForDocumentLang("zh-CN");
       await getPreferredSystemLanguagesMock.mockReturnValue([systemLanguage]);
       await selectLocalePreference("system");
-      await waitForDocumentLang(expected);
+      await waitForDocumentLang("en-US");
       let last: Record<string, unknown> = {};
       await browser.waitUntil(
         async () => {
           last = await readSettings();
-          return (
-            last.localePreference === "system" &&
-            last.uiLocalePreference === "system" &&
-            last.uiLocale === expected &&
-            last.locale === (expected === "zh-CN" ? "zh-CN" : "en-US")
-          );
+          return last.localePreference === "system" && last.locale === "en-US";
         },
         {
           timeout: 15000,
-          timeoutMsg: `系统首选 ${systemLanguage} 时没有写回 ${expected}：${JSON.stringify({
+          timeoutMsg: `系统首选 ${systemLanguage} 时没有写回 en-US：${JSON.stringify({
             locale: last.locale,
             localePreference: last.localePreference,
-            uiLocale: last.uiLocale,
-            uiLocalePreference: last.uiLocalePreference,
           })}`,
         },
       );

@@ -241,7 +241,7 @@ export function ZCodeIntlProvider({
         setLocalePreferenceState(nextPreference);
         // 无论来源是 localStorage 还是 setting.json，都把最终偏好回写 localStorage。
         // Bug 原因：过去只有 preferSettingServiceLocale 时才回写，主窗口从 setting.json 解析出
-        // ja-JP 等语言后 localStorage 仍为空；资源管理器独立窗口、错误边界、官方版本的请求安全校验界面等只读
+        // 显式语言偏好后 localStorage 仍为空；资源管理器独立窗口、错误边界、官方版本的请求安全校验界面等只读
         // localStorage 的地方于是回落到系统语言（中文系统整窗中文）。
         if (nextPreference !== readStoredPreference()) {
           persistLocalePreference(nextPreference);

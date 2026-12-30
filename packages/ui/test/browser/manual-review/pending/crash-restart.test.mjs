@@ -60,7 +60,7 @@ after(async () => {
 });
 
 for (const theme of ["light", "dark"]) {
-  for (const locale of ["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"]) {
+  for (const locale of ["zh-CN", "en-US"]) {
     test(`CR03 desktop ${theme} ${locale}`, async () => {
       const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
       try {

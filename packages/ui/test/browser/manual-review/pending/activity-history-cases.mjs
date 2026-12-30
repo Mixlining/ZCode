@@ -94,7 +94,7 @@ export function registerActivityHistoryCases({ getBrowser, getOrigin, artifacts 
       });
     }
   }
-  for (const locale of ["zh-CN", "en-US", "ja-JP", "ko-KR", "ru-RU"]) {
+  for (const locale of ["zh-CN", "en-US"]) {
     test(`activity parallel localized narrow layout ${locale}`, async () => {
       const page = await getBrowser().newPage({ viewport: { width: 390, height: 900 } });
       try {

@@ -59,11 +59,9 @@ export type DesktopMenuMessageId =
 type DesktopMenuLocaleMessages = Record<DesktopMenuMessageId, string>;
 
 /**
- * 原生菜单只内置中英两套；ja-JP/ru-RU/ko-KR 等其它语言可按需补到这里，缺失时回退英文。
- * 以前缺失回退 DEFAULT_LOCALE（中文），日/俄/韩用户会看到中文菜单。
+ * 原生菜单文案表：本分支仅保留简体中文与英文两套。
  */
-export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMessages> &
-  Partial<Record<Locale, DesktopMenuLocaleMessages>> = {
+export const desktopMenuMessages: Record<Locale, DesktopMenuLocaleMessages> = {
   "zh-CN": {
     "titleBar.menu.file": "文件",
     "titleBar.menu.edit": "编辑",

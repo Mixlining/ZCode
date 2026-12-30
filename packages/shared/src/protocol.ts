@@ -77,21 +77,9 @@ export interface SystemInfo {
 
 /**
  * 支持的界面语言（BCP-47）。顺序即设置页下拉的展示顺序。
- * 语言集合、顺序与 Z.ai 手机 App 的语言选择器保持一致（阿拉伯语手机端暂时隐藏，这里也不加）。
- * 新增语言的步骤见 docs/i18n/ui-locales.md。
+ * 本分支永久仅保留简体中文与英文（见 CUSTOMIZATION.md、docs/i18n/ui-locales.md）。
  */
-export const SUPPORTED_LOCALES = [
-  "zh-CN",
-  "en-US",
-  "ja-JP",
-  "ko-KR",
-  "es-ES",
-  "pt-BR",
-  "ru-RU",
-  "id-ID",
-  "hi-IN",
-  "tr-TR",
-] as const;
+export const SUPPORTED_LOCALES = ["zh-CN", "en-US"] as const;
 
 /** 支持的语言 */
 export type Locale = (typeof SUPPORTED_LOCALES)[number];

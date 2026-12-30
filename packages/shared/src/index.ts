@@ -36,21 +36,11 @@ export type {
 export type { WorkspacePurpose } from "./workspacePurpose.js";
 export { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./protocol.js";
 export {
-  hasLegacyIncompatiblePersistedLocale,
   isLocale,
   isLocalePreference,
   LOCALE_NATIVE_NAMES,
   resolveLocaleFromLanguageTag,
-  resolvePersistedUiLocale,
-  resolvePersistedUiLocalePreference,
-  toLegacyPersistedLocalePreference,
-  toPersistedSettingsLocaleFields,
   toZhOrEnLocale,
-} from "./locale.js";
-export type {
-  LegacyPersistedLocale,
-  LegacyPersistedLocalePreference,
-  PersistedSettingsLocaleFields,
 } from "./locale.js";
 export { ZCODE_VERSION, ZCODE_COMMIT, ZCODE_BUILD_TIME } from "./version.js";
 export type { HelloMessage, HelloAckMessage } from "./handshake.js";

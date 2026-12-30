@@ -140,39 +140,6 @@ for (const saved of ["guarded", "yolo"])
       await page.close();
     }
   });
-test("日语按独立动作和模式展示，完整无障碍名称遵循译文语序", async () => {
-  const page = await browser.newPage();
-  try {
-    await page.goto(`${origin}fixture?grant=won&locale=ja-JP`);
-    const action = page.getByTestId("permission-allow-switch");
-    await action.waitFor();
-    assert.ok((await action.innerText()).includes("許可してモードを変更"));
-    const mode = (await page.getByTestId("permission-target-picker").innerText()).trim();
-    assert.equal(await action.getAttribute("aria-label"), mode + "に切り替えて許可");
-  } finally {
-    await page.close();
-  }
-});
-for (const [locale, label] of [
-  ["ja-JP", "フルアクセスに切り替えて許可"],
-  ["ko-KR", "허용하고 모드 전환: 전체 액세스"],
-  ["ru-RU", "Разрешить и переключить режим на Полный доступ"],
-])
-  test(`固定模式使用完整译文语序 ${locale}`, async () => {
-    const page = await browser.newPage();
-    try {
-      await page.goto(`${origin}fixture?grant=won&current=guarded&locale=${locale}`);
-      const action = page.getByTestId("permission-allow-switch");
-      await action.waitFor();
-      assert.equal(await action.getAttribute("aria-label"), label);
-      assert.equal(
-        (await action.textContent()).replace(/^\s*\d+\.\s*/, "").replace(/\s+/g, ""),
-        label.replace(/\s+/g, ""),
-      );
-    } finally {
-      await page.close();
-    }
-  });
 for (const [grant, expected, width, theme] of [
   ["won", "guarded", 390, "dark"],
   ["stale", "build", 390, "light"],

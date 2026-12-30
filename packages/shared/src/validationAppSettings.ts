@@ -5,7 +5,6 @@ import {
   DEFAULT_APP_TOOL_SEARCH_MODE,
 } from "./app-runtime-preferences.js";
 import { SUPPORTED_LOCALES } from "./protocol.js";
-import { resolvePersistedUiLocale, resolvePersistedUiLocalePreference } from "./locale.js";
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import { wslUserSchema } from "./wslUserValidation.js";
@@ -320,27 +319,6 @@ function migrateMessageStreamShowReasoningDefault(value: unknown): unknown {
   };
 }
 
-/**
- * setting.json 的 uiLocale / uiLocalePreference（真实界面语言）合并回内存字段 locale / localePreference。
- * 落盘时旧字段只存中英以兼容旧版本 schema，见 locale.ts「setting.json 界面语言存储格式」。
- * 新字段不进 appSettingsObjectSchema：内存 AppSettings 只有一份真实语言，由 z.object 默认 strip 掉。
- */
-function applyPersistedUiLocaleFields(value: unknown): unknown {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value as Record<string, unknown>;
-  if (!("uiLocale" in raw) && !("uiLocalePreference" in raw)) {
-    return value;
-  }
-  const merged: Record<string, unknown> = { ...raw };
-  const locale = resolvePersistedUiLocale(raw);
-  const localePreference = resolvePersistedUiLocalePreference(raw);
-  if (locale !== undefined) merged.locale = locale;
-  if (localePreference !== undefined) merged.localePreference = localePreference;
-  return merged;
-}
-
 function migrateLegacyLocalePreference(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return value;
@@ -554,10 +532,11 @@ function migrateLegacyWorkspaceSession(value: unknown): unknown {
 
 const appSettingsObjectSchema = z.object({
   recentProjects: z.array(z.string()).default([]),
-  locale: localeSchema.default("zh-CN"),
+  // 读盘遇到未受支持的旧/未知语言值时自动回落英文，不因单个偏好字段重置整份配置。
+  locale: localeSchema.catch("en-US").default("zh-CN"),
   // 快捷键用户覆盖（语义校验在 ui/src/shortcuts 生效表阶段容错，schema 只管形状）
   shortcutBindings: z.record(z.string(), z.array(z.string())).optional(),
-  localePreference: localePreferenceSchema.default("system"),
+  localePreference: localePreferenceSchema.catch("en-US").default("system"),
   terminalInheritSystemProfile: z.boolean().default(true),
   terminalFontFamily: nonEmptyStringSchema.optional(),
   integratedTerminalShell: integratedTerminalShellSelectionSchema.optional(),
@@ -654,14 +633,10 @@ export const appSettingsSchema = z.preprocess(
           migrateMessageStreamShowReasoningDefault(
             migrateCloseToTrayOnWindowsDefault(
               migrateLegacyLocalePreference(
-                applyPersistedUiLocaleFields(
-                  sanitizeZCodeEndpointOrigin(
-                    migrateLegacyWorkspaceSession(
-                      migrateLegacyBuiltinAgentCliProviders(
-                        migrateRemoteBoundaryIntroAcknowledgement(
-                          migrateTaskAutoArchiveReset(value),
-                        ),
-                      ),
+                sanitizeZCodeEndpointOrigin(
+                  migrateLegacyWorkspaceSession(
+                    migrateLegacyBuiltinAgentCliProviders(
+                      migrateRemoteBoundaryIntroAcknowledgement(migrateTaskAutoArchiveReset(value)),
                     ),
                   ),
                 ),

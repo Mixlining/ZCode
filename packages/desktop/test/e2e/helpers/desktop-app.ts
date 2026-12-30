@@ -883,12 +883,6 @@ export async function readModelProvider(
 
 export async function seedSettings(partial: Partial<AppSettings>): Promise<Partial<AppSettings>> {
   const current: Record<string, unknown> = await readSettings();
-  // setting.json 的真实界面语言优先存在 uiLocale/uiLocalePreference（旧字段只存中英以兼容降级）。
-  // 用例只种旧字段时要清掉上一个用例残留的新字段，否则 app 会按新字段优先读到旧语言。
-  if ("locale" in partial && !("uiLocale" in partial)) delete current.uiLocale;
-  if ("localePreference" in partial && !("uiLocalePreference" in partial)) {
-    delete current.uiLocalePreference;
-  }
   const next = { ...current, ...partial };
   await ensureAppDataDir();
   await writeFile(SETTINGS_FILE, JSON.stringify(next), "utf-8");
