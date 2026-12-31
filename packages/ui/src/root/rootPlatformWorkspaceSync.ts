@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { PHONE_REMOTE_DISABLED } from "@zcode/shared";
 import type { IPlatformService, WebRemoteControlWorkspaceTarget } from "@zcode/shared";
 import { isWorkspaceTab, type WindowTabState } from "@/store/tabStore.js";
 
@@ -81,7 +82,8 @@ export function useWebRemoteControlWorkspaceSync({
   remoteWorkspaceErrorByWorkspaceKey?: Record<string, string>;
 }): void {
   useEffect(() => {
-    if (!isDesktop || !hasCompletedFullTabRestore) return;
+    // 手机远控硬禁用时主进程不构造管理器，不再在每次切标签页时发送空转 IPC。
+    if (PHONE_REMOTE_DISABLED || !isDesktop || !hasCompletedFullTabRestore) return;
     // 未运行时也必须发布本地+远端完整列表，否则登录后仅剩远端局部列表，丢失本地恢复目标。
     // 特性关闭时仍保留 Bot 已连接远端的绑定入口。
     const workspaces = featureEnabled

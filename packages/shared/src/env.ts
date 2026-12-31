@@ -61,10 +61,11 @@ export const REMOTE_ROLLOUT_DISABLED: boolean = true;
 export const BUILTIN_PROVIDER_TEMPLATES_DISABLED: boolean = true;
 // 保留用户手动刷新与下载。
 export const MARKETPLACE_AUTO_REFRESH_DISABLED: boolean = true;
-export const BOTS_DISABLED: boolean = true;
+// 本分支重新启用自绑消息平台 Bot（免官方账号/Coding Plan，无已启用通道 Bot 时零后台占用）、
+// 自控远程工作区（SSH / WSL / Docker）与本地点对点 Data Sync。
+// 手机远控、Coding Plan、遥测、ZCode Sites、自动更新等继续保持永久禁用。
+export const BOTS_DISABLED: boolean = false;
 export const PHONE_REMOTE_DISABLED: boolean = true;
-// 本分支重新启用自控远程工作区（SSH / WSL / Docker）与本地点对点 Data Sync（零官方 CDN / 零 OAuth / 零自动推送）。
-// 手机远控、Bots、Coding Plan、遥测、ZCode Sites、自动更新等继续保持永久禁用。
 export const REMOTE_WORKSPACE_DISABLED: boolean = false;
 export const DATA_SYNC_DISABLED: boolean = false;
 export const ZCODE_SITES_DISABLED: boolean = true;

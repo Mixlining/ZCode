@@ -2903,7 +2903,7 @@ export function createLocalServices(options: {
                   if (event.channel === "state:projects") listener();
                 }),
               readBoundTargets: async () =>
-                Object.values((await botsRepo.readState()).bots).flatMap((context) =>
+                Object.values((await botsRepo.peekCurrentState())?.bots ?? {}).flatMap((context) =>
                   context.workspaceIdentity
                     ? [
                         {
@@ -3010,30 +3010,34 @@ export function createLocalServices(options: {
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
     createLocalMediaPreviewUrl: buildLocalMediaPreviewUrl,
   });
-  const conversationShareClient = new ConversationShareHttpClient({
-    // 分享运行时始终走真实 API；测试/Mock 场景应在 service 单测或 Web fixture 中显式注入，
-    // 不能让开发环境默认生成仅存在于进程内存的 mock-share 链接。
-    apiClient,
-    baseUrl: buildRuntimeZCodeApiUrl(process.env, "/api/v1"),
-    tokenProvider: async (): Promise<string | null> => {
-      const activeProvider = await oauthCredentialRepo.getActiveProvider();
-      if (!activeProvider) {
-        return null;
-      }
-      const tokenSet = await oauthCredentialRepo.loadTokenSet(activeProvider);
-      return tokenSet?.zcodeJwtToken ?? tokenSet?.accessToken ?? null;
-    },
-  });
-  const conversationShareService: IConversationShareServiceType = isDesktopAttachedRemote
-    ? createUnsupportedConversationShareService({
-        message: "Conversation publishing is not available for remote workspaces",
-      })
-    : new ConversationShareService({
-        zcodeAgentService,
-        zcodeSessionService,
-        client: conversationShareClient,
-        artifactSource: createLocalConversationShareArtifactSource(),
-      });
+  // 厂商动作硬禁用时同样不构造 ConversationShareHttpClient（其 tokenProvider 会引用 OAuth 凭据仓库）
+  // 与 ConversationShareService，保持 RPC 通道契约完整并统一返回不可用实现。
+  const conversationShareService: IConversationShareServiceType =
+    ZCODE_VENDOR_ACTIONS_DISABLED || isDesktopAttachedRemote
+      ? createUnsupportedConversationShareService({
+          message: ZCODE_VENDOR_ACTIONS_DISABLED
+            ? "Conversation sharing is disabled in this build"
+            : "Conversation publishing is not available for remote workspaces",
+        })
+      : new ConversationShareService({
+          zcodeAgentService,
+          zcodeSessionService,
+          client: new ConversationShareHttpClient({
+            // 分享运行时始终走真实 API；测试/Mock 场景应在 service 单测或 Web fixture 中显式注入，
+            // 不能让开发环境默认生成仅存在于进程内存的 mock-share 链接。
+            apiClient,
+            baseUrl: buildRuntimeZCodeApiUrl(process.env, "/api/v1"),
+            tokenProvider: async (): Promise<string | null> => {
+              const activeProvider = await oauthCredentialRepo.getActiveProvider();
+              if (!activeProvider) {
+                return null;
+              }
+              const tokenSet = await oauthCredentialRepo.loadTokenSet(activeProvider);
+              return tokenSet?.zcodeJwtToken ?? tokenSet?.accessToken ?? null;
+            },
+          }),
+          artifactSource: createLocalConversationShareArtifactSource(),
+        });
   // 注册链上的懒工厂（如 OffPeak）会各自创建 tasks-index sqlite repo；先收集到本数组，
   // services 集合建好后在 return 前统一登记进 sharedSqliteRepos 侧表
   const sqliteReposToClose: Array<{ close(): void }> = [];

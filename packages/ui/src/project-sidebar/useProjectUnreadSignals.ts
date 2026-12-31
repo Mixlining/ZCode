@@ -11,6 +11,7 @@ import { useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { onTaskNavigationCommitted } from "@/store/zcodeSessionStoreNavigation.js";
+import { PHONE_REMOTE_DISABLED } from "@zcode/shared";
 import { logger } from "@/logger.js";
 
 /** 前台完成补记记录：written=已补写，marker=补写回包的未读版本（自动清除的 CAS 凭据）。 */
@@ -225,11 +226,17 @@ export function useProjectUnreadSignals(
         });
     };
     // 必须逐事件处理；React state 合批会丢失“查看后立即离开”的事实。
-    const unsubscribeStatus = platform?.onWebRemoteControlStatusChanged?.((status) => {
-      statusEventSeen = true;
-      acceptStatus(status);
-    });
-    if (platform)
+    // 手机远控硬禁用时主进程不注册状态通道，直接放行本地已读判定，避免无效 IPC 报错。
+    const unsubscribeStatus = PHONE_REMOTE_DISABLED
+      ? undefined
+      : platform?.onWebRemoteControlStatusChanged?.((status) => {
+          statusEventSeen = true;
+          acceptStatus(status);
+        });
+    if (PHONE_REMOTE_DISABLED) {
+      statusReady = true;
+      releaseStatus();
+    } else if (platform) {
       void platform
         .getWebRemoteControlStatus()
         .then((status) => {
@@ -242,6 +249,7 @@ export function useProjectUnreadSignals(
           releaseStatus();
           logger.warn("[project-sidebar] 查看状态初始读取失败", error);
         });
+    }
     const isDesktopViewing = (target: ProjectTaskRef) => {
       const tabState = tabs.getState();
       const tab = tabState.tabs.find((item) => item.id === tabState.activeTabId);

@@ -128,6 +128,7 @@ import {
   BOT_BIND_CODE_TTL_MS,
   buildBotCredentialKey,
   buildBotWebhookSecretKey,
+  createDefaultBotsConfig,
   getDefaultBotReplyGranularity,
   normalizeBotCommandPolicy,
   normalizeBotCurrentOptions,
@@ -258,6 +259,31 @@ const FEISHU_STREAMING_CARD_FAILURE_BACKOFF_BASE_MS = 1_000;
 const FEISHU_STREAMING_CARD_FAILURE_CIRCUIT_THRESHOLD = 3;
 const BOT_ELICITATION_PROGRESS_BROADCAST_TIMEOUT_MS = 1_000;
 const BOT_PROVIDER_CALLBACK_ACK_TIMEOUT_MS = 3_000;
+const BOT_CONFIG_CHANGED_BROADCAST_CHANNEL = "bots:config-changed";
+
+function isChannelRuntimeBot(bot: BotConfig): boolean {
+  if (!bot.enabled) return false;
+  if (isFeishuBotProvider(bot.provider)) {
+    return Boolean(bot.credentialRef && bot.feishuAppId);
+  }
+  return (bot.provider === "weixin" || bot.provider === "telegram") && Boolean(bot.credentialRef);
+}
+
+function hasActiveChannelRuntimeBot(config: BotsConfigFile): boolean {
+  return config.bots.some(isChannelRuntimeBot);
+}
+
+function hasActiveTelegramBot(config: BotsConfigFile): boolean {
+  return config.bots.some((bot) => bot.provider === "telegram" && isChannelRuntimeBot(bot));
+}
+
+function hasActiveWeixinBot(config: BotsConfigFile): boolean {
+  return config.bots.some((bot) => bot.provider === "weixin" && isChannelRuntimeBot(bot));
+}
+
+function hasActiveFeishuBot(config: BotsConfigFile): boolean {
+  return config.bots.some((bot) => isFeishuBotProvider(bot.provider) && isChannelRuntimeBot(bot));
+}
 
 type StreamingCardTimelineBlock =
   | {
@@ -751,6 +777,7 @@ export function createBotsService(
   deps: BotsServiceDeps,
 ): IBotsService & { disposeAll(): void; disposeAllAndWait(): Promise<void> } {
   const runStartupBackgroundTasks = deps.runStartupBackgroundTasks !== false;
+  const serviceInstanceId = randomUUID();
   const repo = deps.repo ?? new BotsRepo();
   const bindCodes = new Map<string, BindCodeRecord>();
   const automationDeliveryWarningAtByKey = new Map<string, number>();
@@ -776,6 +803,7 @@ export function createBotsService(
   const forwardedTaskEvents = new WeakSet<object>();
   let privateRecoveryTimer: ReturnType<typeof setInterval> | undefined;
   let privateRecoveryPending = false;
+  let configChangedSubscription: IDisposable | undefined;
   const streamingCardRequestControllers = new Set<AbortController>();
   const transientInteractionCards = new Map<
     string,
@@ -1235,6 +1263,7 @@ export function createBotsService(
         .catch(() => undefined);
     for (const botId of new Set([...previous.bots, ...saved.bots].map((item) => item.id)))
       await reconcilePrivateSynchronization(botId);
+    notifyConfigChanged();
     return saved;
   }
 
@@ -8241,8 +8270,90 @@ export function createBotsService(
     return pendingTopicKeys;
   }
 
+  function hasActivePrivateSyncBot(config: BotsConfigFile): boolean {
+    return config.bots.some((bot) => isChannelRuntimeBot(bot) && privateSyncSupported(bot));
+  }
+
+  function startPrivateRecoveryTimer(): void {
+    if (privateRecoveryTimer || shutdownPromise) return;
+    // 远端连接没有 Bot 专属事件源；仅在存在已启用私聊通道 Bot 时按需启动，避免空载常驻读盘。
+    privateRecoveryTimer = setInterval(() => {
+      if (shutdownPromise || storageRecoveryPromise || privateRecoveryPending) return;
+      privateRecoveryPending = true;
+      void repo
+        .peekCurrentState()
+        .then(async (state) => {
+          if (!state) return;
+          for (const context of Object.values(state.bots))
+            if (!context.group) await reconcilePrivateSynchronization(context.botId);
+        })
+        .catch(() => botsLogger.warn(undefined, "Private Bot recovery state unavailable"))
+        .finally(() => {
+          privateRecoveryPending = false;
+        });
+    }, 10_000);
+    privateRecoveryTimer.unref();
+  }
+
+  function stopPrivateRecoveryTimer(): void {
+    if (!privateRecoveryTimer) return;
+    clearInterval(privateRecoveryTimer);
+    privateRecoveryTimer = undefined;
+  }
+
+  function notifyConfigChanged(): void {
+    void deps.broadcastService
+      ?.send({
+        channel: BOT_CONFIG_CHANGED_BROADCAST_CHANNEL,
+        payload: { sourceInstanceId: serviceInstanceId },
+      })
+      .catch(() => undefined);
+  }
+
+  function syncBackgroundLifecycle(
+    config: BotsConfigFile,
+    options?: { restoreExisting?: boolean },
+  ): void {
+    if (!runStartupBackgroundTasks || shutdownPromise) return;
+    if (hasActivePrivateSyncBot(config)) {
+      startPrivateRecoveryTimer();
+    } else {
+      stopPrivateRecoveryTimer();
+    }
+    // 仅在目标渠道存在已启用 Bot 或仍有活跃 runtime 待停止时触发 refresh，
+    // 避免零 Bot 或单渠道启用时唤醒其他渠道去读盘与迁移。
+    if (telegramRuntime.hasActiveRuntimes() || hasActiveTelegramBot(config)) {
+      telegramRuntime.scheduleRefresh(config);
+    }
+    if (weixinRuntime.hasActiveRuntimes() || hasActiveWeixinBot(config)) {
+      weixinRuntime.scheduleRefresh(config);
+    }
+    if (feishuRuntime.hasActiveRuntimes() || hasActiveFeishuBot(config)) {
+      feishuRuntime.scheduleRefresh(config);
+    }
+    if (options?.restoreExisting && hasActiveChannelRuntimeBot(config)) {
+      void ensureBotStorageMigrated()
+        .then(async () => {
+          for (const context of Object.values((await repo.readState()).bots)) {
+            await restoreGroupSynchronization(context);
+            if (!context.group) await reconcilePrivateSynchronization(context.botId);
+          }
+        })
+        .catch((error: unknown) => {
+          // 首次读取失败必须可见，不能产生未处理 rejection；交互入口仍直接收到该错误。
+          botsLogger.error(
+            undefined,
+            `Bot storage initialization failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        });
+    }
+  }
+
   service = {
     async syncAppRuntimePreferences(preferences) {
+      // 无已启用 Bot 时不穿透远端桥接或读状态文件，保持零闲置开销。
+      const currentConfig = await repo.peekCurrentConfig().catch(() => undefined);
+      if (!currentConfig || !currentConfig.bots.some((bot) => bot.enabled)) return;
       await deps.remoteWorkspaceService?.syncAppRuntimePreferences?.(preferences);
     },
     async getStatus() {
@@ -8296,9 +8407,11 @@ export function createBotsService(
       storageRecoveryPromise = recovery.finally(() => {
         storageRecoveryPromise = null;
         if (!shutdownPromise) {
-          telegramRuntime.scheduleRefresh();
-          weixinRuntime.scheduleRefresh();
-          feishuRuntime.scheduleRefresh();
+          notifyConfigChanged();
+          void repo
+            .peekCurrentConfig()
+            .catch(() => undefined)
+            .then((cfg) => syncBackgroundLifecycle(cfg ?? createDefaultBotsConfig()));
         }
       });
       return storageRecoveryPromise;
@@ -8319,9 +8432,7 @@ export function createBotsService(
     },
     async saveConfig(config) {
       const savedConfig = await writeBotConfig(normalizeConfigBots(config));
-      telegramRuntime.scheduleRefresh(savedConfig);
-      weixinRuntime.scheduleRefresh(savedConfig);
-      feishuRuntime.scheduleRefresh(savedConfig);
+      syncBackgroundLifecycle(savedConfig);
       return savedConfig;
     },
     async listBots() {
@@ -8381,9 +8492,7 @@ export function createBotsService(
       const bots = config.bots.filter((item) => item.id !== bot.id);
       bots.push(bot);
       const savedConfig = await writeBotConfig({ ...config, bots });
-      telegramRuntime.scheduleRefresh(savedConfig);
-      weixinRuntime.scheduleRefresh(savedConfig);
-      feishuRuntime.scheduleRefresh(savedConfig);
+      syncBackgroundLifecycle(savedConfig);
       return bot;
     },
     async removeBotSecret(botId: string) {
@@ -8416,9 +8525,7 @@ export function createBotsService(
         bots: config.bots.map((item) => (item.id === bot.id ? nextBot : item)),
       });
       await repo.updateContext(bot.id, () => undefined);
-      telegramRuntime.scheduleRefresh(savedConfig);
-      weixinRuntime.scheduleRefresh(savedConfig);
-      feishuRuntime.scheduleRefresh(savedConfig);
+      syncBackgroundLifecycle(savedConfig);
       if (bot.credentialRef) {
         await deps.credentialService.delete(bot.credentialRef);
       }
@@ -8439,12 +8546,13 @@ export function createBotsService(
       if (bot?.provider === "weixin") {
         weixinRuntime.stopPolling(bot.id);
       }
-      await writeBotConfig({
+      const savedConfig = await writeBotConfig({
         ...config,
         bots: config.bots.filter((item) => item.id !== botId),
       });
-      telegramRuntime.scheduleRefresh();
-      weixinRuntime.scheduleRefresh();
+      runtimeByBotId.delete(botId);
+      // 补齐飞书/Lark 删除后的统一生命周期对账，确保最后一个 Bot 删除时回收锁与定时器。
+      syncBackgroundLifecycle(savedConfig);
       await repo.updateContext(botId, () => undefined);
       if (bot?.credentialRef) {
         await deps.credentialService.delete(bot.credentialRef);
@@ -9945,22 +10053,27 @@ export function createBotsService(
       memoryDiagnostics.dispose();
       // 材料下载可能晚于 Host 关闭返回；先同步失效，再回收上传侧的取消代次。
       const pendingTopicKeys = invalidateBotActivity();
-      const cancelUploads = (async () => {
-        const states = (await repo.readState()).bots;
-        await Promise.all(
-          pendingTopicKeys.map(async (key) => {
-            const context = states[key];
-            if (!context?.activeTaskId) return;
-            const taskService = await resolveZCodeTaskServiceForContext(context);
-            await taskService.invalidateBotTopicInputs?.({
-              taskId: context.activeTaskId,
-              workspacePath: context.workspacePath,
-              workspaceIdentity: context.workspaceIdentity,
-            });
-          }),
-        );
-      })();
-      if (privateRecoveryTimer) clearInterval(privateRecoveryTimer);
+      const cancelUploads =
+        pendingTopicKeys.length === 0
+          ? Promise.resolve()
+          : (async () => {
+              const states = (await repo.readState()).bots;
+              await Promise.all(
+                pendingTopicKeys.map(async (key) => {
+                  const context = states[key];
+                  if (!context?.activeTaskId) return;
+                  const taskService = await resolveZCodeTaskServiceForContext(context);
+                  await taskService.invalidateBotTopicInputs?.({
+                    taskId: context.activeTaskId,
+                    workspacePath: context.workspacePath,
+                    workspaceIdentity: context.workspaceIdentity,
+                  });
+                }),
+              );
+            })();
+      configChangedSubscription?.dispose();
+      configChangedSubscription = undefined;
+      stopPrivateRecoveryTimer();
       inboundProcessingQueuesByContext.clear();
       // Bugfix：host 的异步资源回收会优先调用 disposeAllAndWait。保留统一 Promise，确保并发关闭
       // 只执行一次，并在返回前等三类 Provider runtime 的请求、WebSocket 和跨进程锁全部收口。
@@ -9974,37 +10087,30 @@ export function createBotsService(
     },
   };
   if (runStartupBackgroundTasks) {
-    // 远端连接没有 Bot 专属事件源；只检查已存在的连接，不建立额外连接或重放历史。
-    privateRecoveryTimer = setInterval(() => {
-      if (shutdownPromise || storageRecoveryPromise || privateRecoveryPending) return;
-      privateRecoveryPending = true;
+    // 多窗口同步：任一窗口启用/停用/删除 Bot 后，兄弟窗口按最新配置对账并及时回收后台资源。
+    configChangedSubscription = deps.broadcastService?.onMessage((message) => {
+      if (message.channel !== BOT_CONFIG_CHANGED_BROADCAST_CHANNEL || shutdownPromise) return;
+      const sourceInstanceId =
+        isRecord(message.payload) && typeof message.payload.sourceInstanceId === "string"
+          ? message.payload.sourceInstanceId
+          : undefined;
+      if (sourceInstanceId === serviceInstanceId) return;
       void repo
-        .readState()
-        .then(async (state) => {
-          for (const context of Object.values(state.bots))
-            if (!context.group) await reconcilePrivateSynchronization(context.botId);
-        })
-        .catch(() => botsLogger.warn(undefined, "Private Bot recovery state unavailable"))
-        .finally(() => {
-          privateRecoveryPending = false;
-        });
-    }, 10_000);
-    privateRecoveryTimer.unref();
-    void telegramRuntime.refresh();
-    void weixinRuntime.refresh();
-    void feishuRuntime.refresh();
-    void ensureBotStorageMigrated()
-      .then(async () => {
-        for (const context of Object.values((await repo.readState()).bots)) {
-          await restoreGroupSynchronization(context);
-          if (!context.group) await reconcilePrivateSynchronization(context.botId);
-        }
+        .peekCurrentConfig()
+        .catch(() => undefined)
+        .then((cfg) => syncBackgroundLifecycle(cfg ?? createDefaultBotsConfig()));
+    });
+    // 冷启动仅做只读探测：无 v3 配置、配置损坏或无已启用通道 Bot 时保持零定时器、零锁、零连接、零 SDK 加载。
+    void repo
+      .peekCurrentConfig()
+      .then((currentConfig) => {
+        if (!currentConfig || !hasActiveChannelRuntimeBot(currentConfig)) return;
+        syncBackgroundLifecycle(currentConfig, { restoreExisting: true });
       })
       .catch((error: unknown) => {
-        // 首次读取失败必须可见，不能产生未处理 rejection；交互入口仍直接收到该错误。
-        botsLogger.error(
+        botsLogger.warn(
           undefined,
-          `Bot storage initialization failed: ${error instanceof Error ? error.message : String(error)}`,
+          `Bot cold-start probe skipped: ${error instanceof Error ? error.message : String(error)}`,
         );
       });
   }

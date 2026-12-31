@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { BOTS_DISABLED, PHONE_REMOTE_DISABLED } from "@zcode/shared";
-import { Smartphone } from "lucide-react";
+import { Bot, Smartphone } from "lucide-react";
 import type { WebRemoteControlStatus } from "@zcode/shared";
 import {
   buildWebRemoteControlEntryViewTelemetry,
   parseRemoteWorkspaceIdentity,
 } from "@zcode/shared";
+import { BotsDialog } from "@/BotsDialog.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
@@ -74,21 +75,74 @@ export function getWebRemoteControlTriggerPresentation(
   };
 }
 
-export function WorkspaceWebRemoteControlTrigger({
-  workspacePath,
-  workspaceIdentity,
-  remoteSessionId,
-  initialTaskId,
-  compact = false,
-  className,
-}: {
+export interface WorkspaceWebRemoteControlTriggerProps {
   workspacePath: string;
   workspaceIdentity?: string;
   remoteSessionId?: string;
   initialTaskId?: string;
   compact?: boolean;
   className?: string;
-}) {
+}
+
+function WorkspaceBotsTrigger({
+  compact = false,
+  className,
+}: WorkspaceWebRemoteControlTriggerProps) {
+  const { intl } = useZCodeIntl();
+  const [botsDialogOpen, setBotsDialogOpen] = useState(false);
+  const title = intl.formatMessage({ id: "bots.title" });
+  const description = intl.formatMessage({ id: "bots.description" });
+
+  return (
+    <>
+      <ControlHintTooltip
+        title={title}
+        description={description}
+        side="top"
+        align="center"
+        triggerClassName={compact ? undefined : "w-full"}
+      >
+        <Button
+          variant="ghost"
+          onClick={() => setBotsDialogOpen(true)}
+          size={compact ? "icon-lg" : "lg"}
+          aria-label={title}
+          className={cn(
+            compact
+              ? "text-foreground hover:bg-surface-hover hover:text-foreground"
+              : "w-full justify-start gap-2 text-foreground hover:bg-surface-hover hover:text-foreground",
+            className,
+          )}
+        >
+          <Bot className="size-4 text-foreground-subtle" />
+          {compact ? <span className="sr-only">{title}</span> : title}
+        </Button>
+      </ControlHintTooltip>
+      {/* 关闭态不挂载弹窗，避免未打开时触发 Bots 配置加载与状态轮询。 */}
+      {botsDialogOpen ? (
+        <BotsDialog open={botsDialogOpen} onOpenChange={setBotsDialogOpen} />
+      ) : null}
+    </>
+  );
+}
+
+// 编译期选择入口：手机远控硬禁用时不挂载 WebRemoteControlDialog，也不轮询远控状态 IPC。
+export const WorkspaceWebRemoteControlTrigger: (
+  props: WorkspaceWebRemoteControlTriggerProps,
+) => ReturnType<typeof WorkspaceWebRemoteControlTriggerEnabled> | null = PHONE_REMOTE_DISABLED
+  ? BOTS_DISABLED
+    ? () => null
+    : WorkspaceBotsTrigger
+  : WorkspaceWebRemoteControlTriggerEnabled;
+
+function WorkspaceWebRemoteControlTriggerEnabled({
+  workspacePath,
+  workspaceIdentity,
+  remoteSessionId,
+  initialTaskId,
+  compact = false,
+  className,
+}: WorkspaceWebRemoteControlTriggerProps) {
   const enabled = useWebRemoteControlFeatureEnabled();
 
   // Bugfix: 生产默认隐藏时如果继续执行远程 session 解析 hook，会依赖 TabStoreProvider 并导致静态渲染提前抛错。

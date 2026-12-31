@@ -410,6 +410,7 @@ export function createTelegramChannelRuntime(deps: TelegramChannelRuntimeDeps) {
 
   return {
     dispose,
+    hasActiveRuntimes: () => runtimes.size > 0,
     refresh,
     scheduleRefresh,
     stopPolling,

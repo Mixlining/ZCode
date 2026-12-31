@@ -335,6 +335,7 @@ export function createWeixinChannelRuntime(deps: WeixinChannelRuntimeDeps) {
 
   return {
     dispose,
+    hasActiveRuntimes: () => runtimes.size > 0,
     refresh,
     scheduleRefresh,
     stopPolling,

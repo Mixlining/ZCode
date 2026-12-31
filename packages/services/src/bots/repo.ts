@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { basename, join } from "node:path";
 import { ZodError } from "zod";
@@ -92,9 +92,37 @@ async function writeJson(path: string, value: unknown): Promise<void> {
   await atomicWritePrivateTextFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+async function hasAnyStorageFile(
+  configDir: string,
+  filenames: readonly string[],
+): Promise<boolean> {
+  for (const filename of filenames) {
+    try {
+      await stat(join(configDir, filename));
+      return true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+      throw error;
+    }
+  }
+  return false;
+}
+
 export class BotsRepo {
   private readonly configDir = getAppConfigDir();
+  /** 只读探测当前 v3 配置：不加文件锁、不创建空文件、不触发旧文件迁移写盘。 */
+  async peekCurrentConfig(): Promise<BotsConfigFile | undefined> {
+    return readOptionalJson(join(this.configDir, BOTS_CONFIG_FILE), botsConfigFileSchema.parse);
+  }
+  /** 只读探测当前 v3 状态：不加文件锁、不创建空文件、不触发旧文件迁移写盘。 */
+  async peekCurrentState(): Promise<BotsStateFile | undefined> {
+    return readOptionalJson(join(this.configDir, BOTS_STATE_FILE), botsStateFileSchema.parse);
+  }
   async readConfig(): Promise<BotsConfigFile> {
+    // 无 v3 与旧文件时直接返回默认空配置，避免冷启动或只读打开弹窗时创建 .lock 与空文件。
+    if (!(await hasAnyStorageFile(this.configDir, storageFiles.config))) {
+      return createDefaultBotsConfig();
+    }
     const path = join(this.configDir, BOTS_CONFIG_FILE);
     return withFileLock(path, async () => {
       const current = await readOptionalJson(path, botsConfigFileSchema.parse);
@@ -104,9 +132,9 @@ export class BotsRepo {
         join(this.configDir, BOTS_LEGACY_CONFIG_FILE),
         (value) => botsConfigFileSchema.parse(importLegacyBotConfig(value)),
       );
-      const config = legacy ?? createDefaultBotsConfig();
-      await writeJson(path, config);
-      return config;
+      if (legacy === undefined) return createDefaultBotsConfig();
+      await writeJson(path, legacy);
+      return legacy;
     });
   }
 
@@ -118,6 +146,9 @@ export class BotsRepo {
   }
 
   async readState(): Promise<BotsStateFile> {
+    if (!(await hasAnyStorageFile(this.configDir, storageFiles.state))) {
+      return { version: 3, bots: {} };
+    }
     const path = join(this.configDir, BOTS_STATE_FILE);
     return withFileLock(path, () => this.readStateUnlocked(path));
   }
@@ -131,10 +162,10 @@ export class BotsRepo {
       v2 === undefined
         ? await readOptionalJson(join(this.configDir, BOTS_LEGACY_STATE_FILE), parseLegacy)
         : v2;
-    const state: BotsStateFile = legacy ?? { version: 3, bots: {} };
+    if (legacy === undefined) return { version: 3, bots: {} };
     // 在同一文件锁内固定迁移结果；后续登录/套餐变化不再重新解释旧身份。
-    await writeJson(path, state);
-    return state;
+    await writeJson(path, legacy);
+    return legacy;
   }
 
   async getStorageIssues(): Promise<BotStorageIssue[]> {

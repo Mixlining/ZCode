@@ -340,6 +340,7 @@ export function createFeishuChannelRuntime(deps: FeishuChannelRuntimeDeps) {
 
   return {
     dispose,
+    hasActiveRuntimes: () => runtimes.size > 0,
     refresh,
     scheduleRefresh,
     stopWebSocket,

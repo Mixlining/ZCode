@@ -382,3 +382,57 @@ Group member labels use the current chat member directory. Enable the applicatio
 permission `im:chat.members:read` and publish it to show names without requiring
 organization-wide contacts access. Missing permission preserves message handling
 and shows a short stable member identifier. See the group collaboration spec.
+
+## On-demand lifecycle
+
+`BotsService` is the single owner of background Bot timers and channel runtimes
+(`feishu`, `lark`, `weixin`, and `telegram`). `webhook` is a passive HTTP
+callback adapter and owns no background runtime or Desktop inbound listener.
+
+A channel Bot counts as active only when it is enabled and has the credentials
+required to connect (`credentialRef`, plus `feishuAppId` for Feishu / Lark).
+
+```text
+cold start -> BotsRepo.peekCurrentConfig() (read-only, no lock, no write)
+  no v3 file / corrupt / no enabled channel Bot -> stay idle (zero timer, zero lock, zero SDK)
+  enabled channel Bot present -> start 10s privateRecoveryTimer (if private-sync)
+                              -> refresh only matching channels
+                              -> migrate/restore existing task sync
+
+config change (saveConfig / saveBot / removeBotSecret / deleteBot / recoverStorage)
+  -> syncBackgroundLifecycle(config)
+  -> broadcast "bots:config-changed" (sourceInstanceId)
+  -> sibling windows peekCurrentConfig() -> syncBackgroundLifecycle(config)
+  -> last enabled channel Bot removed/disabled -> stop runtimes, release locks, clear timer
+```
+
+Invariants:
+
+- `BotsRepo.readConfig()` and `BotsRepo.readState()` avoid creating lock files
+  or writing empty v3 files when neither v3 nor legacy storage exists. Real
+  one-time migration from legacy files still persists v3 immediately. Confirmed
+  `recoverStorage()` still writes empty v3 files to prevent re-importing corrupt
+  legacy data.
+- Cold start catches corrupt v3 JSON errors inside `peekCurrentConfig()` without
+  starting background work; opening `BotsDialog` still surfaces the corruption
+  through `getStorageIssues()` for explicit backup-and-restore.
+- When `PHONE_REMOTE_DISABLED` is true on Desktop, the sidebar footer trigger
+  opens `BotsDialog` directly with Bot icon/labels, without mounting
+  `WebRemoteControlDialog` or polling `getWebRemoteControlStatus()`.
+  `BotsDialog` is mounted only while open.
+- `useBotGroupMemberNames` skips its 60-second timer and `focus` listener unless
+  a group conversation is actually active.
+- `syncAppRuntimePreferences()` and `disposeAllAndWait()` skip state reads when
+  there is no active Bot or pending topic cancellation.
+
+Manual acceptance:
+
+1. Start Desktop with no `bot-config.v3.json` and no official account login:
+   no Bot files or lock directories are created, no `getWebRemoteControlStatus`
+   IPC polling occurs, and no Bot recovery timer or channel connection starts.
+2. Click the sidebar footer Bot button: `BotsDialog` opens directly with no
+   phone QR panel or ZCode login gate. Bind a Feishu / Lark, Weixin, or
+   Telegram Bot and send messages/commands using a custom model provider.
+3. Disable or delete the last enabled Bot (including with multiple windows
+   open): WebSocket/long-polling connections stop, runtime locks are released,
+   and a subsequent restart stays idle with zero background activity.

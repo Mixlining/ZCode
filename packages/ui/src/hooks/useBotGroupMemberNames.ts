@@ -15,7 +15,11 @@ export function useBotGroupMemberNames(context: BotContextState | null) {
     null,
   );
   useEffect(() => {
-    if (BOTS_DISABLED) return;
+    // 非群聊或未启用群同步时不挂载 60 秒轮询与窗口 focus 监听，保持零闲置开销。
+    if (BOTS_DISABLED || !botId || !chatId || !enabled) {
+      setResolved(null);
+      return;
+    }
     let disposed = false;
     let loading = false;
     setResolved(null);

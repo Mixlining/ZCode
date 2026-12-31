@@ -5909,7 +5909,7 @@ export function SessionPane({
       ? shareHandoverContext.contextId
       : null;
   useEffect(() => {
-    if (!importedShareContextId || compactForRemoteControl) {
+    if (ZCODE_VENDOR_ACTIONS_DISABLED || !importedShareContextId || compactForRemoteControl) {
       setImportedShare(null);
       return;
     }

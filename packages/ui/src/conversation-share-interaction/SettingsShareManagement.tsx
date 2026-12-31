@@ -10,6 +10,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import {
+  ZCODE_VENDOR_ACTIONS_DISABLED,
   conversationShareArtifactUrlMaxMinutes,
   localizeConversationShareUrl,
   type ConversationShareManagedItem,
@@ -287,7 +288,14 @@ function ManagedShareRow({
  * 设置页分享管理（桌面端，只读权限与有效期）。
  * 列表、分页游标、行状态与确认对话框只由本组件持有；服务端响应是唯一事实源，不做乐观更新。
  */
-export function SettingsShareManagement({
+// 编译期选择入口：厂商会话分享禁用时不进入业务 hooks，也不渲染登录提示。
+export const SettingsShareManagement: (
+  props: SettingsShareManagementProps,
+) => ReturnType<typeof SettingsShareManagementEnabled> | null = ZCODE_VENDOR_ACTIONS_DISABLED
+  ? () => null
+  : SettingsShareManagementEnabled;
+
+function SettingsShareManagementEnabled({
   signedIn,
   onLogin,
   onOpenTask,

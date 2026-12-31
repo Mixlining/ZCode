@@ -3,6 +3,7 @@ import { getConversationShareErrorDetails } from "@/lib/conversationShareError.j
 import { useEffect, useRef, useState, useEffectEvent } from "react";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import type { CreateTaskOptions } from "@/app-shell/types.js";
+import { ZCODE_VENDOR_ACTIONS_DISABLED } from "@zcode/shared";
 import type { IPlatformService, ZCodeTaskClientMode } from "@zcode/shared";
 import { readV4ComposerDraft, V4_DRAFT_SCOPE_ROOT } from "@/v4/composer/composerDraftStore.js";
 import { readComposerWorkspaceScope } from "@/v4/composer/composerDraftStore.js";
@@ -242,37 +243,38 @@ export function useRootPlatformEffects({
           readPlatformEventContext().openWorkspacePath(path);
         })
       : () => {};
-    const disposeShareImport = platform.onShareImport
-      ? platform.onShareImport((payload) => {
-          const current = pendingShareImportRef.current ?? activeShareImportRef.current;
-          if (current && isShareImportIntentSame(current, payload)) {
-            logger.info("[Root] 忽略重复的 share import deep link", {
+    const disposeShareImport =
+      !ZCODE_VENDOR_ACTIONS_DISABLED && platform.onShareImport
+        ? platform.onShareImport((payload) => {
+            const current = pendingShareImportRef.current ?? activeShareImportRef.current;
+            if (current && isShareImportIntentSame(current, payload)) {
+              logger.info("[Root] 忽略重复的 share import deep link", {
+                shareCodeLength: payload.shareCode.length,
+              });
+              return;
+            }
+            const activeTab = tabs.find(
+              (tab): tab is Extract<WindowTabState, { kind: "workspace" }> =>
+                tab.kind === "workspace" &&
+                tab.workspacePath === activeWorkspacePath &&
+                (activeWorkspaceIdentity
+                  ? tab.workspaceIdentity === activeWorkspaceIdentity
+                  : !tab.workspaceIdentity),
+            );
+            pendingShareImportRef.current = createShareImportIntent(payload.shareCode, undefined, {
+              ...(activeWorkspacePath ? { targetWorkspacePath: activeWorkspacePath } : {}),
+              ...(activeWorkspaceIdentity
+                ? { targetWorkspaceIdentity: activeWorkspaceIdentity }
+                : {}),
+              targetWorkspaceKind:
+                activeTab?.remoteSessionId || activeTab?.remoteTarget ? "remote" : "local",
+            });
+            setShareImportRevision((revision) => revision + 1);
+            logger.info("[Root] 收到 share import deep link", {
               shareCodeLength: payload.shareCode.length,
             });
-            return;
-          }
-          const activeTab = tabs.find(
-            (tab): tab is Extract<WindowTabState, { kind: "workspace" }> =>
-              tab.kind === "workspace" &&
-              tab.workspacePath === activeWorkspacePath &&
-              (activeWorkspaceIdentity
-                ? tab.workspaceIdentity === activeWorkspaceIdentity
-                : !tab.workspaceIdentity),
-          );
-          pendingShareImportRef.current = createShareImportIntent(payload.shareCode, undefined, {
-            ...(activeWorkspacePath ? { targetWorkspacePath: activeWorkspacePath } : {}),
-            ...(activeWorkspaceIdentity
-              ? { targetWorkspaceIdentity: activeWorkspaceIdentity }
-              : {}),
-            targetWorkspaceKind:
-              activeTab?.remoteSessionId || activeTab?.remoteTarget ? "remote" : "local",
-          });
-          setShareImportRevision((revision) => revision + 1);
-          logger.info("[Root] 收到 share import deep link", {
-            shareCodeLength: payload.shareCode.length,
-          });
-        })
-      : () => {};
+          })
+        : () => {};
     const disposeNotificationClick = platform.onTaskNotificationClick((taskId: string) => {
       logger.info("[Root] onTaskNotificationClick:", taskId);
       // 遍历所有 workspace 找到 taskId 所属的 workspace，然后激活对应 tab 并切换任务
@@ -376,6 +378,8 @@ export function useRootPlatformEffects({
   ]);
 
   useEffect(() => {
+    // 厂商会话分享禁用时不消费深链导入意图。
+    if (ZCODE_VENDOR_ACTIONS_DISABLED) return;
     const pending = pendingShareImportRef.current;
     if (!pending || !baseServices || activeShareImportRef.current || importOperationRef.current) {
       return;
